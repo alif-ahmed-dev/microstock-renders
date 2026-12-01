@@ -1,0 +1,104 @@
+name: tools-fetch-test
+
+# Tools-fetch test — adapted remotion-graphic-templates designs (Aurora,
+# Fireworks, Ink, re-implemented loop-safe in our own code) + tsParticles
+# determinism test + Vivus draw-on test. Renders 720p video + stills on
+# GitHub Actions; measures render seconds. No Drive, no secrets needed.
+# Dispatched manually via the muse-dispatch PAT helper.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: tools-fetch/remotion
+        run: npm ci
+
+      - name: Render FetchAurora 720p
+        working-directory: tools-fetch/remotion
+        run: |
+          START=$(date +%s)
+          npx remotion render FetchAurora out/fetch-aurora-720p.mp4
+          echo "AURORA_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render FetchFireworks 720p
+        working-directory: tools-fetch/remotion
+        run: |
+          START=$(date +%s)
+          npx remotion render FetchFireworks out/fetch-fireworks-720p.mp4
+          echo "FIREWORKS_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render FetchInk 720p
+        working-directory: tools-fetch/remotion
+        run: |
+          START=$(date +%s)
+          npx remotion render FetchInk out/fetch-ink-720p.mp4
+          echo "INK_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render FetchParticles 720p
+        working-directory: tools-fetch/remotion
+        run: |
+          START=$(date +%s)
+          npx remotion render FetchParticles out/fetch-particles-720p.mp4
+          echo "PARTICLES_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render FetchDrawOn 720p
+        working-directory: tools-fetch/remotion
+        run: |
+          START=$(date +%s)
+          npx remotion render FetchDrawOn out/fetch-drawon-720p.mp4
+          echo "DRAWON_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stills (f0 + f450 per composition)
+        working-directory: tools-fetch/remotion
+        run: |
+          for c in FetchAurora FetchFireworks FetchInk FetchParticles FetchDrawOn; do
+            npx remotion still "$c" out/$(echo "$c" | sed 's/Fetch//;s/.*/\L&/')-f0.png --frame=0
+            npx remotion still "$c" out/$(echo "$c" | sed 's/Fetch//;s/.*/\L&/')-f450.png --frame=450
+          done
+          # Determinism check: render the tsParticles f450 still a second time
+          npx remotion still FetchParticles out/particles-f450-b.png --frame=450
+          md5sum out/particles-f450.png out/particles-f450-b.png
+
+      - name: Verify outputs
+        working-directory: tools-fetch/remotion
+        run: |
+          for f in out/fetch-*.mp4; do
+            echo "== $f"
+            ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 "$f"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tools-fetch-test
+          path: |
+            tools-fetch/remotion/out/fetch-aurora-720p.mp4
+            tools-fetch/remotion/out/fetch-fireworks-720p.mp4
+            tools-fetch/remotion/out/fetch-ink-720p.mp4
+            tools-fetch/remotion/out/fetch-particles-720p.mp4
+            tools-fetch/remotion/out/fetch-drawon-720p.mp4
+            tools-fetch/remotion/out/aurora-f0.png
+            tools-fetch/remotion/out/aurora-f450.png
+            tools-fetch/remotion/out/fireworks-f0.png
+            tools-fetch/remotion/out/fireworks-f450.png
+            tools-fetch/remotion/out/ink-f0.png
+            tools-fetch/remotion/out/ink-f450.png
+            tools-fetch/remotion/out/particles-f0.png
+            tools-fetch/remotion/out/particles-f450.png
+            tools-fetch/remotion/out/particles-f450-b.png
+            tools-fetch/remotion/out/drawon-f0.png
+            tools-fetch/remotion/out/drawon-f450.png
+          if-no-files-found: error
