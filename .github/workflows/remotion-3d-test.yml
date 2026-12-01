@@ -2,9 +2,13 @@ name: remotion-3d-test
 
 # 3D alternative test (Candidate 1) — gold torus knot in Remotion via
 # @remotion/three, rendered on GitHub Actions. Two 720p renders of the
-# same scene: default SwiftShader GL vs ANGLE llvmpipe (--gl=angle).
-# Measures whether software WebGL 3D is fast enough for production.
-# Dispatched manually via the muse-dispatch PAT helper.
+# same scene with EXPLICIT --gl: SwiftShader vs ANGLE llvmpipe (--gl=angle).
+# NOTE (run 46621755707): the DEFAULT (no --gl) render fails at frame 0 —
+# headless Chrome on the runner has WebGL DISABLED entirely
+# (GL_VENDOR/GL_RENDERER = Disabled), so the default is not a measurement.
+# Remotion's own hint: set the OpenGL renderer to "angle"
+# (remotion.dev/docs/three). Measures whether software WebGL 3D is fast
+# enough for production. Dispatched manually via the muse-dispatch PAT helper.
 # No Drive, no secrets needed.
 
 on:
@@ -28,17 +32,19 @@ jobs:
         working-directory: remotion-3dtest
         run: npm ci
 
-      - name: Render GoldKnot3D 720p (SwiftShader, default GL)
+      - name: Render GoldKnot3D 720p (SwiftShader, --gl=swiftshader)
         working-directory: remotion-3dtest
+        continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4
+          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_SWIFTSHADER=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftShader render took $ELAPSED seconds"
 
       - name: Render GoldKnot3D 720p (ANGLE llvmpipe, --gl=angle)
         working-directory: remotion-3dtest
+        continue-on-error: true
         run: |
           START=$(date +%s)
           npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle
@@ -49,8 +55,10 @@ jobs:
       - name: Verify outputs
         working-directory: remotion-3dtest
         run: |
-          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/gold-3d-swiftshader-720p.mp4
-          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/gold-3d-angle-720p.mp4
+          ls -la out/ || true
+          for f in out/gold-3d-*-720p.mp4; do
+            [ -f "$f" ] && ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 "$f"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
