@@ -179,7 +179,6 @@ export const UpgradesTest: React.FC = () => {
               innerRadius={13}
               outerRadius={32}
               edgeRoundness={0.3}
-              cornerRadius={4}
               fill={GOLD}
             />
           </div>
