@@ -16,8 +16,8 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  *
  * LOOP: 15 s, 60 fps, 900 frames. Every animated value is a pure
  * function of p = frame/900 with whole cycles only; warped phase
- * u = p + 0.09*sin(4*pi*p) drives the pulse (u(0)=0, u(1)=1).
- * Burst pulses scale 1.00 -> 1.07 -> 1.00 (2 cycles), rays shimmer,
+ * u = p + 0.07*sin(4*pi*p) drives the pulse (u(0)=0, u(1)=1).
+ * Burst pulses scale 1.00 -> 1.11 -> 1.00 (2 cycles), rays shimmer,
  * halftone patches drift, swoosh arcs rotate a few degrees and return.
  *
  * All randomness is seeded (mulberry32) at module scope — no
@@ -106,24 +106,25 @@ export const ComicBurst: React.FC = () => {
   const p = frame / N;
 
   // Warped loop phase — every cyclic motion runs on u (u(0)=0, u(1)=1).
-  // Warp 0.09 (was 0.06): motion-speed modulation carries the breathe.
-  const u = p + 0.09 * Math.sin(4 * Math.PI * p);
-  // Burst pulse: 1.00 at frame 0, 1.07 at the quarters, 1.00 at the seam.
-  const burstScale = 1 + 0.035 * (1 - Math.cos(4 * Math.PI * u));
+  // Warp 0.07: du/dp stays > 0 always (0.09 briefly reversed the
+  // phase — sloppy). Breathe now comes from a bigger pulse instead.
+  const u = p + 0.07 * Math.sin(4 * Math.PI * p);
+  // Burst pulse: 1.00 at frame 0, 1.11 at the quarters, 1.00 at the seam.
+  const burstScale = 1 + 0.055 * (1 - Math.cos(4 * Math.PI * u));
   // Tiny rotation that returns to 0 at the seam.
-  const burstRot = 1.6 * Math.sin(2 * Math.PI * p);
+  const burstRot = 2 * Math.sin(2 * Math.PI * p);
   // Ray shimmer — 2 whole cycles, two phase groups.
   const shimA = 0.85 + 0.15 * Math.sin(4 * Math.PI * u);
   const shimB = 0.85 + 0.15 * Math.sin(4 * Math.PI * u + Math.PI);
   // Halftone drift — 1 whole cycle, returns exactly.
-  const htDx = 10 * Math.sin(2 * Math.PI * p);
-  const htDy = 7 * Math.cos(2 * Math.PI * p);
+  const htDx = 12 * Math.sin(2 * Math.PI * p);
+  const htDy = 9 * Math.cos(2 * Math.PI * p);
   const htO = 0.82 + 0.18 * Math.sin(4 * Math.PI * u + Math.PI / 2);
   // Swoosh arcs rotate a few degrees and return.
-  const swooshRot = 4 * Math.sin(2 * Math.PI * p);
-  const swooshScale = 1 + 0.02 * Math.sin(2 * Math.PI * p);
+  const swooshRot = 6 * Math.sin(2 * Math.PI * p);
+  const swooshScale = 1 + 0.03 * Math.sin(2 * Math.PI * p);
   // Dark strokes counter-rotate slightly.
-  const strokeRot = -2.4 * Math.sin(2 * Math.PI * p);
+  const strokeRot = -3.5 * Math.sin(2 * Math.PI * p);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#5600D8", overflow: "hidden" }}>
