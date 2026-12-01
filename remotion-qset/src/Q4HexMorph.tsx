@@ -10,8 +10,8 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  *
  * Design: full-bleed flat-top hexagon tile field (alternating
  * filled / outline-only tiles so black ground still shows through),
- * every tile morphing in unison hexagon -> rounded 6-petal rosette
- * -> triangle -> hexagon. A gold -> amber colour-state wave travels
+ * every tile morphing in unison hexagon -> circle -> triangle ->
+ * hexagon. A gold -> amber colour-state wave travels
  * left to right across the field, the whole lattice slowly rotates
  * one symmetry step (60 deg) per loop, and a white-hot hero tile
  * pulses at the centre.
@@ -28,8 +28,9 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * hero pulse use whole cycles (sin(2*pi*k*p), integer k). Frame 900
  * is identical to frame 0. Tiles near corners fade to exactly 0
  * (skipped below 120 px from a corner) so corners stay pure black.
- * No banned star motifs anywhere: the rosette stage is rounded
- * petals only (roundness 1.0, deep valleys, no points).
+ * No star-shaped stage anywhere: the middle stage is a plain
+ * circle (all 12 radii equal, zero points), so no frame can read
+ * as a star — hexagon, circle and triangle only.
  *
  * Palette: gold only (hue 28-46 deg), saturation 100%.
  * All values are pure functions of frame — no Math.random().
@@ -43,13 +44,14 @@ const S = 58;
 
 // Morph states: 12 radii at 30-degree steps, normalised to S.
 // HEX: vertices at 1.0, edge midpoints at cos(30) = 0.866.
-// ROS: rounded petal tips at 1.04, deep valleys at 0.52.
+// CIR: all radii 1.0 — a plain circle, zero points, so no stage
+//   can read as a star.
 // TRI: vertices (0/120/240 deg) at 1.15, edge midpoints at 0.575,
 //   quarter points at 0.66 (triangle polar radius, apothem 0.575).
 const HEX = [1, 0.866, 1, 0.866, 1, 0.866, 1, 0.866, 1, 0.866, 1, 0.866];
-const ROS = [1.04, 0.52, 1.04, 0.52, 1.04, 0.52, 1.04, 0.52, 1.04, 0.52, 1.04, 0.52];
+const CIR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 const TRI = [1.15, 0.66, 0.575, 0.66, 1.15, 0.66, 0.575, 0.66, 1.15, 0.66, 0.575, 0.66];
-const STATES = [HEX, ROS, TRI];
+const STATES = [HEX, CIR, TRI];
 const ROUND = [0.12, 1.0, 0.15]; // spline roundness per state
 
 const ss = (x: number): number => {
@@ -67,7 +69,7 @@ const rot = (x: number, y: number, a: number): [number, number] => {
 };
 
 // Closed Catmull-Rom spline through 12 polar points. round = 0 gives
-// straight polygon edges, round = 1 gives fully rounded petals.
+// straight polygon edges, round = 1 gives fully rounded shapes.
 const morphPath = (
   cx: number,
   cy: number,
@@ -113,7 +115,7 @@ export const Q4HexMorph: React.FC = () => {
   const p = frame / N; // loop phase 0..1
   const q = (frame % CYCLE) / CYCLE; // morph-cycle phase 0..1
 
-  // Morph sequence hex -> rosette -> triangle -> hex over one cycle.
+  // Morph sequence hex -> circle -> triangle -> hex over one cycle.
   const u = q * 3;
   const seg = Math.min(2, Math.floor(u));
   const e = ss(u - seg);
