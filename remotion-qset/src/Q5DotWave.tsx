@@ -17,9 +17,14 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * is the one visible journey.
  *
  * Pulse (AJ20, 2.0x): the travelling wave, 2 crest bands across the
- * width, 2 full wave cycles per 900-frame loop; global breath
+ * width, 2 full wave cycles per 900-frame loop; the crest travels
+ * with BREATHING speed (phase term + 0.08*sin(4*pi*p), derivative
+ * never stalls) so the frame diffs vary across phases. Global breath
  * 2 cycles per loop (1.0 at frame 0 and mid frame, 0.30 at the
- * troughs) so the whole wall breathes with the sweep. Frame 0 is
+ * troughs) so the whole wall breathes with the sweep. Dot base
+ * brightness floor 0.42 keeps the frame bright at every phase
+ * (f5s lum >= 17). A white-hot focal core sits at the centre of the
+ * grid, hottest at frame 0, lifting the centre mean. Frame 0 is
  * the loop peak: a crest band sits dead centre, dots at full
  * brightness, breath at 1.0.
  *
@@ -35,7 +40,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 
 const N = 900;
 const SP = 30;
-const R = 7.5;
+const R = 8.5;
 
 // Uniform dot grid, deterministic at module scope.
 const DOTS: { x: number; y: number }[] = [];
@@ -77,14 +82,25 @@ export const Q5DotWave: React.FC = () => {
           const fade = ss((cd - 90) / 60);
 
           // Main wave: 2 crest bands across the width, travelling
-          // left -> right, 2 cycles per loop. Crest at centre at p=0.
-          const w1 = 0.5 + 0.5 * Math.cos(2 * Math.PI * (2 * (d.x / 1280) - 2 * p));
+          // left -> right, 2 cycles per loop, breathing crest speed
+          // (phase term + 0.08*sin(4*pi*p) closes the loop exactly).
+          // Crest at centre at p=0.
+          const w1 =
+            0.5 +
+            0.5 *
+              Math.cos(
+                2 *
+                  Math.PI *
+                  (2 * (d.x / 1280) - 2 * p + 0.08 * Math.sin(4 * Math.PI * p))
+              );
           // Secondary diagonal wave: 3 cycles per loop, opposite drift.
           const w2 =
             0.5 + 0.5 * Math.cos(2 * Math.PI * ((d.x + d.y) / 900 + 3 * p));
+          // Base brightness floor 0.42: the wall never goes dim, even
+          // between crests at a breath trough.
           const b = Math.min(
             1,
-            (0.1 + 0.75 * w1 * w1 + 0.3 * w2 * w2) * B
+            (0.42 + 0.75 * w1 * w1 + 0.3 * w2 * w2) * B
           );
           const hue = Math.round(46 - 16 * w1);
 
@@ -120,6 +136,13 @@ export const Q5DotWave: React.FC = () => {
             </g>
           );
         })}
+
+        {/* White-hot focal core at the centre of the grid — the one
+            hot focal point, brightest at frame 0 (opacity rides B). */}
+        <circle cx={640} cy={360} r={95} fill="#FFC832" fillOpacity={0.22 * B} />
+        <circle cx={640} cy={360} r={62} fill="#FFD76A" fillOpacity={0.45 * B} />
+        <circle cx={640} cy={360} r={50} fill="#FFF3C4" fillOpacity={0.9 * B} />
+        <circle cx={640} cy={360} r={34} fill="#FFFFFF" fillOpacity={0.95 * B} />
       </svg>
     </AbsoluteFill>
   );
