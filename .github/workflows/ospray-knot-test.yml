@@ -58,13 +58,13 @@ jobs:
           START=$(date +%s)
           timeout 300 "$STUDIO" batch --renderer pathtracer --spp 4 --accumLimit 4 \
             --resolution 1280x720 \
-            --camera 0 --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
+            --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
             --image knot-pt.png knot0.glb > render-pathtracer.log 2>&1
           echo "pathtracer exit=$? took $(( $(date +%s) - START ))s"
           START=$(date +%s)
           timeout 300 "$STUDIO" batch --renderer scivis --accumLimit 1 \
             --resolution 1280x720 \
-            --camera 0 --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
+            --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
             --image knot-scivis.png knot0.glb > render-scivis.log 2>&1
           echo "scivis exit=$? took $(( $(date +%s) - START ))s"
           ls -la *.png 2>/dev/null
@@ -74,7 +74,7 @@ jobs:
               START=$(date +%s)
               timeout 300 "$STUDIO" batch --renderer pathtracer --spp 4 --accumLimit 4 \
                 --resolution 1280x720 \
-                --camera 0 --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
+                --position 0 0 6 --view 0 0 -1 --up 0 1 0 --bgColor 0 0 0 1 \
                 --image "knot-pt-$A.png" "knot$A.glb" > "render-pt-$A.log" 2>&1
               echo "pathtracer angle $A exit=$? took $(( $(date +%s) - START ))s"
             done
