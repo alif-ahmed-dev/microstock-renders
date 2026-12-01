@@ -10,9 +10,13 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * CYCLE loop. Bars are MIRRORED above AND below a centre line (the
  * mandatory shape — a bottom-anchored row would copy batch 2's
  * equalizer bars). PULSE: amplitude breathes with 2 cycles per loop
- * (breath = 1 at frame 0 = loop peak) + a travelling brightness wave
- * sweeping left -> right twice per loop. Every bar's oscillation
- * completes 2 whole cycles per loop, so frame 900 = frame 0.
+ * (breath = 0.72 + 0.28*cos(4*pi*p), 1 at frame 0 = loop peak,
+ * 0.44 at the troughs so the bars stay visible) + a travelling
+ * brightness wave sweeping left -> right twice per loop with
+ * BREATHING crest speed (crest phase 2*p + 0.08*sin(4*pi*p)) so the
+ * frame diffs vary across phases. Peak bar half-height 195 px.
+ * Every bar's oscillation completes 2 whole cycles per loop, so
+ * frame 900 = frame 0.
  *
  * One white-hot focal point: the glowing node at the centre of the
  * centre line, where the brightest bars converge. Second layer: a
@@ -42,7 +46,7 @@ const BARS = 48;
 const X0 = 96;
 const XSTEP = 23; // 96..1181
 const BAR_W = 15;
-const MAXH = 150; // max half-height of a bar (y 210..510, clear of corners)
+const MAXH = 195; // max half-height of a bar (y 165..555, clear of corners)
 const CYCLES = 2; // pulse cycles per loop (2.0x speed)
 
 type Bar = { env: number; phase: number };
@@ -73,14 +77,17 @@ const BARS_DATA = buildBars();
 export const Q8Waveform: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
-  // Global breath: 2 cycles per loop, 1.0 at frame 0 (loop peak).
-  const breath = 0.62 + 0.38 * Math.cos(2 * Math.PI * CYCLES * p);
-  // Brightness-wave crest position: travels left -> right twice per loop.
-  const crestX = X0 + ((CYCLES * p) % 1) * (XSTEP * (BARS - 1));
+  // Global breath: 2 cycles per loop, 1.0 at frame 0 (loop peak),
+  // floor 0.72 so trough bars stay visible (f5s lum >= 17).
+  const breath = 0.72 + 0.28 * Math.cos(2 * Math.PI * CYCLES * p);
+  // Brightness-wave crest position: travels left -> right twice per
+  // loop with breathing speed (never stalls, closes the loop exactly).
+  const crestU = CYCLES * p + 0.08 * Math.sin(2 * Math.PI * CYCLES * p);
+  const crestX = X0 + (crestU % 1) * (XSTEP * (BARS - 1));
 
   const heights = BARS_DATA.map((b) => {
     const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * p + b.phase);
-    return MAXH * b.env * (0.25 + 0.75 * osc) * breath;
+    return MAXH * b.env * (0.35 + 0.65 * osc) * breath;
   });
 
   return (
@@ -102,7 +109,7 @@ export const Q8Waveform: React.FC = () => {
         <g opacity={0.1}>
           {BARS_DATA.map((b, i) => {
             const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * p + b.phase + Math.PI);
-            const h = MAXH * 1.35 * b.env * (0.25 + 0.75 * osc) * breath;
+            const h = MAXH * 1.35 * b.env * (0.35 + 0.65 * osc) * breath;
             const x = X0 + i * XSTEP;
             return (
               <rect key={`gh-${i}`} x={x - 2} y={CY - h} width={BAR_W + 4} height={2 * h} rx={5} fill="#FFC832" />
@@ -111,7 +118,7 @@ export const Q8Waveform: React.FC = () => {
         </g>
 
         {/* Tight glow: blurred duplicate of the main bars (no diffuse haze) */}
-        <g opacity={0.35} style={{ filter: "blur(5px)" }}>
+        <g opacity={0.45} style={{ filter: "blur(5px)" }}>
           {heights.map((h, i) => {
             const x = X0 + i * XSTEP;
             return <rect key={`gl-${i}`} x={x} y={CY - h} width={BAR_W} height={2 * h} rx={4} fill="#FFC832" />;
@@ -125,7 +132,7 @@ export const Q8Waveform: React.FC = () => {
           const bright = 0.45 + 0.55 * Math.exp(-dx * dx);
           const fill =
             bright > 0.85 ? "#FFF3C4" : bright > 0.65 ? "#FFE9A8" : "#FFC832";
-          const op = 0.6 + 0.4 * bright;
+          const op = 0.65 + 0.35 * bright;
           return (
             <g key={`b-${i}`} opacity={op}>
               <rect x={x} y={CY - h} width={BAR_W} height={h} rx={4} fill="url(#q8BarGrad)" />
