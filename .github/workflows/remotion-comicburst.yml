@@ -1,0 +1,66 @@
+name: remotion-comicburst
+
+# ComicBurst — purple/orange comic burst remake of user reference — Remotion 2D only.
+# One workflow, dispatched via the muse-dispatch PAT helper
+# (gh_dispatch.py dispatch --workflow remotion-comicburst.yml --input composition=Q1Guilloche).
+# Renders one 720p preview + f0/mid stills, uploads as an artifact.
+# No 4K here — 4K only after the user approves previews. No Drive, no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Composition id to render (ComicBurst)"
+        required: true
+        type: string
+      midframe:
+        description: "Mid frame number for the second still (450 for 15 s, 600 for 20 s)"
+        required: false
+        default: "450"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-comicburst
+        run: npm ci
+
+      - name: Render 720p
+        working-directory: remotion-comicburst
+        run: |
+          START=$(date +%s)
+          npx remotion render ${{ inputs.composition }} out/${{ inputs.composition }}-720p.mp4
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Render took $ELAPSED seconds"
+
+      - name: Stills (frame 0 + mid)
+        working-directory: remotion-comicburst
+        run: |
+          npx remotion still ${{ inputs.composition }} out/${{ inputs.composition }}-f0.png --frame=0
+          npx remotion still ${{ inputs.composition }} out/${{ inputs.composition }}-fmid.png --frame=${{ inputs.midframe }}
+
+      - name: Verify output
+        working-directory: remotion-comicburst
+        run: ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/${{ inputs.composition }}-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.composition }}-720p
+          path: |
+            remotion-comicburst/out/${{ inputs.composition }}-720p.mp4
+            remotion-comicburst/out/${{ inputs.composition }}-f0.png
+            remotion-comicburst/out/${{ inputs.composition }}-fmid.png
+          if-no-files-found: error
