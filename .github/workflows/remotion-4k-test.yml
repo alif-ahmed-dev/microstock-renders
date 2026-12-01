@@ -1,0 +1,47 @@
+name: remotion-4k-test
+
+# 4K timing test — same TestLoop composition as the 720p test, rendered
+# at 3840x2160 via --scale=3 (1280*3 x 720*3). Measures the last
+# unmeasured number: real 4K render seconds on GitHub Actions.
+# Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-proof
+        run: npm ci
+
+      - name: Render TestLoop 4K
+        working-directory: remotion-proof
+        run: |
+          START=$(date +%s)
+          npx remotion render TestLoop out/test-4k-gh.mp4 --scale=3
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Render took $ELAPSED seconds"
+
+      - name: Verify output
+        working-directory: remotion-proof
+        run: ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/test-4k-gh.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotion-test-4k
+          path: remotion-proof/out/test-4k-gh.mp4
+          if-no-files-found: error
