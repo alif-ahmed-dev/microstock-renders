@@ -212,6 +212,13 @@ export function createPixiScene(
     height: APP_H,
     backgroundAlpha: 0,
     antialias: true,
+    // REQUIRED for Remotion capture: without preserveDrawingBuffer the
+    // WebGL buffer is cleared after compositing and Remotion's screenshot
+    // can capture a cleared/stale/partially-presented buffer — the full
+    // 900-frame run's frames 0-1 came out wrong (mean diff 29 vs the
+    // correct scene) while the 3-frame probe's f0 was correct. Racy,
+    // run-dependent; see MARBLE_PIXI_AUDIT.md §8.
+    preserveDrawingBuffer: true,
   });
   parent.appendChild(app.view as unknown as Node);
 
