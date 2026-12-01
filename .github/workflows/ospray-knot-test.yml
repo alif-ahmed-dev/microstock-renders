@@ -1,0 +1,80 @@
+name: ospray-knot-test
+
+# 3D alternative test (Candidate 3) — Intel OSPRay Studio 1.1.0 batch mode
+# (headless CPU path tracer). Same gold torus-knot scene as the Godot v2
+# test, as a GLB built by ospray-test/make_knot_glb.py (gold PBR metal,
+# emissive core, KHR_lights_punctual lights, tilt + optional spin anim).
+# Measures s/frame at 720p for the pathtracer AND the cheaper scivis
+# renderer, one still each (plus 2 more pathtracer angles if the first
+# works). Full 900-frame run only if a renderer averages < 0.10 s/frame
+# (Godot Compatibility v2 = 39-41 s total, ~0.044 s/frame).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg + python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m venv .venv
+          .venv/bin/pip install -q numpy pillow
+
+      - name: Download OSPRay Studio 1.1.0
+        run: |
+          curl -sL -o ospray_studio.tar.gz https://github.com/RenderKit/ospray-studio/releases/download/v1.1.0/ospray_studio-1.1.0.x86_64.linux.tar.gz
+          tar xzf ospray_studio.tar.gz
+          ls
+          find . -maxdepth 3 -name "ospStudio" -type f
+
+      - name: Batch help (learn the real flags)
+        run: |
+          STUDIO=$(find . -maxdepth 3 -name "ospStudio" -type f | head -1)
+          STUDIO="$PWD/${STUDIO#./}"
+          echo "STUDIO=$STUDIO" >> "$GITHUB_ENV"
+          "$STUDIO" batch --help 2>&1 | tee ospray-test/batch-help.log || true
+
+      - name: Build knot GLBs
+        run: |
+          .venv/bin/python ospray-test/make_knot_glb.py --out ospray-test/knot0.glb --angle 0
+          .venv/bin/python ospray-test/make_knot_glb.py --out ospray-test/knot120.glb --angle 120
+          .venv/bin/python ospray-test/make_knot_glb.py --out ospray-test/knot240.glb --angle 240
+          .venv/bin/python ospray-test/make_knot_glb.py --out ospray-test/knot-anim.glb --animate
+          ls -la ospray-test/*.glb
+
+      - name: Timed single frames (pathtracer + scivis, 720p)
+        run: |
+          set +e
+          cd ospray-test
+          for R in pathtracer scivis; do
+            START=$(date +%s)
+            timeout 600 "$STUDIO" batch -r $R -s 1280 720 -vp 0 0 3.8 -vi 0 0 0 knot0.glb > "render-$R.log" 2>&1
+            RC=$?
+            ELAPSED=$(( $(date +%s) - START ))
+            echo "$R exit=$RC took ${ELAPSED}s"
+            echo "RENDER_${R^^}_SECONDS=$ELAPSED exit=$RC" >> "$GITHUB_STEP_SUMMARY"
+            ls -la *.png *.jpg *.exr 2>/dev/null | head
+          done
+          # If the pathtracer produced an image, render 2 more angles.
+          if ls *.png >/dev/null 2>&1; then
+            for A in 120 240; do
+              START=$(date +%s)
+              timeout 600 "$STUDIO" batch -r pathtracer -s 1280 720 -vp 0 0 3.8 -vi 0 0 0 "knot$A.glb" > "render-pt-$A.log" 2>&1
+              echo "pathtracer angle $A exit=$? took $(( $(date +%s) - START ))s"
+            done
+          fi
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ospray-knot-probe
+          path: |
+            ospray-test/*.png
+            ospray-test/*.log
+          if-no-files-found: warn
