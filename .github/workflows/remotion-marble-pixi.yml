@@ -1,0 +1,89 @@
+name: remotion-marble-pixi
+
+# MARBLE + PIXI layered proof scene (flame-corridor replacement, Dec 1 2026).
+# Dispatched via the muse-dispatch PAT helper
+# (gh_dispatch.py dispatch --workflow remotion-marble-pixi.yml --input frames=...).
+#
+# HOW THE RENDER WORKS (read MARBLE_PIXI_PREP.md for the full audit):
+# The base is a genuinely 2D, loop-safe animated gold marble (2D canvas fBm,
+# ~10 noise calls/px at 640x360, no WebGL, no shader compile, no raymarch).
+# Its motion period is the FULL 15 s loop (one circular drift per loop), so
+# frame 0 == frame 900 exactly but frame 180 != frame 0 — the 180-frame
+# segment trick does NOT apply. This workflow renders ALL 900 frames.
+#
+# PROBE FIRST: dispatch once with frames=0-2 (3 frames) and read
+# RENDER_SECONDS from the run summary before dispatching the full render.
+# Per-frame cost on GitHub CPU is UNMEASURED (marble ~145 ms/frame in Node/V8
+# + PixiJS scene build + Remotion/Chrome page load per frame). The 900-frame
+# render must fit the 180-min timeout → per-frame budget is 12 s → the probe
+# bar is 3 frames <= ~36 s (comfortable: <= 15 s). If 3 frames take >36 s,
+# STOP and report back instead of burning the full run.
+#
+# POLLING LESSON (AGENTS.md, Dec 1 2026): NEVER poll a run with `head -2` on run
+# JSON — "status": "completed" sits on line 4. Parse the full JSON or use
+# `gh_4k.py run`. A PaperWarp run idled ~30 min on this bug.
+#
+# NOTE: `remotion still` is DELIBERATELY NOT used — this scene is effect-driven
+# (2D canvas + PixiJS mount in useEffect) and stills render BLACK for such
+# scenes (proven). Frames are extracted from the rendered video with ffmpeg.
+# No 4K here — 4K only after the user approves the preview. No Drive, no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Frame range to render (0-2 = probe, 0-899 = full 15 s loop)"
+        required: false
+        default: "0-899"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install ffmpeg (ffprobe verify + frame extraction)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-lava-pixi
+        run: npm ci
+
+      - name: Render (PixiJS needs ANGLE + unsafe-swiftshader — proven flags from the Three.js tests, run 46624769414)
+        working-directory: remotion-lava-pixi
+        run: |
+          START=$(date +%s)
+          npx remotion render MarblePixi out/MarblePixi-720p.mp4 --frames=${{ inputs.frames }} --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --timeout=600000
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Render took $ELAPSED seconds"
+
+      - name: Frames from video (f0 / f5s / fmid — never `remotion still`)
+        if: ${{ inputs.frames == '0-899' }}
+        working-directory: remotion-lava-pixi
+        run: |
+          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,0)'" -vframes 1 out/MarblePixi-f0.png
+          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,300)'" -vframes 1 out/MarblePixi-f5s.png
+          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,450)'" -vframes 1 out/MarblePixi-fmid.png
+          ls -la out/
+
+      - name: Verify output
+        working-directory: remotion-lava-pixi
+        run: |
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/MarblePixi-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarblePixi-720p
+          path: |
+            remotion-lava-pixi/out/MarblePixi-720p.mp4
+            remotion-lava-pixi/out/MarblePixi-f0.png
+            remotion-lava-pixi/out/MarblePixi-f5s.png
+            remotion-lava-pixi/out/MarblePixi-fmid.png
+          if-no-files-found: error
