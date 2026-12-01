@@ -24,7 +24,12 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * (radius = 110 + 190*(0.5-0.5*cos(4*pi*p))). Global swell breathes
  * at 2 cycles: B = 0.78 + 0.22*cos(4*pi*p), so B = 1 at frame 0
  * (loop PEAK: focal medallion at full brightness, frame-0 lum >=
- * loop mean) and 0.56 at the quarter points. Spokes counter-rotate
+ * loop mean) and 0.56 at the quarter points. A second 2-cycle
+ * brightness multiplier M = 0.825 + 0.175*cos(4*pi*p) (1.0 at frame 0,
+ * 0.65 at the quarters, never below 0.6) rides on every layer so the
+ * phase diffs breathe, and the whole rosette swells in scale by up
+ * to 10% (swell = 1 + 0.10*(1-M), peak scale 1 at frame 0) so the
+ * geometry itself moves with the breath. Spokes counter-rotate
  * exactly -30 deg per loop (12-fold identity). Every animated value
  * is a pure function of p = frame/900 with whole cycles only.
  *
@@ -147,15 +152,18 @@ export const Q1Guilloche: React.FC = () => {
 
   // 2-cycle global breath: 1 at frame 0 (loop peak), 0.56 at quarters.
   const B = 0.78 + 0.22 * Math.cos(4 * Math.PI * p);
+  // 2-cycle brightness multiplier driving the phase diffs: 1.0 at
+  // frame 0 / mid frame, 0.65 at the quarters, never below 0.6.
+  const M = 0.825 + 0.175 * Math.cos(4 * Math.PI * p);
   // 6-fold rosette: exactly 60 deg per loop, breathing speed (never reverses).
   const rosetteRot = 60 * p + 3 * Math.sin(4 * Math.PI * p);
   // 12 spokes counter-rotate exactly -30 deg per loop (12-fold identity).
   const spokeRot = -30 * p;
   // Travelling radial light ring: out-and-back twice per loop.
   const lightR = 110 + 190 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
-  const lightOpacity = 0.55 + 0.45 * B;
-  // Gentle 2-cycle swell of the whole rosette (scale, peak at frame 0).
-  const swell = 1 + 0.025 * (1 - B);
+  const lightOpacity = (0.55 + 0.45 * B) * M;
+  // Deep 2-cycle swell of the whole rosette (scale, peak 1 at frame 0).
+  const swell = 1 + 0.1 * (1 - M);
   // Dot rings drift a whole symmetry step per loop.
   const dotRot = 15 * p; // 24-dot ring: 15 deg = identity
 
@@ -195,11 +203,11 @@ export const Q1Guilloche: React.FC = () => {
           cy={CY}
           r={460}
           fill="url(#q1warmGlow)"
-          opacity={0.5 * B + 0.15}
+          opacity={(0.5 * B + 0.15) * M}
         />
 
         {/* LAYER 1 — alternating translucent gold annulus bands (dense field) */}
-        <g transform={`translate(${CX} ${CY}) scale(${swell})`} opacity={B}>
+        <g transform={`translate(${CX} ${CY}) scale(${swell})`} opacity={B * M}>
           {BANDS.map((b, i) => (
             <circle key={`b-${i}`} r={b.r} fill={b.fill} fillOpacity={b.op} />
           ))}
@@ -208,7 +216,7 @@ export const Q1Guilloche: React.FC = () => {
         {/* LAYER 2 — 12 filled spokes (tapered wedges) + engraved ring field */}
         <g
           transform={`translate(${CX} ${CY}) rotate(${spokeRot}) scale(${swell})`}
-          opacity={0.9 * B}
+          opacity={0.9 * B * M}
         >
           {Array.from({ length: 12 }).map((_, i) => (
             <path
@@ -227,7 +235,7 @@ export const Q1Guilloche: React.FC = () => {
         {/* LAYER 3 — 10 wavy rose-engine rings (the engraving) */}
         <g
           transform={`translate(${CX} ${CY}) scale(${swell})`}
-          opacity={0.85 * B}
+          opacity={0.85 * B * M}
         >
           {RING_PATHS.map((d, i) => (
             <path
@@ -259,7 +267,7 @@ export const Q1Guilloche: React.FC = () => {
         {/* LAYER 4 — 6-fold filled-petal rosette (hero, breathing rotation) */}
         <g
           transform={`translate(${CX} ${CY}) rotate(${rosetteRot}) scale(${swell})`}
-          opacity={0.95 * B}
+          opacity={0.95 * B * M}
         >
           {Array.from({ length: 6 }).map((_, i) => (
             <path
@@ -314,7 +322,7 @@ export const Q1Guilloche: React.FC = () => {
         </g>
 
         {/* LAYER 6 — dot rings (second moving layer) */}
-        <g transform={`translate(${CX} ${CY}) rotate(${dotRot})`} opacity={0.95 * B}>
+        <g transform={`translate(${CX} ${CY}) rotate(${dotRot})`} opacity={0.95 * B * M}>
           {Array.from({ length: 24 }).map((_, i) => {
             const a = (i * 15 * Math.PI) / 180;
             const x = Math.cos(a) * 268;
@@ -344,7 +352,7 @@ export const Q1Guilloche: React.FC = () => {
         </g>
 
         {/* LAYER 7 — white-hot centre medallion (focal point, full at frame 0) */}
-        <g transform={`translate(${CX} ${CY})`}>
+        <g transform={`translate(${CX} ${CY})`} opacity={M}>
           <circle r={92} fill="url(#q1coreGlow)" opacity={1 - 0.2 * (1 - B)} />
           <polygon
             points={star8Points(70, 32)}
