@@ -1,0 +1,48 @@
+name: HQ CBR encode test
+
+# Measure ONLY the transcode step on a GitHub runner:
+# re-encode the already-rendered 4K 60fps 15s source to true CBR 25 Mbps.
+# Render time (1,402 s) was already measured separately — this is ENCODE only.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  hq-cbr-encode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Verify source
+        run: |
+          ls -lh remotion-proof/out/test-4k-gh.mp4
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate,codec_name \
+            -show_entries format=duration -of default=noprint_wrappers=1 \
+            remotion-proof/out/test-4k-gh.mp4
+
+      - name: Transcode to CBR 25 Mbps (timed)
+        run: |
+          START=$(date +%s)
+          ffmpeg -y -i remotion-proof/out/test-4k-gh.mp4 \
+            -c:v libx264 -preset veryfast \
+            -b:v 25M -minrate 25M -maxrate 25M -bufsize 25M \
+            -x264-params nal-hrd=cbr \
+            -pix_fmt yuv420p -an \
+            test-4k-hq-cbr25.mp4
+          END=$(date +%s)
+          echo "CBR_ENCODE_SECONDS=$((END - START))"
+          echo "CBR encode took $((END - START)) seconds"
+          ls -lh test-4k-hq-cbr25.mp4
+
+      - name: Upload CBR output
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq-cbr25-4k
+          path: test-4k-hq-cbr25.mp4
