@@ -1,0 +1,59 @@
+name: remotion-3d-test
+
+# 3D alternative test (Candidate 1) — gold torus knot in Remotion via
+# @remotion/three, rendered on GitHub Actions. Two 720p renders of the
+# same scene: default SwiftShader GL vs ANGLE llvmpipe (--gl=angle).
+# Measures whether software WebGL 3D is fast enough for production.
+# Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-3dtest
+        run: npm ci
+
+      - name: Render GoldKnot3D 720p (SwiftShader, default GL)
+        working-directory: remotion-3dtest
+        run: |
+          START=$(date +%s)
+          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS_SWIFTSHADER=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "SwiftShader render took $ELAPSED seconds"
+
+      - name: Render GoldKnot3D 720p (ANGLE llvmpipe, --gl=angle)
+        working-directory: remotion-3dtest
+        run: |
+          START=$(date +%s)
+          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS_ANGLE=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "ANGLE llvmpipe render took $ELAPSED seconds"
+
+      - name: Verify outputs
+        working-directory: remotion-3dtest
+        run: |
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/gold-3d-swiftshader-720p.mp4
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/gold-3d-angle-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotion-3d-test
+          path: remotion-3dtest/out/gold-3d-*-720p.mp4
+          if-no-files-found: error
