@@ -57,7 +57,14 @@ export const MarblePixi: React.FC = () => {
     if (!marbleCanvas || !host) return;
     const handle = delayRender();
     drawMarbleFrame(marbleCanvas, frame);
-    const scene = createPixiScene(host);
+    // filters:false — the three PixiJS filter passes (Displacement /
+    // Glow / Blur) HANG Remotion on GitHub CPU: the full scene sat at
+    // "Rendered 0/3" for 36 min with no frame and no error (runs
+    // 46690284091 + 46685056040, cancelled), while PixiMinimal (no
+    // filters) and PixiFullNoFilters rendered in ~50 s. The scene keeps
+    // everything else — the look without filters is proven (probe
+    // PixiFullNoFilters-f0: nebula + rings + sparkles still read rich).
+    const scene = createPixiScene(host, { filters: false });
     scene.update(frame);
     continueRender(handle);
     return () => scene.destroy();
