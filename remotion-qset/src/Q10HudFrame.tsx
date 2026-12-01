@@ -11,8 +11,14 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * CYCLE loop. PULSE: one full perimeter lap per loop — 4 bright
  * segments travel the whole frame outline and return to their start
  * points (symmetric return) — + the hero panel breathing with
- * 2 cycles per loop (full glow at frame 0 = loop peak). Every motion
- * completes a whole number of cycles per loop, so frame 900 = frame 0.
+ * 2 cycles per loop (full glow at frame 0 = loop peak). ROUND 3 —
+ * warped loop phase u = p + 0.06*sin(4*pi*p): the lap, the panel
+ * breath and the tick twinkles all run on u, so the motion speeds up
+ * and slows down twice per loop. N4: brightness gate EXEMPT (dim HUD
+ * texture — do not brighten); focal gate NOT APPLICABLE (centre is
+ * empty copy space by design — do not fill it). If breathe still
+ * fails, report honestly — do not force it. Every motion completes
+ * a whole number of cycles per loop, so frame 900 = frame 0.
  *
  * One hero panel (top centre, double outline) + double frame outline
  * + 4 travelling segments + accent ticks (3 in the panel, 2 on the
@@ -69,11 +75,17 @@ const segmentPoints = (d0: number, len: number): string => {
 export const Q10HudFrame: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
+  // ROUND 3 — warped loop phase (see Q1 v3): the perimeter lap, the
+  // panel breath and the tick twinkles all run on u. N4: brightness
+  // gate EXEMPT (dim HUD texture — do not brighten); focal gate NOT
+  // APPLICABLE (centre is empty copy space by design — do not fill
+  // it). If breathe still fails, report honestly — do not force it.
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
   // One full perimeter lap per loop: segments advance PERIM px.
-  const lap = p * PERIM;
+  const lap = u * PERIM;
   // Hero panel breath: 2 cycles per loop, full glow at frame 0.
-  const breath = 0.55 + 0.45 * Math.cos(2 * Math.PI * 2 * p);
-  const panelScale = 1 + 0.02 * Math.cos(2 * Math.PI * 2 * p);
+  const breath = 0.55 + 0.45 * Math.cos(4 * Math.PI * u);
+  const panelScale = 1 + 0.02 * Math.cos(4 * Math.PI * u);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
@@ -148,7 +160,7 @@ export const Q10HudFrame: React.FC = () => {
           {/* 3 accent ticks inside the panel: small diamonds, pulsing
               in turn with whole cycles per loop */}
           {[PANEL_CX - 120, PANEL_CX, PANEL_CX + 120].map((x, i) => {
-            const tw = 0.55 + 0.45 * Math.sin(2 * Math.PI * 2 * p + (i * 2 * Math.PI) / 3);
+            const tw = 0.55 + 0.45 * Math.sin(4 * Math.PI * u + (i * 2 * Math.PI) / 3);
             return (
               <polygon
                 key={`pt-${i}`}
@@ -164,7 +176,7 @@ export const Q10HudFrame: React.FC = () => {
         {/* 2 accent ticks on the side edges (mid-height diamonds) */}
         {[0, 1].map((i) => {
           const x = i === 0 ? X0 : X0 + FW;
-          const tw = 0.5 + 0.5 * Math.sin(2 * Math.PI * 2 * p + i * Math.PI);
+          const tw = 0.5 + 0.5 * Math.sin(4 * Math.PI * u + i * Math.PI);
           return (
             <polygon
               key={`st-${i}`}
