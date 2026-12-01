@@ -12,25 +12,28 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * filled / outline-only tiles so black ground still shows through),
  * every tile morphing in unison hexagon -> circle -> triangle ->
  * hexagon. A gold -> amber colour-state wave travels
- * left to right across the field, the whole lattice slowly rotates
- * one symmetry step (60 deg) per loop, and a white-hot hero tile
- * pulses at the centre.
+ * left to right across the field (NO lattice rotation since round 3
+ * — see below), and a white-hot hero tile pulses at the centre.
  *
  * Pulse (AJ20, 2.0x): morph sequence, 450 frames per cycle, 2
  * cycles per 900-frame loop; colour wave 2 cycles per loop;
- * lattice rotation 60 deg per loop; hero pulse 2 cycles per loop.
- * Frame 0 is the loop peak: hexagon state, colour wave crest at
- * centre, hero at full white-hot, global breath at 1.0.
+ * hero pulse 2 cycles per loop. Frame 0 is the loop peak: hexagon
+ * state, colour wave crest at centre, hero at full white-hot,
+ * global breath at 1.0.
  *
- * Loop safety: morph is a pure function of cycle phase
- * q = (frame % 450) / 450; rotation is a whole symmetry step per
- * loop (60 deg = identity for the hex lattice); colour wave and
- * hero pulse use whole cycles (sin(2*pi*k*p), integer k). Frame 900
- * is identical to frame 0. Tiles near corners fade to exactly 0
- * (skipped below 120 px from a corner) so corners stay pure black.
- * No star-shaped stage anywhere: the middle stage is a plain
- * circle (all 12 radii equal, zero points), so no frame can read
- * as a star — hexagon, circle and triangle only.
+ * Loop safety: morph is a pure function of the warped cycle phase
+ * q (derived from u, see below); colour wave and hero pulse use
+ * whole cycles of u. Frame 900 is identical to frame 0. ROUND 3 —
+ * lattice rotation DROPPED: the "60 deg per loop = identity" claim
+ * was FALSE — the rotation centre (640, 360) is not a lattice point
+ * (nearest tile centre (638, 351.8)), so a 60 deg turn displaced
+ * tiles up to ~17 px and the rectangular frame breaks 60 deg
+ * symmetry anyway; the loop joint was 42.820. Morph + colour wave
+ * + hero pulse already carry the motion. Tiles near corners fade
+ * to exactly 0 (skipped below 120 px from a corner) so corners
+ * stay pure black. No star-shaped stage anywhere: the middle stage
+ * is a plain circle (all 12 radii equal, zero points), so no frame
+ * can read as a star — hexagon, circle and triangle only.
  *
  * Palette: gold only (hue 28-46 deg), saturation 100%.
  * All values are pure functions of frame — no Math.random().
@@ -113,22 +116,32 @@ for (let col = 0; col < 17; col++) {
 export const Q4HexMorph: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
-  const q = (frame % CYCLE) / CYCLE; // morph-cycle phase 0..1
+  // ROUND 3 — warped loop phase (see Q1 v3): morph, colour wave and
+  // hero pulse all run on u so the motion speed breathes (fast
+  // windows displace 0.185 of a cycle, slow windows 0.065).
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
+  const q = ((N * u) % CYCLE) / CYCLE; // morph-cycle phase 0..1
 
   // Morph sequence hex -> circle -> triangle -> hex over one cycle.
-  const u = q * 3;
-  const seg = Math.min(2, Math.floor(u));
-  const e = ss(u - seg);
+  const u2 = q * 3;
+  const seg = Math.min(2, Math.floor(u2));
+  const e = ss(u2 - seg);
   const to = STATES[(seg + 1) % 3];
   const radii = STATES[seg].map((v, i) => v + (to[i] - v) * e);
   const round = ROUND[seg] + (ROUND[(seg + 1) % 3] - ROUND[seg]) * e;
 
   // Global breath: 1.0 at frame 0 and mid frame, 0.44 at the troughs.
-  const B = 0.72 + 0.28 * Math.cos(2 * Math.PI * 2 * p);
-  // Whole lattice rotates one symmetry step (60 deg) per loop.
-  const theta = (p * Math.PI) / 3;
-  // Hero tile pulse: max at frame 0 and mid frame.
-  const heroPulse = 1.12 + 0.06 * Math.cos(2 * Math.PI * 2 * p);
+  const B = 0.72 + 0.28 * Math.cos(4 * Math.PI * u);
+  // ROUND 3 — lattice rotation DROPPED (theta = 0). The "60 deg per
+  // loop = identity" claim was FALSE: the rotation centre (640, 360)
+  // is not a lattice point (nearest tile centre (638, 351.8)), so a
+  // 60 deg turn displaced tiles up to ~17 px and the rectangular
+  // frame breaks 60 deg symmetry anyway — loop joint was 42.820.
+  // Morph + colour wave + hero pulse already carry the motion.
+  const theta = 0;
+  // Hero tile pulse: max at frame 0 and mid frame. Lifted 1.12 -> 1.30
+  // (round 3: focal ratio was 2.65, need >= 3).
+  const heroPulse = 1.3 + 0.06 * Math.cos(4 * Math.PI * u);
 
   const heroD = morphPath(CX, CY, radii, round, S * heroPulse, theta);
   const heroCoreD = morphPath(CX, CY, radii, round, S * heroPulse * 0.45, theta);
@@ -151,8 +164,8 @@ export const Q4HexMorph: React.FC = () => {
         </defs>
 
         {/* Tile field — colour wave and corner fade are computed from
-            the tile's ROTATED screen position, so frame 900 matches
-            frame 0 exactly. */}
+            the tile's screen position (round 3: no lattice rotation),
+            so frame 900 matches frame 0 exactly. */}
         <g>
           {TILES.map((t, i) => {
             const [rx, ry] = rot(t.x, t.y, theta);
@@ -165,11 +178,12 @@ export const Q4HexMorph: React.FC = () => {
             if (d < 120) return null;
             const fade = ss((d - 120) / 120);
             // Colour-state wave: gold -> amber -> gold, 2 waves across
-            // the width, travelling 2 cycles per loop.
-            const w01 = 0.5 + 0.5 * Math.sin(2 * Math.PI * (rx / 640 - 2 * p));
+            // the width, travelling 2 cycles per loop (warped speed, round 3).
+            const w01 = 0.5 + 0.5 * Math.sin(2 * Math.PI * (rx / 640 - 2 * u));
             const hue = Math.round(46 - 18 * w01);
+            // Round 3: field dimmed ~15% (focal lift — hero must dominate).
             const fillOp = t.filled
-              ? (0.38 + 0.28 * w01) * B * fade
+              ? (0.32 + 0.24 * w01) * B * fade
               : 0.05 * B * fade;
             return (
               <path
@@ -179,7 +193,7 @@ export const Q4HexMorph: React.FC = () => {
                 fillOpacity={fillOp}
                 stroke="#FFE9A8"
                 strokeWidth={1.5}
-                strokeOpacity={(t.filled ? 0.7 : 0.9) * B * fade}
+                strokeOpacity={(t.filled ? 0.6 : 0.9) * B * fade}
               />
             );
           })}
@@ -190,7 +204,7 @@ export const Q4HexMorph: React.FC = () => {
           <path
             d={heroD}
             fill="#FFC832"
-            opacity={0.5 * B}
+            opacity={0.6 * B}
             style={{ filter: "blur(6px)" }}
           />
           <path
@@ -200,7 +214,7 @@ export const Q4HexMorph: React.FC = () => {
             strokeWidth={2.5}
             strokeOpacity={0.95 * B}
           />
-          <path d={heroCoreD} fill="#FFFFFF" opacity={0.92 * B} />
+          <path d={heroCoreD} fill="#FFFFFF" opacity={0.95 * B} />
         </g>
       </svg>
     </AbsoluteFill>
