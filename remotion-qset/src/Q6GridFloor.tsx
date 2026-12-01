@@ -17,11 +17,17 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  *
  * Pulse (AJ20, 1.5x): the wave-floor crest breathes, 2 cycles per
  * 1200-frame loop (amplitude factor 1.0 at frame 0 and mid frame
- * 600, 0.4 at the troughs); the horizon line pulses on the same
+ * 600, 0.84 at the troughs — round 3 lifted the trough: floorB was
+ * 0.4 and f5s lum was 7.3); the horizon line pulses on the same
  * 2-cycle rhythm; lit-cell bands travel toward the viewer, 2
  * cycles per loop; whole-floor brightness breathes 2 cycles per
- * loop. Frame 0 is the loop peak: crest amplitude max, horizon at
- * full white-gold, floor brightness at 1.0.
+ * loop. ROUND 3 — warped loop phase uw = p + 0.06*sin(4*pi*p): wave
+ * phase, lit-cell travel and horizon pulse all run on uw so the
+ * frame diffs follow the speed profile. A tight centre glow sits at
+ * the vanishing point (round 3: the centre region was half empty
+ * black above the horizon, focal ratio 2.37). Frame 0 is the loop
+ * peak: crest amplitude max, horizon at full white-gold, floor
+ * brightness at 1.0.
  *
  * Loop safety: every animated term is sin/cos(2*pi*k*p) with
  * integer k (k=2 throughout), so frame 1200 is identical to
@@ -51,23 +57,29 @@ export const Q6GridFloor: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
 
-  // Wave-floor crest breathe: 1.0 at frame 0 / mid frame, 0.4 at troughs.
-  const crestB = 0.7 + 0.3 * Math.cos(2 * Math.PI * 2 * p);
+  // ROUND 3 — warped loop phase (see Q1 v3): wave phase, lit-cell
+  // travel and horizon pulse all run on uw so the frame diffs follow
+  // the speed profile. Brightness swings shrunk (round 2: brightness
+  // barely moves breathe) AND the trough lifted: floorB was 0.4 at
+  // the troughs and f5s lum was 7.3 (need >= 15).
+  const uw = p + 0.06 * Math.sin(4 * Math.PI * p);
+  // Wave-floor crest breathe: 1.0 at frame 0 / mid frame, 0.84 at troughs.
+  const crestB = 0.92 + 0.08 * Math.cos(4 * Math.PI * uw);
   // Whole-floor brightness breathe, same 2-cycle rhythm.
-  const floorB = 0.7 + 0.3 * Math.cos(2 * Math.PI * 2 * p);
+  const floorB = 0.92 + 0.08 * Math.cos(4 * Math.PI * uw);
   // Horizon pulse: brightest at frame 0 / mid frame.
-  const horizonPulse = Math.cos(2 * Math.PI * 2 * p);
+  const horizonPulse = Math.cos(4 * Math.PI * uw);
   const horizonOp = 0.85 + 0.15 * horizonPulse;
   const horizonW = 3.5 + 1.0 * horizonPulse;
 
   // Floor height field: a wave travelling toward the viewer (phase
-  // 2*u - 2*p) with a lateral ripple, amplitude growing with depth
+  // 2*u - 2*uw) with a lateral ripple, amplitude growing with depth
   // and breathing with the crest. Negative = crest rises on screen.
   const heightAt = (x: number, u: number): number => {
     const amp = 30 * u * crestB;
     return (
       -amp *
-      Math.sin(2 * Math.PI * (2 * u - 2 * p) + 1.2 * Math.sin((2 * Math.PI * x) / 480))
+      Math.sin(2 * Math.PI * (2 * u - 2 * uw) + 1.2 * Math.sin((2 * Math.PI * x) / 480))
     );
   };
 
@@ -108,9 +120,9 @@ export const Q6GridFloor: React.FC = () => {
       const d = pointAt(ri + 1, cj);
       const uC = (U[ri] + U[ri + 1]) / 2;
       // Lit band travels toward the viewer, 2 cycles per loop,
-      // with a diagonal sweep across columns.
+      // with a diagonal sweep across columns (warped speed, round 3).
       const L = Math.pow(
-        Math.max(0, Math.sin(2 * Math.PI * (2 * uC - 2 * p + cj / 16))),
+        Math.max(0, Math.sin(2 * Math.PI * (2 * uC - 2 * uw + cj / 16))),
         2
       );
       const pts =
@@ -142,6 +154,12 @@ export const Q6GridFloor: React.FC = () => {
             <stop offset="0%" stopColor="#FFC832" stopOpacity="0.5" />
             <stop offset="100%" stopColor="#FFC832" stopOpacity="0" />
           </linearGradient>
+          {/* ROUND 3 — centre glow at the vanishing point (focal lift). */}
+          <radialGradient id="q6CentreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFC832" stopOpacity="0.5" />
+            <stop offset="60%" stopColor="#FFC832" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#FFC832" stopOpacity="0" />
+          </radialGradient>
           <radialGradient id="cornerFade" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#000000" />
             <stop offset="35%" stopColor="#000000" />
@@ -179,6 +197,18 @@ export const Q6GridFloor: React.FC = () => {
             />
           ))}
         </g>
+
+        {/* ROUND 3 — centre glow: the centre region was half empty
+            black above the horizon (focal ratio 2.37, need >= 3).
+            Tight radial glow at the vanishing point, fades to 0 by
+            r = 260 — far from every corner, so corners stay 0. */}
+        <circle
+          cx={CX}
+          cy={CY}
+          r={260}
+          fill="url(#q6CentreGlow)"
+          opacity={0.4}
+        />
 
         {/* Tight glow band just below the horizon. */}
         <rect
