@@ -31,6 +31,11 @@ name: remotion-marble-pixi
 on:
   workflow_dispatch:
     inputs:
+      composition:
+        description: "Composition to render (MarblePixi = full scene, MarbleOnly = marble without PixiJS, PixiMinimal = one PixiJS sprite, no filters)"
+        required: false
+        default: "MarblePixi"
+        type: string
       frames:
         description: "Frame range to render (0-2 = probe, 0-899 = full 15 s loop)"
         required: false
@@ -59,7 +64,7 @@ jobs:
         working-directory: remotion-marble-pixi
         run: |
           START=$(date +%s)
-          npx remotion render MarblePixi out/MarblePixi-720p.mp4 --frames=${{ inputs.frames }} --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --timeout=600000
+          npx remotion render ${{ inputs.composition }} out/${{ inputs.composition }}-720p.mp4 --frames=${{ inputs.frames }} --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --timeout=600000
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "Render took $ELAPSED seconds"
@@ -68,24 +73,24 @@ jobs:
         if: ${{ inputs.frames == '0-899' }}
         working-directory: remotion-marble-pixi
         run: |
-          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,0)'" -vframes 1 out/MarblePixi-f0.png
-          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,300)'" -vframes 1 out/MarblePixi-f5s.png
-          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,450)'" -vframes 1 out/MarblePixi-fmid.png
-          ffmpeg -v error -i out/MarblePixi-720p.mp4 -vf "select='eq(n\,899)'" -vframes 1 out/MarblePixi-f899.png
+          ffmpeg -v error -i out/${{ inputs.composition }}-720p.mp4 -vf "select='eq(n\,0)'" -vframes 1 out/${{ inputs.composition }}-f0.png
+          ffmpeg -v error -i out/${{ inputs.composition }}-720p.mp4 -vf "select='eq(n\,300)'" -vframes 1 out/${{ inputs.composition }}-f5s.png
+          ffmpeg -v error -i out/${{ inputs.composition }}-720p.mp4 -vf "select='eq(n\,450)'" -vframes 1 out/${{ inputs.composition }}-fmid.png
+          ffmpeg -v error -i out/${{ inputs.composition }}-720p.mp4 -vf "select='eq(n\,899)'" -vframes 1 out/${{ inputs.composition }}-f899.png
           ls -la out/
 
       - name: Verify output
         working-directory: remotion-marble-pixi
         run: |
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/MarblePixi-720p.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/${{ inputs.composition }}-720p.mp4
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MarblePixi-720p
+          name: ${{ inputs.composition }}-720p
           path: |
-            remotion-marble-pixi/out/MarblePixi-720p.mp4
-            remotion-marble-pixi/out/MarblePixi-f0.png
-            remotion-marble-pixi/out/MarblePixi-f5s.png
-            remotion-marble-pixi/out/MarblePixi-fmid.png
-            remotion-marble-pixi/out/MarblePixi-f899.png
+            remotion-marble-pixi/out/${{ inputs.composition }}-720p.mp4
+            remotion-marble-pixi/out/${{ inputs.composition }}-f0.png
+            remotion-marble-pixi/out/${{ inputs.composition }}-f5s.png
+            remotion-marble-pixi/out/${{ inputs.composition }}-fmid.png
+            remotion-marble-pixi/out/${{ inputs.composition }}-f899.png
           if-no-files-found: error
