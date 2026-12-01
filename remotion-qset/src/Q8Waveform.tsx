@@ -10,11 +10,12 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * CYCLE loop. Bars are MIRRORED above AND below a centre line (the
  * mandatory shape — a bottom-anchored row would copy batch 2's
  * equalizer bars). PULSE: amplitude breathes with 2 cycles per loop
- * (breath = 0.72 + 0.28*cos(4*pi*p), 1 at frame 0 = loop peak,
- * 0.44 at the troughs so the bars stay visible) + a travelling
- * brightness wave sweeping left -> right twice per loop with
- * BREATHING crest speed (crest phase 2*p + 0.08*sin(4*pi*p)) so the
- * frame diffs vary across phases. Peak bar half-height 195 px.
+ * (breath = 0.86 + 0.14*cos(4*pi*u), 1 at frame 0 = loop peak,
+ * 0.72 at the troughs so the bars stay visible — round 3 halved the
+ * swing: brightness barely moves breathe) + a travelling brightness
+ * wave sweeping left -> right twice per loop with WARPED crest speed
+ * (crest phase 2*u, u = p + 0.06*sin(4*pi*p)) so the frame diffs
+ * follow the speed profile. Peak bar half-height 195 px.
  * Every bar's oscillation completes 2 whole cycles per loop, so
  * frame 900 = frame 0.
  *
@@ -77,16 +78,20 @@ const BARS_DATA = buildBars();
 export const Q8Waveform: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
+  // ROUND 3 — warped loop phase (see Q1 v3): bar oscillation, crest
+  // travel and breath all run on u. Round 2 proved brightness barely
+  // moves breathe (1.29), so the breath swing is halved (0.28 -> 0.14).
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
   // Global breath: 2 cycles per loop, 1.0 at frame 0 (loop peak),
   // floor 0.72 so trough bars stay visible (f5s lum >= 17).
-  const breath = 0.72 + 0.28 * Math.cos(2 * Math.PI * CYCLES * p);
+  const breath = 0.86 + 0.14 * Math.cos(4 * Math.PI * u);
   // Brightness-wave crest position: travels left -> right twice per
-  // loop with breathing speed (never stalls, closes the loop exactly).
-  const crestU = CYCLES * p + 0.08 * Math.sin(2 * Math.PI * CYCLES * p);
+  // loop with warped speed (never stalls, closes the loop exactly).
+  const crestU = CYCLES * u;
   const crestX = X0 + (crestU % 1) * (XSTEP * (BARS - 1));
 
   const heights = BARS_DATA.map((b) => {
-    const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * p + b.phase);
+    const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * u + b.phase);
     return MAXH * b.env * (0.35 + 0.65 * osc) * breath;
   });
 
@@ -108,7 +113,7 @@ export const Q8Waveform: React.FC = () => {
         {/* LAYER 0 — second layer: faint oversized ghost waveform, phase-shifted */}
         <g opacity={0.1}>
           {BARS_DATA.map((b, i) => {
-            const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * p + b.phase + Math.PI);
+            const osc = 0.5 + 0.5 * Math.sin(2 * Math.PI * CYCLES * u + b.phase + Math.PI);
             const h = MAXH * 1.35 * b.env * (0.35 + 0.65 * osc) * breath;
             const x = X0 + i * XSTEP;
             return (
