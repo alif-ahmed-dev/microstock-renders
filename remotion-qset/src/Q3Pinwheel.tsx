@@ -23,17 +23,19 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  *
  * PULSE (AJ20, symmetric return): the 8-fold form rotates exactly
  * 360/8 = 45 deg per loop (one symmetry step = identical at the
- * seam) with BREATHING speed — angle = 45*p + 2*sin(4*pi*p),
- * derivative 45 +/- 8*pi, always positive, never stalls. A bright
+ * seam). ROUND 3 — warped loop phase u = p + 0.06*sin(4*pi*p): EVERY
+ * cyclic motion (main form, inner swirl, dots, comet heads, blade
+ * length, brightness) runs on u, so the 8-phase frame diffs follow
+ * the speed profile (fast windows 0.185 of a cycle, slow windows
+ * 0.065 — ratio 2.85). Round 2 proved brightness barely moves
+ * breathe (1.73 was a near miss): the brightness swing is shrunk
+ * (B 0.95 +/- 0.05) and the motion carries the breath. A bright
  * comet head on every arm travels out-and-back along its streak
  * twice per loop (radius 130 -> 260 -> 130, 2 cycles) — the visible
  * journey. Blade length breathes at 2 cycles (scale 1 at frame 0,
- * 0.95 at the quarters) and global brightness B = 0.88 + 0.12 *
- * cos(4*pi*p) = 1 at frame 0 (loop PEAK, frame-0 lum >= loop mean)
- * and 0.76 at the quarters (shallow breathe: the frame never drops
- * dim, f5s lum stays >= 17). The inner swirl
- * counter-rotates exactly -45 deg per loop. Every animated value
- * is a pure function of p = frame/900 with whole cycles only.
+ * 0.98 at the quarters). The inner swirl counter-rotates exactly
+ * -45 deg per loop. Every animated value is a pure function of
+ * p = frame/900 with whole cycles only; u(0) = 0, u(1) = 1.
  *
  * All values are pure functions of frame — no Math.random() at render
  * time (seeded RNG precomputed at module scope for the dust).
@@ -110,20 +112,24 @@ export const Q3Pinwheel: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
 
-  // 2-cycle global breath: 1 at frame 0 (loop peak), 0.76 at quarters
-  // (shallow floor so the frame never drops dim).
-  const B = 0.88 + 0.12 * Math.cos(4 * Math.PI * p);
-  // 8-fold form: exactly 45 deg per loop, breathing speed (never stalls).
-  const mainRot = 45 * p + 2 * Math.sin(4 * Math.PI * p);
+  // ROUND 3 — warped loop phase (see Q1 v3): every cyclic motion runs
+  // on u; brightness swings shrunk (round 2: brightness barely moved
+  // breathe, 1.73 was a near miss — motion-speed modulation must
+  // carry it). u(0) = 0, u(1) = 1, du/dp in [0.25, 1.75].
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
+  // 2-cycle global breath, shallow: 1 at frame 0 (loop peak), 0.90 at quarters.
+  const B = 0.95 + 0.05 * Math.cos(4 * Math.PI * u);
+  // 8-fold form: exactly 45 deg per loop, warped speed (never stalls).
+  const mainRot = 45 * u;
   // Inner swirl counter-rotates exactly -45 deg per loop.
-  const innerRot = -45 * p - 2 * Math.sin(4 * Math.PI * p);
-  // Blade length breathes at 2 cycles: longest at frame 0, min 0.95.
-  const bladeScale = 1 - 0.05 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
-  const innerScale = 1 - 0.04 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
+  const innerRot = -45 * u;
+  // Blade length breathes at 2 cycles: longest at frame 0, min 0.98.
+  const bladeScale = 1 - 0.02 * (0.5 - 0.5 * Math.cos(4 * Math.PI * u));
+  const innerScale = 1 - 0.02 * (0.5 - 0.5 * Math.cos(4 * Math.PI * u));
   // Comet heads: out-and-back along each arm, twice per loop.
-  const cometR = 130 + 130 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
+  const cometR = 130 + 130 * (0.5 - 0.5 * Math.cos(4 * Math.PI * u));
   // Dot ring drifts a whole symmetry step per loop.
-  const dotRot = 15 * p; // 24-dot ring: 15 deg = identity
+  const dotRot = 15 * u; // 24-dot ring: 15 deg = identity
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
