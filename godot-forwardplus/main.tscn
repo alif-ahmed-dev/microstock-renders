@@ -1,0 +1,93 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(0.95, 0.78, 0.3, 1)
+metallic = 0.9
+roughness = 0.1
+
+[sub_resource type="StandardMaterial3D" id="core_mat"]
+albedo_color = Color(1, 0.78, 0.4, 1)
+metallic = 0.0
+roughness = 0.35
+emission_enabled = true
+emission = Color(1, 0.72, 0.3, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="SphereMesh" id="core_mesh"]
+material = SubResource("core_mat")
+radius = 0.2
+height = 0.4
+radial_segments = 48
+rings = 24
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.02, 0.02, 0.05, 1)
+sky_horizon_color = Color(1, 0.82, 0.5, 1)
+sky_curve = 0.35
+sky_energy_multiplier = 3.0
+ground_bottom_color = Color(0, 0, 0, 1)
+ground_horizon_color = Color(0.35, 0.22, 0.08, 1)
+ground_curve = 0.1
+ground_energy_multiplier = 1.2
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.35, 0.25, 1)
+ambient_light_energy = 1.2
+reflected_light_source = 2
+sky = SubResource("sky")
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Knot" type="MeshInstance3D" parent="."]
+material_override = SubResource("gold")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+mesh = SubResource("core_mesh")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.8)
+current = true
+fov = 60.0
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 0.95, 0.8, 1)
+light_energy = 5.0
+shadow_enabled = false
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+light_color = Color(0.7, 0.85, 1, 1)
+light_energy = 2.5
+shadow_enabled = false
+
+[node name="FrontLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+light_color = Color(1, 0.83, 0.48, 1)
+light_energy = 150.0
+omni_range = 12.0
+shadow_enabled = false
+
+[node name="TopLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 1.5)
+light_color = Color(1, 0.8, 0.45, 1)
+light_energy = 120.0
+omni_range = 12.0
+shadow_enabled = false
+
+[node name="LeftLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, -0.5, 2.5)
+light_color = Color(1, 0.7, 0.35, 1)
+light_energy = 80.0
+omni_range = 12.0
+shadow_enabled = false
