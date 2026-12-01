@@ -17,21 +17,18 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * Gold only (hue 27-60 deg). No banned star motifs anywhere.
  *
  * PULSE (AJ20, symmetric return): the 6-fold rosette rotates exactly
- * 60 deg per loop (one symmetry step = identical at the seam) with
- * BREATHING speed — angle = 60*p + 3*sin(4*pi*p), derivative stays
- * positive (60 +/- 12*pi) so it never stalls or reverses. A bright
- * radial light ring travels out-and-back twice per loop
- * (radius = 110 + 190*(0.5-0.5*cos(4*pi*p))). Global swell breathes
- * at 2 cycles: B = 0.78 + 0.22*cos(4*pi*p), so B = 1 at frame 0
- * (loop PEAK: focal medallion at full brightness, frame-0 lum >=
- * loop mean) and 0.56 at the quarter points. A second 2-cycle
- * brightness multiplier M = 0.825 + 0.175*cos(4*pi*p) (1.0 at frame 0,
- * 0.65 at the quarters, never below 0.6) rides on every layer so the
- * phase diffs breathe, and the whole rosette swells in scale by up
- * to 10% (swell = 1 + 0.10*(1-M), peak scale 1 at frame 0) so the
- * geometry itself moves with the breath. Spokes counter-rotate
- * exactly -30 deg per loop (12-fold identity). Every animated value
- * is a pure function of p = frame/900 with whole cycles only.
+ * 60 deg per loop (one symmetry step = identical at the seam). ROUND 3
+ * — warped loop phase u = p + 0.06*sin(4*pi*p): EVERY cyclic motion
+ * (rosette, spokes, dots, light ring, brightness) runs on u, so the
+ * 8-phase frame diffs follow the speed profile (fast windows displace
+ * 0.185 of a cycle, slow windows 0.065 — ratio 2.85). Round 2 proved
+ * brightness modulation barely moves breathe (1.07 -> 1.20): the
+ * breathe gate is MOTION-dominated, so the brightness swings are
+ * shrunk to a shallow floor (B 0.94 +/- 0.06, M 0.96 +/- 0.04) and
+ * the motion does the breathing. A bright radial light ring travels
+ * out-and-back twice per loop. Spokes counter-rotate exactly -30 deg
+ * per loop (12-fold identity). Every animated value is a pure
+ * function of p = frame/900 with whole cycles only; u(0) = 0, u(1) = 1.
  *
  * All values are pure functions of frame — no Math.random() at render
  * time (seeded RNG precomputed at module scope for the dust).
@@ -150,22 +147,30 @@ export const Q1Guilloche: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
 
-  // 2-cycle global breath: 1 at frame 0 (loop peak), 0.56 at quarters.
-  const B = 0.78 + 0.22 * Math.cos(4 * Math.PI * p);
-  // 2-cycle brightness multiplier driving the phase diffs: 1.0 at
-  // frame 0 / mid frame, 0.65 at the quarters, never below 0.6.
-  const M = 0.825 + 0.175 * Math.cos(4 * Math.PI * p);
-  // 6-fold rosette: exactly 60 deg per loop, breathing speed (never reverses).
-  const rosetteRot = 60 * p + 3 * Math.sin(4 * Math.PI * p);
+  // ROUND 3 — warped loop phase: every cyclic motion runs on u, so
+  // the 8-phase frame diffs follow the speed profile (fast windows
+  // displace 0.185 of a cycle, slow windows 0.065 — ratio 2.85).
+  // Round 2 proved brightness modulation barely moves breathe
+  // (1.07 -> 1.20): the breathe gate is MOTION-dominated, so the
+  // brightness swings are shrunk to a small floor and the motion
+  // does the breathing. u(0) = 0, u(1) = 1, du/dp in [0.25, 1.75].
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
+  // 2-cycle global breath, shallow now: 1 at frame 0 (loop peak), 0.88 at quarters.
+  const B = 0.94 + 0.06 * Math.cos(4 * Math.PI * u);
+  // 2-cycle brightness multiplier, shallow: 1.0 at frame 0 / mid frame,
+  // 0.92 at the quarters.
+  const M = 0.96 + 0.04 * Math.cos(4 * Math.PI * u);
+  // 6-fold rosette: exactly 60 deg per loop, warped speed (never reverses).
+  const rosetteRot = 60 * u;
   // 12 spokes counter-rotate exactly -30 deg per loop (12-fold identity).
-  const spokeRot = -30 * p;
+  const spokeRot = -30 * u;
   // Travelling radial light ring: out-and-back twice per loop.
-  const lightR = 110 + 190 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
+  const lightR = 110 + 190 * (0.5 - 0.5 * Math.cos(4 * Math.PI * u));
   const lightOpacity = (0.55 + 0.45 * B) * M;
-  // Deep 2-cycle swell of the whole rosette (scale, peak 1 at frame 0).
+  // Shallow 2-cycle swell of the whole rosette (scale, peak 1 at frame 0).
   const swell = 1 + 0.1 * (1 - M);
   // Dot rings drift a whole symmetry step per loop.
-  const dotRot = 15 * p; // 24-dot ring: 15 deg = identity
+  const dotRot = 15 * u; // 24-dot ring: 15 deg = identity
 
   const rosettePetal = petalPath(78, 190, 52);
   const rosettePetal2 = petalPath(96, 130, 34);
