@@ -11,9 +11,12 @@ name: remotion-3d-test
 # 158.0.8127.2, downloaded from remotion.media), whose GPU stack cannot
 # create a WebGL context on the runner. This run retries with FULL Chrome
 # for Testing (--chrome-mode=chrome-for-testing), which ships the complete
-# SwiftShader/ANGLE stack. If that also fails, Candidate 1 is dead on
-# GitHub runners via Remotion. Dispatched manually via the muse-dispatch
-# PAT helper. No Drive, no secrets needed.
+# SwiftShader/ANGLE stack. Run 46623028266 (chrome-for-testing) STILL failed
+# identically — Chrome 158 gates software WebGL behind
+# --enable-unsafe-swiftshader (since Chrome 128). This run adds that flag
+# via --chromium-flags. If it still fails, Candidate 1 is dead on GitHub
+# runners via Remotion. Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
 
 on:
   workflow_dispatch:
@@ -41,7 +44,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing
+          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags="--enable-unsafe-swiftshader"
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_SWIFTSHADER=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftShader render took $ELAPSED seconds"
@@ -51,7 +54,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle --chrome-mode=chrome-for-testing
+          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags="--enable-unsafe-swiftshader"
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_ANGLE=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe render took $ELAPSED seconds"
