@@ -1,0 +1,97 @@
+name: remotion-flame-pixi
+
+# FLAME + PIXI layered proof scene (hunt round 2, reworked after the PaperWarp
+# rejection) — Remotion 2D only. Dispatched via the muse-dispatch PAT helper
+# (gh_dispatch.py dispatch --workflow remotion-flame-pixi.yml --input frames=...).
+#
+# HOW THE RENDER WORKS (read LAVA_PIXI_PREP.md for the full audit):
+# The flame base is loop-by-design (phase = fract(uTime/3.0), 3 s cycle), so the
+# 15 s loop contains only 180 DISTINCT frames (0-179). This workflow renders
+# just that one 3 s segment and concats it 5x with ffmpeg — the seam is exact
+# by construction (frame 0 == frame 180 == frame 900), and it saves 80% of the
+# raymarch cost. Full 900-frame render is the fallback (frames=0-899) — only if
+# --frames proves unsupported; do NOT run it blindly, it is ~5x the cost.
+#
+# PROBE FIRST: dispatch once with frames=0-2 (3 frames) and read RENDER_SECONDS
+# from the run summary before dispatching the full segment. Per-frame cost on
+# GitHub CPU is UNMEASURED (raymarcher: 72-step geometry + 60-step flame volume).
+# If 3 frames take >~90 s, the 180-frame segment will not fit this timeout —
+# report back instead of burning runs.
+#
+# POLLING LESSON (AGENTS.md, Dec 1 2026): NEVER poll a run with `head -2` on run
+# JSON — "status": "completed" sits on line 4. Parse the full JSON or use
+# `gh_4k.py run`. A PaperWarp run idled ~30 min on this bug.
+#
+# NOTE: `remotion still` is DELIBERATELY NOT used — this scene is effect-driven
+# (WebGL + PixiJS mount in useEffect) and stills render BLACK for such scenes
+# (proven). Frames are extracted from the rendered video with ffmpeg.
+# No 4K here — 4K only after the user approves the preview. No Drive, no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Frame range to render (0-2 = probe, 0-179 = full 3 s segment, 0-899 = full 900-frame fallback)"
+        required: false
+        default: "0-179"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install ffmpeg (ffprobe verify + concat + frame extraction)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-lava-pixi
+        run: npm ci
+
+      - name: Render segment (PixiJS + flame WebGL need ANGLE + unsafe-swiftshader — proven flags from the Three.js tests, run 46624769414)
+        working-directory: remotion-lava-pixi
+        run: |
+          START=$(date +%s)
+          npx remotion render FlamePixi out/FlamePixi-seg.mp4 --frames=${{ inputs.frames }} --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --timeout=600000
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Render took $ELAPSED seconds"
+
+      - name: Assemble 15 s loop (segment only — 5x concat, exact by design)
+        if: ${{ inputs.frames == '0-179' }}
+        working-directory: remotion-lava-pixi
+        run: |
+          ffmpeg -v error -stream_loop 4 -i out/FlamePixi-seg.mp4 -c copy out/FlamePixi-720p.mp4
+          ffprobe -v error -show_entries format=duration -of default=nw=1 out/FlamePixi-720p.mp4
+
+      - name: Frames from video (f0 / f5s / fmid — never `remotion still`)
+        if: ${{ inputs.frames == '0-179' }}
+        working-directory: remotion-lava-pixi
+        run: |
+          ffmpeg -v error -i out/FlamePixi-720p.mp4 -vf "select='eq(n\,0)'" -vframes 1 out/FlamePixi-f0.png
+          ffmpeg -v error -i out/FlamePixi-720p.mp4 -vf "select='eq(n\,300)'" -vframes 1 out/FlamePixi-f5s.png
+          ffmpeg -v error -i out/FlamePixi-720p.mp4 -vf "select='eq(n\,450)'" -vframes 1 out/FlamePixi-fmid.png
+          ls -la out/
+
+      - name: Verify output
+        working-directory: remotion-lava-pixi
+        run: |
+          if [ -f out/FlamePixi-720p.mp4 ]; then F=out/FlamePixi-720p.mp4; else F=out/FlamePixi-seg.mp4; fi
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 "$F"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlamePixi-720p
+          path: |
+            remotion-lava-pixi/out/FlamePixi-seg.mp4
+            remotion-lava-pixi/out/FlamePixi-720p.mp4
+            remotion-lava-pixi/out/FlamePixi-f0.png
+            remotion-lava-pixi/out/FlamePixi-f5s.png
+            remotion-lava-pixi/out/FlamePixi-fmid.png
+          if-no-files-found: error
