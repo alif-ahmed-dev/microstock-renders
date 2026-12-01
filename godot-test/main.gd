@@ -78,11 +78,13 @@ func _build_torus_knot(p: int, q: int, scale: float, tube_r: float, tubular: int
 	return mesh
 
 func _ready() -> void:
-	# Trefoil knot v3: scale 0.45 (max radius 1.35 + tube 0.40 = 1.75,
-	# ~80% of the visible half-height at camera z=3.8), tube 0.40
-	# (v2: 0.28 — too thin, inner strands showed through the gaps),
-	# 360 x 20. Tighter knot + thicker tube close the see-through gaps.
-	knot.mesh = _build_torus_knot(2, 3, 0.45, 0.40, 360, 20)
+	# Trefoil knot v4: REVERT to v2 geometry — scale 0.5, tube 0.28.
+	# The user rejected v3 (tube 0.40 was too thick; v2 was better).
+	# v3's mistake was treating the flaw as a thickness problem; the
+	# real flaw is LIGHTING: inner-curvature faces mirror the black
+	# background and read as hollow pipe. That is fixed in main.tscn
+	# (InnerLight energy up, roughness up, metallic down), NOT here.
+	knot.mesh = _build_torus_knot(2, 3, 0.5, 0.28, 360, 20)
 	# Tilt so the Y-spin is visible (a flat knot spinning on its own
 	# axis looks static). Rotation returns exactly after one full turn.
 	knot.rotation.x = 0.6
