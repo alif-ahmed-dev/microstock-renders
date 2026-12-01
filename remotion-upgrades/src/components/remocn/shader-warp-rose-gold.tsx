@@ -5,15 +5,15 @@ import {
   type ShaderWarpProps,
 } from "./shader-warp";
 
-// Rose Gold: satin rose-gold folds with a soft sheen.
-// A preset of ShaderWarp. The whole look lives in the object below, so tune
-// it freely. Props you pass override the preset, except `speed`, which scales
-// the preset's own speed instead of replacing it.
-
+// Rose Gold, gold-retuned Dec 1, 2026: the shipped preset
+// (["#2a1515", "#b76e79", "#f6d1c1"]) read pink/magenta on the runner.
+// Retune keeps the same warp motion, only the palette changes to warm
+// golds: near-black warm brown base, classic gold mid, pale champagne
+// gold highlight. No pink/magenta left in the array.
 export const shaderWarpRoseGoldPreset = {
   speed: 3,
   shape: "checks",
-  colors: ["#2a1515", "#b76e79", "#f6d1c1"],
+  colors: ["#1a1206", "#d4a017", "#ffe9a8"],
   proportion: 0.5,
   softness: 1,
   distortion: 0.1,
