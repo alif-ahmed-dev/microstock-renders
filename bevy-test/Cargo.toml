@@ -1,0 +1,10 @@
+[package]
+name = "bevy-knot"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bevy = "0.20"
+
+[profile.release]
+opt-level = 3
