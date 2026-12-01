@@ -1,0 +1,86 @@
+name: bevy-knot-test
+
+# 3D alternative test (Candidate 4) — Bevy 0.20 headless (wgpu, lavapipe).
+# Same gold torus-knot scene as the Godot v2 test, adapted from Bevy's
+# official `externally_driven_headless_renderer` example: no window,
+# WinitPlugin disabled, update loop pumped manually, one Screenshot per
+# frame to PNG. Probe first: 1 still + 30 timed frames. Full 900-frame
+# 720p run only if the probe averages < 0.10 s/frame (Godot Compatibility
+# v2 = 39-41 s total, ~0.044 s/frame).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg mesa-vulkan-drivers \
+            libudev-dev libasound2-dev pkg-config libwayland-dev libxkbcommon-dev
+
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Build bevy-knot (release)
+        run: |
+          cd bevy-test
+          cargo build --release 2>&1 | tail -5
+          ls -la target/release/bevy-knot
+
+      - name: Probe (1 still + 30 timed frames, 720p)
+        id: probe
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+        run: |
+          mkdir -p bevy-test/out
+          cd bevy-test
+          timeout 600 ./target/release/bevy-knot --frames 31 \
+            --out out --w 1280 --h 720 2>&1 | tee probe.log
+          AVG=$(grep -oP 'RENDER_AVG=\K[0-9.]+' probe.log || echo "999")
+          echo "avg=$AVG" >> "$GITHUB_OUTPUT"
+          FAST=$(python3 -c "print('true' if float('$AVG') < 0.10 else 'false')")
+          echo "fast=$FAST" >> "$GITHUB_OUTPUT"
+          echo "Probe avg $AVG s/frame, fast=$FAST"
+
+      - name: Full 900-frame 720p render (only if probe fast)
+        if: steps.probe.outputs.fast == 'true'
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+        run: |
+          cd bevy-test
+          START=$(date +%s)
+          timeout 1500 ./target/release/bevy-knot --frames 900 \
+            --out out --w 1280 --h 720 2>&1 | tee full.log
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "FULL_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Full render took $ELAPSED seconds"
+          ffmpeg -v error -y -framerate 60 -i out/frame_%04d.png \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 bevy-knot-720p.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames \
+            -of default=nw=1 bevy-knot-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bevy-knot-probe
+          path: |
+            bevy-test/out/frame_0000.png
+            bevy-test/probe.log
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.probe.outputs.fast == 'true'
+        with:
+          name: bevy-knot-720p
+          path: |
+            bevy-test/bevy-knot-720p.mp4
+            bevy-test/full.log
+          if-no-files-found: error
