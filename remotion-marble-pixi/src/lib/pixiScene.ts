@@ -198,7 +198,15 @@ export interface PixiScene {
   destroy(): void;
 }
 
-export function createPixiScene(parent: HTMLElement): PixiScene {
+export function createPixiScene(
+  parent: HTMLElement,
+  opts?: { filters?: boolean },
+): PixiScene {
+  // opts.filters === false skips the three filter passes (Displacement /
+  // Glow / Blur) — isolation probe: the full MarblePixi scene HUNG at
+  // frame 0 while PixiMinimal (no filters) rendered in ~50 s, so the
+  // filters (or the 1760x1080 antialiased context) are the prime suspects.
+  const useFilters = opts?.filters !== false;
   const app = new PIXI.Application({
     width: APP_W,
     height: APP_H,
@@ -217,7 +225,9 @@ export function createPixiScene(parent: HTMLElement): PixiScene {
   dispSprite.width = APP_W;
   dispSprite.height = APP_H;
   const disp = new PIXI.DisplacementFilter(dispSprite, 42);
-  bg.filters = [disp];
+  if (useFilters) {
+    bg.filters = [disp];
+  }
   mid.addChild(bg);
   mid.addChild(dispSprite);
   dispSprite.visible = false;
@@ -242,9 +252,11 @@ export function createPixiScene(parent: HTMLElement): PixiScene {
   // NOTE: filter-glow 5.2.1's TS types do not structurally match pixi.js 7.4.2's
   // Filter (protected _resolution) — a type-level-only mismatch. At runtime this
   // exact combination is proven: the hunt-2 PixiJS proof rendered with it.
-  rings.filters = [
-    new GlowFilter({ distance: 16, outerStrength: 2.2, color: 0xd4a017, quality: 0.6 }) as unknown as PIXI.Filter,
-  ];
+  if (useFilters) {
+    rings.filters = [
+      new GlowFilter({ distance: 16, outerStrength: 2.2, color: 0xd4a017, quality: 0.6 }) as unknown as PIXI.Filter,
+    ];
+  }
   mid.addChild(rings);
 
   // --- NEAR layer (1.4x): 420 additive sparkles (bob + twinkle, loop-exact) ---
@@ -306,7 +318,9 @@ export function createPixiScene(parent: HTMLElement): PixiScene {
   // Near-layer motion blur (recipe SpeedBlur: amount 0.2, max 10), via PixiJS BlurFilter.
   const nearBlur = new PIXI.BlurFilter();
   nearBlur.blur = 0;
-  near.filters = [nearBlur];
+  if (useFilters) {
+    near.filters = [nearBlur];
+  }
 
   app.stage.addChild(mid);
   app.stage.addChild(near);
