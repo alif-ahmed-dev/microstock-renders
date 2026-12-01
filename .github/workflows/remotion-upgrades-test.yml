@@ -1,0 +1,61 @@
+name: remotion-upgrades-test
+
+# Further free upgrades test — Remotion's own packages (@remotion/noise,
+# @remotion/shapes, @remotion/paths, @remotion/google-fonts) in ONE richer
+# scene (UpgradesTest) + two more Remocn shaders (shader-light-tunnel,
+# shader-warp-rose-gold) in RemocnTest. Renders 720p video + stills on
+# GitHub Actions; measures render seconds. No Drive, no secrets needed.
+# Dispatched manually via the muse-dispatch PAT helper.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-upgrades
+        run: npm ci
+
+      - name: Render UpgradesTest 720p
+        working-directory: remotion-upgrades
+        run: |
+          START=$(date +%s)
+          npx remotion render UpgradesTest out/upgrades-720p.mp4
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Render took $ELAPSED seconds"
+
+      - name: Stills (UpgradesTest f0 + f450, RemocnTest f0 + f450)
+        working-directory: remotion-upgrades
+        run: |
+          npx remotion still UpgradesTest out/upgrades-f0.png --frame=0
+          npx remotion still UpgradesTest out/upgrades-f450.png --frame=450
+          npx remotion still RemocnTest out/remocn-f0.png --frame=0
+          npx remotion still RemocnTest out/remocn-f450.png --frame=450
+
+      - name: Verify output
+        working-directory: remotion-upgrades
+        run: ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/upgrades-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotion-upgrades-test
+          path: |
+            remotion-upgrades/out/upgrades-720p.mp4
+            remotion-upgrades/out/upgrades-f0.png
+            remotion-upgrades/out/upgrades-f450.png
+            remotion-upgrades/out/remocn-f0.png
+            remotion-upgrades/out/remocn-f450.png
+          if-no-files-found: error
