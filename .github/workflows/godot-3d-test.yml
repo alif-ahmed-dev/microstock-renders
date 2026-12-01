@@ -34,7 +34,13 @@ jobs:
         run: |
           mkdir -p godot-test/out
           START=$(date +%s)
-          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot-test --rendering-driver opengl3 --fixed-fps 60 --write-movie godot-test/out/godot-gold-720p.avi --quit-after 900
+          # NOTE (run 46621399299): a RELATIVE --write-movie path is resolved
+          # against the project dir, doubling it to
+          # godot-test/godot-test/out/... which does not exist, so the MJPEG
+          # writer fails to open (ERR_CANT_OPEN) and writes 0 frames even
+          # though the render itself ran at 1.21 ms CPU / 4.31 ms GPU per
+          # frame. Use an ABSOLUTE path so Godot opens the intended file.
+          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot-test --rendering-driver opengl3 --fixed-fps 60 --write-movie "$PWD/godot-test/out/godot-gold-720p.avi" --quit-after 900
           ELAPSED=$(( $(date +%s) - START ))
           echo "MOVIE_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "Movie Maker took $ELAPSED seconds"
