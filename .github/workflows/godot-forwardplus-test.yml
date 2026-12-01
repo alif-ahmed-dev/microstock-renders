@@ -1,0 +1,57 @@
+name: godot-forwardplus-test
+
+# 3D alternative test (Candidate 1) — Godot 4.3 Forward+ (Vulkan) on GitHub
+# Actions, same v2 gold torus-knot scene as godot-test, rendered with
+# lavapipe (software Vulkan) under xvfb. Measures seconds-per-frame at
+# 720p vs Compatibility (39-41 s) and 4K (136 s). Movie Maker headless:
+# 900 frames at fixed 60 fps = 15 s loop.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg + xvfb + lavapipe
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb mesa-vulkan-drivers vulkan-tools
+
+      - name: Check Vulkan ICD
+        run: |
+          ls /usr/share/vulkan/icd.d/
+          vulkaninfo --summary 2>&1 | head -30 || true
+
+      - name: Download Godot 4.3
+        run: |
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          ./Godot_v4.3-stable_linux.x86_64 --version
+
+      - name: Import project
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot-forwardplus --import
+
+      - name: Render Movie Maker 720p (900 frames, fixed 60 fps)
+        env:
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+        run: |
+          mkdir -p godot-forwardplus/out
+          START=$(date +%s)
+          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot-forwardplus --rendering-driver vulkan --fixed-fps 60 --write-movie "$PWD/godot-forwardplus/out/godot-fp-720p.avi" --quit-after 900
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "MOVIE_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Movie Maker took $ELAPSED seconds"
+
+      - name: Verify output
+        run: |
+          ls -la godot-forwardplus/out/
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames -of default=nw=1 godot-forwardplus/out/godot-fp-720p.avi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-forwardplus-720p
+          path: godot-forwardplus/out/*
+          if-no-files-found: error
