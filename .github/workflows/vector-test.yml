@@ -1,0 +1,61 @@
+name: vector-test
+
+# Prove vector tools run on GitHub's computers (same pattern as the
+# Remotion test): install Inkscape via apt on the runner, convert a test
+# SVG to EPS + PNG headless, verify the EPS, upload artifacts.
+# Test SVG: the Nov 29 gold mandala demo (has a radial gradient — the
+# EPS check is expected to report RASTER-FOUND for it, which is the
+# correct result: Inkscape/Cairo rasterizes gradients in EPS Level 2.
+# The check itself is what is being proven, not a pure-vector pass).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  vector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Inkscape (timed)
+        run: |
+          START=$(date +%s)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq inkscape
+          echo "INKSCAPE_INSTALL_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+          inkscape --version
+
+      - name: Convert test SVG (timed)
+        run: |
+          mkdir -p out
+          START=$(date +%s)
+          inkscape --export-type=eps --export-filename=out/test.eps vector-test/ramadan-gold-mandala.svg
+          inkscape --export-type=png --export-filename=out/test.png vector-test/ramadan-gold-mandala.svg
+          echo "CONVERT_SECONDS=$(( $(date +%s) - START ))" >> "$GITHUB_STEP_SUMMARY"
+          ls -la out/
+
+      - name: Verify EPS pure-vector + PNG
+        run: |
+          echo "## Verification" >> "$GITHUB_STEP_SUMMARY"
+          head -3 out/test.eps
+          if grep -q '/ImageType' out/test.eps; then
+            echo "EPS_VERDICT=RASTER-FOUND ($(grep -c '/ImageType' out/test.eps) /ImageType refs — gradient rasterized by Cairo, expected for this file)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "EPS_VERDICT=PURE-VECTOR (no /ImageType)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          python3 -c "
+          import struct
+          with open('out/test.png','rb') as f:
+              d=f.read(33)
+              assert d[:8]==b'\x89PNG\r\n\x1a\n', 'not a PNG'
+              w,h=struct.unpack('>II', d[16:24])
+              print(f'PNG_OK {w}x{h}')
+          "
+          file out/test.png out/test.eps
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vector-test
+          path: out/
