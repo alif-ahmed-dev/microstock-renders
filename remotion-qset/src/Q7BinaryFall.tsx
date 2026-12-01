@@ -11,9 +11,13 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * FLOW loop (not CYCLE): glyph columns fall at CONSTANT velocity —
  * no forced breathing. Loop by pattern periodicity: each column holds
  * a 16-glyph tile (56 px cells, 896 px tile); the fall shifts exactly
- * 448 px per loop = 8 whole cells, so frame 900 is identical to
- * frame 0. A global brightness pulse with period 450 frames (2 cycles
- * per loop, peak at frame 0) rides on top of the flow.
+ * 896 px per loop = 1 WHOLE TILE, so frame 900 is identical to
+ * frame 0 (a shift of 448 px = 8 cells is only half a tile and does
+ * NOT close the loop — that was the v1 joint failure, 16.8).
+ * A global brightness pulse with period 450 frames (2 cycles
+ * per loop, peak at frame 0) rides on top of the flow. A fixed
+ * centre focal glow (r=120, pulsing with the brightness pulse)
+ * gives the uniform field its one white-hot focal point.
  *
  * Glyphs are VECTOR SHAPES, never font text: 0 = stroked ellipse,
  * 1 = stroked vertical bar with a small foot. Gold only (hue 27-60),
@@ -44,11 +48,11 @@ const H = 720;
 const CELL = 56; // glyph cell height (px)
 const PL = 16; // glyphs per repeating tile
 const TILE = PL * CELL; // 896 px — pattern repeats every TILE
-const FALL = 8 * CELL; // 448 px fallen per loop = 8 whole cells
+const FALL = 16 * CELL; // 896 px fallen per loop = 1 whole tile (NOT 448)
+const GTILE = 8 * CELL; // 448 px — ghost wrap period (half-speed layer)
 const COLS = 20;
 const X0 = 96; // first column x (>= 80 px from corners)
 const XSTEP = 56; // 96..1160
-const HEAD_GLOW_R = 34;
 
 type Glyph = { value: 0 | 1; head: number };
 
@@ -72,7 +76,7 @@ const buildColumns = (): Glyph[][] => {
 
 const COLUMNS = buildColumns();
 
-type Ghost = { x: number; y0: number; value: 0 | 1; s: number };
+type Ghost = { x: number; y0: number; value: 0 | 1; s: number; band: 0 | 1 };
 
 const buildGhosts = (): Ghost[] => {
   const rand = mulberry32(20261208);
@@ -80,9 +84,13 @@ const buildGhosts = (): Ghost[] => {
   for (let i = 0; i < 10; i++) {
     ghosts.push({
       x: 120 + rand() * 1040,
-      y0: rand() * TILE,
+      // Ghosts wrap on GTILE (448 px) in two bands so they cover the
+      // full frame height and still return exactly after one loop:
+      // half-speed drift is 448 px/loop = 1 whole ghost tile.
+      y0: rand() * GTILE,
       value: rand() < 0.5 ? 0 : 1,
       s: 2.6 + rand() * 0.9,
+      band: (i % 2) as 0 | 1,
     });
   }
   return ghosts;
@@ -144,7 +152,9 @@ export const Q7BinaryFall: React.FC = () => {
   const shift = (FALL * frame) / N;
   // Global brightness pulse: 2 cycles per loop, peak (=1) at frame 0.
   const pulse = 0.82 + 0.18 * Math.cos(2 * Math.PI * 2 * p);
-  // Ghost layer drifts at half speed: 224 px per loop = 4 whole cells.
+  // Ghost layer drifts at half speed: 448 px per loop = 8 whole cells.
+  // Ghosts wrap on GTILE (448 px) so 448 px/loop drift = 1 whole
+  // ghost tile and the layer returns exactly (see buildGhosts).
   const ghostShift = ((FALL / 2) * frame) / N;
 
   return (
@@ -155,12 +165,21 @@ export const Q7BinaryFall: React.FC = () => {
             <stop offset="0%" stopColor="#FFE9A8" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#FFE9A8" stopOpacity="0" />
           </radialGradient>
+          {/* Centre focal glow: the one white-hot focal point of the
+              uniform field — tight (r=120), pulsing with the brightness
+              pulse so frame 0 is the peak and the loop still closes. */}
+          <radialGradient id="q7CentreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFF3C4" stopOpacity="0.85" />
+            <stop offset="50%" stopColor="#FFC832" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#FFC832" stopOpacity="0" />
+          </radialGradient>
         </defs>
 
         {/* LAYER 0 — second layer: large dim ghost glyphs, half speed */}
         <g opacity={0.18 * pulse}>
           {GHOSTS.map((g, i) => {
-            const y = (((g.y0 + ghostShift) % TILE) + TILE) % TILE - 88;
+            const y =
+              (((g.y0 + ghostShift) % GTILE) + GTILE) % GTILE - 88 + g.band * GTILE;
             return (
               <GlyphShape
                 key={`gh-${i}`}
@@ -193,6 +212,16 @@ export const Q7BinaryFall: React.FC = () => {
           ))}
         </g>
 
+        {/* CENTRE FOCAL GLOW — one hot core at the frame centre,
+            behind the glyphs so they stay crisp on top. */}
+        <circle
+          cx={640}
+          cy={360}
+          r={120}
+          fill="url(#q7CentreGlow)"
+          opacity={0.65 * pulse}
+        />
+
         {/* LAYER 2 — the waterfall: 20 columns x 16-glyph tiles */}
         {COLUMNS.map((col, c) => {
           const x = X0 + c * XSTEP;
@@ -223,7 +252,7 @@ export const Q7BinaryFall: React.FC = () => {
                       <circle
                         cx={x}
                         cy={y}
-                        r={isCentre ? HEAD_GLOW_R : 20}
+                        r={isCentre ? 55 : 20}
                         fill="url(#q7HeadGlow)"
                         opacity={(isCentre ? 1 : 0.55) * pulse}
                       />
