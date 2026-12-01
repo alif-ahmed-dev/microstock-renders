@@ -11,7 +11,12 @@ name: remotion-3d-4k-test
 # "Waiting for root component to load" timed out after 28000 ms (the 4K
 # WebGL context + first frame take longer to initialise in software).
 # Fix: --timeout=180000 (3 min) on the render command.
-# Measures the real 4K render time for a 15 s 60 fps 3D loop.
+# NOTE (run 46626741735): STILL timed out — delayRender() not cleared after
+# 178000 ms. Bundle reached 100% and composition was fetched, but the
+# Three.js root component never produced its first frame at 4K in 3 min.
+# This run raises the timeout to 600000 (10 min): if the first frame ever
+# completes, the per-frame rate is measurable; if it still times out,
+# Remotion 3D at 4K is conclusively not working on GitHub runners.
 # Dispatched manually via the muse-dispatch PAT helper.
 # No Drive, no secrets needed.
 
@@ -40,7 +45,7 @@ jobs:
         working-directory: remotion-3dtest
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-angle-4k.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3 --timeout=180000
+          npx remotion render GoldKnot3D out/gold-3d-angle-4k.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3 --timeout=600000
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_ANGLE_4K=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe 4K render took $ELAPSED seconds"
