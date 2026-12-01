@@ -1,0 +1,69 @@
+name: filament-knot-test
+
+# 3D alternative test (Candidate 2) — Google Filament via the `filly`
+# Python package (MIT, links Filament Apache 2.0). Same gold torus-knot
+# scene as the Godot v2 test, rendered headless/offscreen on the CPU
+# runner (Mesa llvmpipe). Probe first: 1 still + 30 timed frames.
+# Full 900-frame 720p run only if the probe averages < 0.10 s/frame
+# (Godot Compatibility v2 = 39-41 s total, ~0.044 s/frame).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg + Mesa
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1-mesa-dri libegl1-mesa-dev
+          python3 -m venv .venv
+          .venv/bin/pip install -q filly numpy pillow
+
+      - name: Probe (1 still + 30 timed frames, 720p)
+        id: probe
+        run: |
+          mkdir -p filament-test/out
+          .venv/bin/python filament-test/filament_knot.py --frames 31 \
+            --out filament-test/out --w 1280 --h 720 2>&1 | tee filament-test/probe.log
+          AVG=$(grep -oP 'RENDER_AVG=\K[0-9.]+' filament-test/probe.log)
+          echo "avg=$AVG" >> "$GITHUB_OUTPUT"
+          FAST=$(.venv/bin/python -c "print('true' if float('$AVG') < 0.10 else 'false')")
+          echo "fast=$FAST" >> "$GITHUB_OUTPUT"
+          echo "Probe avg $AVG s/frame, fast=$FAST"
+
+      - name: Full 900-frame 720p render (only if probe fast)
+        if: steps.probe.outputs.fast == 'true'
+        run: |
+          START=$(date +%s)
+          .venv/bin/python filament-test/filament_knot.py --frames 900 \
+            --out filament-test/out --w 1280 --h 720 2>&1 | tee filament-test/full.log
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "FULL_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Full render took $ELAPSED seconds"
+          ffmpeg -v error -y -framerate 60 -i filament-test/out/frame_%04d.png \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 filament-test/filament-knot-720p.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames \
+            -of default=nw=1 filament-test/filament-knot-720p.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filament-knot-probe
+          path: |
+            filament-test/out/frame_0000.png
+            filament-test/probe.log
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: steps.probe.outputs.fast == 'true'
+        with:
+          name: filament-knot-720p
+          path: |
+            filament-test/filament-knot-720p.mp4
+            filament-test/full.log
+          if-no-files-found: error
