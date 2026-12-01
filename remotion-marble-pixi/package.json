@@ -21,6 +21,7 @@
     "react-dom": "19.3.1",
     "remotion": "4.0.548",
     "simplex-noise": "4.0.3",
+    "stackblur-canvas": "^2.7.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
