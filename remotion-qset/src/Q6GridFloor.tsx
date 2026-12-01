@@ -26,9 +26,9 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * Loop safety: every animated term is sin/cos(2*pi*k*p) with
  * integer k (k=2 throughout), so frame 1200 is identical to
  * frame 0. The horizon stays dead straight (amplitude is 0 at
- * u=0). Bottom corners stay pure black via a mask that fades the
- * floor to 0 within 170 px of each bottom corner; the top half is
- * untouched black copy space.
+ * u=0). Bottom corners stay pure black via a mask that holds the
+ * floor at 0 within 70 px of each bottom corner and fades it in
+ * over 70-200 px; the top half is untouched black copy space.
  *
  * Palette: gold only (hue 45-46 deg), saturation 100%.
  * All values are pure functions of frame — no Math.random().
@@ -144,12 +144,13 @@ export const Q6GridFloor: React.FC = () => {
           </linearGradient>
           <radialGradient id="cornerFade" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#000000" />
+            <stop offset="35%" stopColor="#000000" />
             <stop offset="100%" stopColor="#ffffff" />
           </radialGradient>
           <mask id="q6corners">
             <rect width={1280} height={720} fill="#ffffff" />
-            <circle cx={0} cy={720} r={170} fill="url(#cornerFade)" />
-            <circle cx={1280} cy={720} r={170} fill="url(#cornerFade)" />
+            <circle cx={0} cy={720} r={200} fill="url(#cornerFade)" />
+            <circle cx={1280} cy={720} r={200} fill="url(#cornerFade)" />
           </mask>
         </defs>
 
