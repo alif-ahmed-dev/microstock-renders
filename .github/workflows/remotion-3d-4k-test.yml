@@ -7,6 +7,10 @@ name: remotion-3d-4k-test
 # --chromium-flags='{"enable-unsafe-swiftshader":true}'.
 # Without the unsafe-swiftshader flag, Chrome 158 cannot create a WebGL
 # context at all (runs 46621755707, 46622258178, 46623028266).
+# NOTE (run 46625627241): the 4K run rendered 0 frames — delayRender()
+# "Waiting for root component to load" timed out after 28000 ms (the 4K
+# WebGL context + first frame take longer to initialise in software).
+# Fix: --timeout=180000 (3 min) on the render command.
 # Measures the real 4K render time for a 15 s 60 fps 3D loop.
 # Dispatched manually via the muse-dispatch PAT helper.
 # No Drive, no secrets needed.
@@ -36,7 +40,7 @@ jobs:
         working-directory: remotion-3dtest
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-angle-4k.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3
+          npx remotion render GoldKnot3D out/gold-3d-angle-4k.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3 --timeout=180000
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_ANGLE_4K=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe 4K render took $ELAPSED seconds"
