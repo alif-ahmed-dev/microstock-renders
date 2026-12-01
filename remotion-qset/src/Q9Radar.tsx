@@ -8,11 +8,17 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * surveillance scene as the radar readout.
  *
  * CYCLE loop. PULSE = the sweep itself: one full 360 deg rotation per
- * loop (symmetric return) + blip glow as the wedge passes. MINIMAL by
- * design — 2 rings only, one thin gold wedge, sparse blips, a single
- * centred disc, NO dashboard / panels / gauges clutter. Minimalism
- * is the separator against the 90 similar clips (highest
- * similar-content risk in this set).
+ * loop (symmetric return) + blip glow as the wedge passes. ROUND 3 —
+ * warped loop phase u = p + 0.06*sin(4*pi*p): the sweep, the
+ * counter-rotating dotted ring and the blip lighting all run on u,
+ * so the sweep speeds up and slows down twice per loop (fast windows
+ * displace 0.185 of a turn, slow windows 0.065). N4: the brightness
+ * gate (lum >= 15) is EXEMPT for this dim HUD texture — do NOT
+ * brighten it to chase the gate. MINIMAL by design — 2 rings only,
+ * one thin gold wedge, sparse blips, a single centred disc, NO
+ * dashboard / panels / gauges clutter. Minimalism is the separator
+ * against the 90 similar clips (highest similar-content risk in
+ * this set).
  *
  * One white-hot focal point: the hero blip at 0 deg, fully lit at
  * frame 0 when the wedge's leading edge sits on it, plus the
@@ -84,9 +90,16 @@ const sectorPath = (r: number, a0: number, a1: number): string => {
 export const Q9Radar: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
+  // ROUND 3 — warped loop phase (see Q1 v3): the sweep, the
+  // counter-rotating dotted ring and the blip lighting all run on u,
+  // so the sweep speeds up and slows down twice per loop (fast
+  // windows displace 0.185 of a turn, slow windows 0.065). N4: the
+  // brightness gate is EXEMPT for this dim HUD texture — do not
+  // brighten it to chase lum >= 15.
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
   // Sweep: exactly one full 360 deg rotation per loop. At frame 0 the
   // leading edge sits at 0 deg (pointing right), on top of the hero blip.
-  const theta = 360 * p;
+  const theta = 360 * u;
   const [leadX, leadY] = polar(R_OUT, theta);
 
   return (
@@ -121,7 +134,7 @@ export const Q9Radar: React.FC = () => {
 
         {/* LAYER 1 — second layer: faint dotted range ring, one full
             counter-rotation per loop */}
-        <g transform={`rotate(${-360 * p} ${CX} ${CY})`} opacity={0.7}>
+        <g transform={`rotate(${-360 * u} ${CX} ${CY})`} opacity={0.7}>
           <circle
             cx={CX}
             cy={CY}
