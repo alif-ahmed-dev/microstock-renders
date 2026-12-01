@@ -29,10 +29,20 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      - name: Cache cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            bevy-test/target
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: bevy-knot-0.20-v1-${{ hashFiles('bevy-test/Cargo.toml', 'bevy-test/Cargo.lock') }}
+          restore-keys: bevy-knot-0.20-v1-
+
       - name: Build bevy-knot (release)
         run: |
           cd bevy-test
-          cargo build --release 2>&1 | tail -5
+          cargo build --release 2>&1 | tee build.log
           ls -la target/release/bevy-knot
 
       - name: Probe (1 still + 30 timed frames, 720p)
@@ -74,6 +84,7 @@ jobs:
           path: |
             bevy-test/out/frame_0000.png
             bevy-test/probe.log
+            bevy-test/build.log
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
