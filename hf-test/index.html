@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #000; }
+      #root { width: 100%; height: 100%; position: relative; background: #000; overflow: hidden; }
+      .dust { position: absolute; border-radius: 50%; z-index: 1; }
+      #heroWrap { position: absolute; left: 320px; top: 40px; width: 640px; height: 640px; z-index: 2; }
+      #heroSpin, #heroPulse { width: 100%; height: 100%; }
+      #core { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px;
+               margin-left: -60px; margin-top: -60px; border-radius: 50%;
+               background: radial-gradient(circle, #fff6c8 0%, #ffd76a 45%, rgba(245,197,66,0.25) 70%, rgba(245,197,66,0) 100%);
+               z-index: 3; }
+      .bokeh { position: absolute; border-radius: 50%; z-index: 4;
+               background: radial-gradient(circle, rgba(255,205,90,0.55) 0%, rgba(255,180,40,0.14) 55%, rgba(255,180,40,0) 72%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15"
+         data-width="1280" data-height="720" data-fps="60">
+      <div id="dust0" class="clip dust" data-start="0" data-duration="15" style="left:196px;top:678px;width:3.9px;height:3.9px;background:#f5c542;opacity:0.31"></div><div id="dust1" class="clip dust" data-start="0" data-duration="15" style="left:305px;top:239px;width:8.3px;height:8.3px;background:#e8a93c;opacity:0.54"></div><div id="dust2" class="clip dust" data-start="0" data-duration="15" style="left:398px;top:132px;width:6.2px;height:6.2px;background:#fff2b0;opacity:0.46"></div><div id="dust3" class="clip dust" data-start="0" data-duration="15" style="left:510px;top:338px;width:6.5px;height:6.5px;background:#ffd76a;opacity:0.43"></div><div id="dust4" class="clip dust" data-start="0" data-duration="15" style="left:915px;top:201px;width:8.7px;height:8.7px;background:#f5c542;opacity:0.56"></div><div id="dust5" class="clip dust" data-start="0" data-duration="15" style="left:241px;top:352px;width:3.9px;height:3.9px;background:#e8a93c;opacity:0.47"></div><div id="dust6" class="clip dust" data-start="0" data-duration="15" style="left:1098px;top:163px;width:4.0px;height:4.0px;background:#fff2b0;opacity:0.48"></div><div id="dust7" class="clip dust" data-start="0" data-duration="15" style="left:1114px;top:390px;width:3.8px;height:3.8px;background:#fff2b0;opacity:0.57"></div><div id="dust8" class="clip dust" data-start="0" data-duration="15" style="left:410px;top:442px;width:3.5px;height:3.5px;background:#fff2b0;opacity:0.44"></div><div id="dust9" class="clip dust" data-start="0" data-duration="15" style="left:896px;top:410px;width:5.7px;height:5.7px;background:#fff2b0;opacity:0.43"></div><div id="dust10" class="clip dust" data-start="0" data-duration="15" style="left:315px;top:90px;width:6.7px;height:6.7px;background:#ffd76a;opacity:0.42"></div><div id="dust11" class="clip dust" data-start="0" data-duration="15" style="left:552px;top:71px;width:6.6px;height:6.6px;background:#ffd76a;opacity:0.55"></div><div id="dust12" class="clip dust" data-start="0" data-duration="15" style="left:837px;top:595px;width:5.9px;height:5.9px;background:#f5c542;opacity:0.46"></div><div id="dust13" class="clip dust" data-start="0" data-duration="15" style="left:134px;top:64px;width:5.9px;height:5.9px;background:#ffd76a;opacity:0.41"></div><div id="dust14" class="clip dust" data-start="0" data-duration="15" style="left:680px;top:349px;width:5.6px;height:5.6px;background:#e8a93c;opacity:0.34"></div><div id="dust15" class="clip dust" data-start="0" data-duration="15" style="left:1061px;top:634px;width:7.8px;height:7.8px;background:#f5c542;opacity:0.37"></div><div id="dust16" class="clip dust" data-start="0" data-duration="15" style="left:1032px;top:622px;width:3.2px;height:3.2px;background:#ffd76a;opacity:0.43"></div><div id="dust17" class="clip dust" data-start="0" data-duration="15" style="left:503px;top:197px;width:7.0px;height:7.0px;background:#e8a93c;opacity:0.27"></div><div id="dust18" class="clip dust" data-start="0" data-duration="15" style="left:921px;top:92px;width:7.9px;height:7.9px;background:#fff2b0;opacity:0.44"></div><div id="dust19" class="clip dust" data-start="0" data-duration="15" style="left:991px;top:680px;width:5.3px;height:5.3px;background:#fff2b0;opacity:0.39"></div><div id="dust20" class="clip dust" data-start="0" data-duration="15" style="left:598px;top:311px;width:6.7px;height:6.7px;background:#ffd76a;opacity:0.25"></div><div id="dust21" class="clip dust" data-start="0" data-duration="15" style="left:464px;top:476px;width:4.7px;height:4.7px;background:#ffd76a;opacity:0.44"></div><div id="dust22" class="clip dust" data-start="0" data-duration="15" style="left:599px;top:250px;width:7.8px;height:7.8px;background:#e8a93c;opacity:0.33"></div><div id="dust23" class="clip dust" data-start="0" data-duration="15" style="left:1172px;top:95px;width:3.6px;height:3.6px;background:#fff2b0;opacity:0.41"></div><div id="dust24" class="clip dust" data-start="0" data-duration="15" style="left:646px;top:152px;width:6.2px;height:6.2px;background:#f5c542;opacity:0.58"></div><div id="dust25" class="clip dust" data-start="0" data-duration="15" style="left:461px;top:594px;width:7.7px;height:7.7px;background:#fff2b0;opacity:0.53"></div><div id="dust26" class="clip dust" data-start="0" data-duration="15" style="left:156px;top:642px;width:8.4px;height:8.4px;background:#f5c542;opacity:0.28"></div><div id="dust27" class="clip dust" data-start="0" data-duration="15" style="left:325px;top:489px;width:8.0px;height:8.0px;background:#fff2b0;opacity:0.3"></div><div id="dust28" class="clip dust" data-start="0" data-duration="15" style="left:389px;top:426px;width:3.5px;height:3.5px;background:#ffd76a;opacity:0.32"></div><div id="dust29" class="clip dust" data-start="0" data-duration="15" style="left:457px;top:180px;width:4.6px;height:4.6px;background:#e8a93c;opacity:0.46"></div><div id="dust30" class="clip dust" data-start="0" data-duration="15" style="left:961px;top:609px;width:4.6px;height:4.6px;background:#f5c542;opacity:0.44"></div><div id="dust31" class="clip dust" data-start="0" data-duration="15" style="left:190px;top:79px;width:4.4px;height:4.4px;background:#f5c542;opacity:0.45"></div><div id="dust32" class="clip dust" data-start="0" data-duration="15" style="left:402px;top:614px;width:3.0px;height:3.0px;background:#e8a93c;opacity:0.55"></div><div id="dust33" class="clip dust" data-start="0" data-duration="15" style="left:1193px;top:299px;width:7.9px;height:7.9px;background:#ffd76a;opacity:0.4"></div><div id="dust34" class="clip dust" data-start="0" data-duration="15" style="left:811px;top:679px;width:7.1px;height:7.1px;background:#ffd76a;opacity:0.42"></div><div id="dust35" class="clip dust" data-start="0" data-duration="15" style="left:236px;top:694px;width:7.6px;height:7.6px;background:#fff2b0;opacity:0.55"></div>
+      <div id="heroWrap" class="clip" data-start="0" data-duration="15">
+        <div id="heroSpin">
+          <div id="heroPulse">
+            <svg width="640" height="640" viewBox="0 0 640 640">
+              <circle cx="320.0" cy="320.0" r="312" fill="none" stroke="#f5c542" stroke-width="3" opacity="0.9"/>
+              <circle cx="320.0" cy="320.0" r="262" fill="none" stroke="#ffd76a" stroke-width="2" opacity="0.7"/>
+              <polygon points="320.0,20.0 380.8,93.0 470.0,60.2 486.2,153.8 579.8,170.0 547.0,259.2 620.0,320.0 547.0,380.8 579.8,470.0 486.2,486.2 470.0,579.8 380.8,547.0 320.0,620.0 259.2,547.0 170.0,579.8 153.8,486.2 60.2,470.0 93.0,380.8 20.0,320.0 93.0,259.2 60.2,170.0 153.8,153.8 170.0,60.2 259.2,93.0" fill="none" stroke="#ffd76a" stroke-width="4" stroke-linejoin="round"/>
+              <polygon points="320.0,115.0 358.8,175.1 422.5,142.5 426.1,213.9 497.5,217.5 464.9,281.2 525.0,320.0 464.9,358.8 497.5,422.5 426.1,426.1 422.5,497.5 358.8,464.9 320.0,525.0 281.2,464.9 217.5,497.5 213.9,426.1 142.5,422.5 175.1,358.8 115.0,320.0 175.1,281.2 142.5,217.5 213.9,213.9 217.5,142.5 281.2,175.1" fill="rgba(245,197,66,0.10)" stroke="#f5c542" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="320.0" cy="320.0" r="118" fill="none" stroke="#fff2b0" stroke-width="2.5" opacity="0.85"/>
+            </svg>
+          </div>
+        </div>
+        <div id="core"></div>
+      </div>
+      <div id="bok0" class="clip bokeh" data-start="0" data-duration="15" style="left:903px;top:131px;width:166px;height:166px;opacity:0.58"></div><div id="bok1" class="clip bokeh" data-start="0" data-duration="15" style="left:459px;top:608px;width:93px;height:93px;opacity:0.46"></div><div id="bok2" class="clip bokeh" data-start="0" data-duration="15" style="left:320px;top:402px;width:122px;height:122px;opacity:0.56"></div><div id="bok3" class="clip bokeh" data-start="0" data-duration="15" style="left:1149px;top:648px;width:114px;height:114px;opacity:0.56"></div><div id="bok4" class="clip bokeh" data-start="0" data-duration="15" style="left:801px;top:252px;width:87px;height:87px;opacity:0.4"></div><div id="bok5" class="clip bokeh" data-start="0" data-duration="15" style="left:84px;top:141px;width:165px;height:165px;opacity:0.42"></div><div id="bok6" class="clip bokeh" data-start="0" data-duration="15" style="left:235px;top:583px;width:74px;height:74px;opacity:0.45"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      // HERO: one full rotation per loop (linear), 3 scale pulses per loop (yoyo, ends at 1.0)
+      tl.fromTo("#heroSpin", { rotation: 0 }, { rotation: 360, duration: 15, ease: "none" }, 0);
+      tl.fromTo("#heroPulse", { scale: 1 }, { scale: 1.08, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      // CORE: brightness pulse, 3 cycles, ends at start
+      tl.fromTo("#core", { opacity: 0.75, scale: 0.94 }, { opacity: 1, scale: 1.06, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      // HERO GLOW: drop-shadow pulse, 3 cycles
+      tl.fromTo("#heroWrap", { filter: "drop-shadow(0 0 10px rgba(255,190,60,0.45))" },
+                { filter: "drop-shadow(0 0 26px rgba(255,205,95,0.85))", duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      // DUST: twinkle, whole cycles per loop (3 or 5), fixed per-dot phase via delay
+      tl.fromTo("#dust0", { opacity: 0.31 }, { opacity: 1.0, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust1", { opacity: 0.54 }, { opacity: 0.94, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust2", { opacity: 0.46 }, { opacity: 0.98, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust3", { opacity: 0.43 }, { opacity: 0.93, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust4", { opacity: 0.56 }, { opacity: 0.86, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust5", { opacity: 0.47 }, { opacity: 0.9, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust6", { opacity: 0.48 }, { opacity: 0.98, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust7", { opacity: 0.57 }, { opacity: 1.0, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust8", { opacity: 0.44 }, { opacity: 0.9, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust9", { opacity: 0.43 }, { opacity: 0.92, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust10", { opacity: 0.42 }, { opacity: 0.85, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust11", { opacity: 0.55 }, { opacity: 0.9, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust12", { opacity: 0.46 }, { opacity: 0.88, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust13", { opacity: 0.41 }, { opacity: 0.95, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust14", { opacity: 0.34 }, { opacity: 0.97, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust15", { opacity: 0.37 }, { opacity: 0.86, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust16", { opacity: 0.43 }, { opacity: 0.96, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust17", { opacity: 0.27 }, { opacity: 0.86, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust18", { opacity: 0.44 }, { opacity: 0.9, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust19", { opacity: 0.39 }, { opacity: 0.97, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust20", { opacity: 0.25 }, { opacity: 0.87, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust21", { opacity: 0.44 }, { opacity: 1.0, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust22", { opacity: 0.33 }, { opacity: 0.97, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust23", { opacity: 0.41 }, { opacity: 0.91, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust24", { opacity: 0.58 }, { opacity: 0.93, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust25", { opacity: 0.53 }, { opacity: 0.88, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust26", { opacity: 0.28 }, { opacity: 0.9, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust27", { opacity: 0.3 }, { opacity: 0.96, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust28", { opacity: 0.32 }, { opacity: 0.9, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust29", { opacity: 0.46 }, { opacity: 0.89, duration: 2.5, ease: "sine.inOut", repeat: 5, yoyo: true }, 0);
+      tl.fromTo("#dust30", { opacity: 0.44 }, { opacity: 0.88, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust31", { opacity: 0.45 }, { opacity: 0.94, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust32", { opacity: 0.55 }, { opacity: 0.93, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust33", { opacity: 0.4 }, { opacity: 0.91, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust34", { opacity: 0.42 }, { opacity: 0.94, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      tl.fromTo("#dust35", { opacity: 0.55 }, { opacity: 0.95, duration: 1.5, ease: "sine.inOut", repeat: 9, yoyo: true }, 0);
+      // BOKEH: slow sine drift (returns to start) + opacity pulse, whole cycles
+      tl.fromTo("#bok0", { x: 0, opacity: 0.58 }, { x: -33, duration: 7.5, ease: "sine.inOut", repeat: 1, yoyo: true }, 0);
+      tl.fromTo("#bok1", { x: 0, opacity: 0.46 }, { x: 29, duration: 3.75, ease: "sine.inOut", repeat: 3, yoyo: true }, 0);
+      tl.fromTo("#bok2", { x: 0, opacity: 0.56 }, { x: -57, duration: 7.5, ease: "sine.inOut", repeat: 1, yoyo: true }, 0);
+      tl.fromTo("#bok3", { x: 0, opacity: 0.56 }, { x: -38, duration: 7.5, ease: "sine.inOut", repeat: 1, yoyo: true }, 0);
+      tl.fromTo("#bok4", { x: 0, opacity: 0.4 }, { x: -55, duration: 3.75, ease: "sine.inOut", repeat: 3, yoyo: true }, 0);
+      tl.fromTo("#bok5", { x: 0, opacity: 0.42 }, { x: -37, duration: 3.75, ease: "sine.inOut", repeat: 3, yoyo: true }, 0);
+      tl.fromTo("#bok6", { x: 0, opacity: 0.45 }, { x: 53, duration: 7.5, ease: "sine.inOut", repeat: 1, yoyo: true }, 0);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
