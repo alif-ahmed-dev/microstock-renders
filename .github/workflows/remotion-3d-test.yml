@@ -3,13 +3,17 @@ name: remotion-3d-test
 # 3D alternative test (Candidate 1) — gold torus knot in Remotion via
 # @remotion/three, rendered on GitHub Actions. Two 720p renders of the
 # same scene with EXPLICIT --gl: SwiftShader vs ANGLE llvmpipe (--gl=angle).
-# NOTE (run 46621755707): the DEFAULT (no --gl) render fails at frame 0 —
-# headless Chrome on the runner has WebGL DISABLED entirely
-# (GL_VENDOR/GL_RENDERER = Disabled), so the default is not a measurement.
-# Remotion's own hint: set the OpenGL renderer to "angle"
-# (remotion.dev/docs/three). Measures whether software WebGL 3D is fast
-# enough for production. Dispatched manually via the muse-dispatch PAT helper.
-# No Drive, no secrets needed.
+# FINDINGS (runs 46621755707, 46622258178): the DEFAULT (no --gl) render
+# fails at frame 0, and so do --gl=swiftshader and --gl=angle — headless
+# Chrome on the runner has WebGL DISABLED entirely (GL_VENDOR/GL_RENDERER
+# = Disabled, "BindToCurrentSequence failed"). Root cause: Remotion's
+# DEFAULT browser is Chrome Headless Shell (chromium-headless-shell
+# 158.0.8127.2, downloaded from remotion.media), whose GPU stack cannot
+# create a WebGL context on the runner. This run retries with FULL Chrome
+# for Testing (--chrome-mode=chrome-for-testing), which ships the complete
+# SwiftShader/ANGLE stack. If that also fails, Candidate 1 is dead on
+# GitHub runners via Remotion. Dispatched manually via the muse-dispatch
+# PAT helper. No Drive, no secrets needed.
 
 on:
   workflow_dispatch:
@@ -37,7 +41,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader
+          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_SWIFTSHADER=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftShader render took $ELAPSED seconds"
@@ -47,7 +51,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle
+          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle --chrome-mode=chrome-for-testing
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_ANGLE=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe render took $ELAPSED seconds"
