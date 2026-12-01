@@ -1,0 +1,54 @@
+name: remotion-3d-4k-test
+
+# 3D alternative test (Candidate 1, 4K) — gold torus knot in Remotion via
+# @remotion/three, rendered on GitHub Actions at 4K (3840x2160) via
+# --scale=3. Uses the working GL setup proven in run 46624769414:
+# --gl=angle (llvmpipe) + --chrome-mode=chrome-for-testing +
+# --chromium-flags='{"enable-unsafe-swiftshader":true}'.
+# Without the unsafe-swiftshader flag, Chrome 158 cannot create a WebGL
+# context at all (runs 46621755707, 46622258178, 46623028266).
+# Measures the real 4K render time for a 15 s 60 fps 3D loop.
+# Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-3dtest
+        run: npm ci
+
+      - name: Render GoldKnot3D 4K (ANGLE llvmpipe, --gl=angle, --scale=3)
+        working-directory: remotion-3dtest
+        run: |
+          START=$(date +%s)
+          npx remotion render GoldKnot3D out/gold-3d-angle-4k.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS_ANGLE_4K=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "ANGLE llvmpipe 4K render took $ELAPSED seconds"
+
+      - name: Verify output
+        working-directory: remotion-3dtest
+        run: |
+          ls -la out/
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/gold-3d-angle-4k.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotion-3d-4k-test
+          path: remotion-3dtest/out/gold-3d-angle-4k.mp4
+          if-no-files-found: error
