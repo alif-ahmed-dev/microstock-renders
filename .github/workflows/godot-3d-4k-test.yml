@@ -1,0 +1,54 @@
+name: godot-3d-4k-test
+
+# 3D alternative test (Candidate 2, 4K) — Godot 4 Movie Maker on GitHub
+# Actions at 4K (3840x2160) via --resolution (project stays 720p).
+# Minimal gold torus scene, Compatibility renderer (opengl3) under xvfb.
+# Measures the real 4K render time for a 15 s 60 fps 3D loop.
+# 720p baseline (run 46622265198): Movie Maker 23 s, CPU 1.71 ms/frame,
+# GPU 5.51 ms/frame. Uses the absolute --write-movie path (relative paths
+# resolve against the project dir and fail to open, run 46621399299).
+# Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg + xvfb
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
+
+      - name: Download Godot 4.3
+        run: |
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          ./Godot_v4.3-stable_linux.x86_64 --version
+
+      - name: Import project
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot-test --import
+
+      - name: Render Movie Maker 4K (900 frames, fixed 60 fps)
+        run: |
+          mkdir -p godot-test/out
+          START=$(date +%s)
+          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot-test --rendering-driver opengl3 --resolution 3840x2160 --fixed-fps 60 --write-movie "$PWD/godot-test/out/godot-gold-4k.avi" --quit-after 900
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "MOVIE_SECONDS_4K=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Movie Maker 4K took $ELAPSED seconds"
+
+      - name: Verify output
+        run: |
+          ls -la godot-test/out/
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames -of default=nw=1 godot-test/out/godot-gold-4k.avi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-3d-4k-test
+          path: godot-test/out/*
+          if-no-files-found: error
