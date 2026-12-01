@@ -13,8 +13,12 @@ name: remotion-3d-test
 # for Testing (--chrome-mode=chrome-for-testing), which ships the complete
 # SwiftShader/ANGLE stack. Run 46623028266 (chrome-for-testing) STILL failed
 # identically — Chrome 158 gates software WebGL behind
-# --enable-unsafe-swiftshader (since Chrome 128). This run adds that flag
-# via --chromium-flags. If it still fails, Candidate 1 is dead on GitHub
+# --enable-unsafe-swiftshader (since Chrome 128). Run 46623916744 failed
+# differently: --chromium-flags takes a JSON OBJECT, not a string
+# ("--chromium-flags must be a valid JSON object") — correct form per
+# remotion.dev/docs/chromium-flags is
+# --chromium-flags='{"enable-unsafe-swiftshader":true}' (keys omit --).
+# This run uses that form. If it still fails, Candidate 1 is dead on GitHub
 # runners via Remotion. Dispatched manually via the muse-dispatch PAT helper.
 # No Drive, no secrets needed.
 
@@ -44,7 +48,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags="--enable-unsafe-swiftshader"
+          npx remotion render GoldKnot3D out/gold-3d-swiftshader-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}'
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_SWIFTSHADER=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "SwiftShader render took $ELAPSED seconds"
@@ -54,7 +58,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags="--enable-unsafe-swiftshader"
+          npx remotion render GoldKnot3D out/gold-3d-angle-720p.mp4 --gl=angle --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}'
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_ANGLE=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe render took $ELAPSED seconds"
