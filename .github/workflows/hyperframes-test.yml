@@ -1,0 +1,60 @@
+name: HyperFrames 720p test
+
+# Proof that HyperFrames 0.10.4 renders the hf-test scene (gold mandala,
+# 1280x720, 60 fps, 15 s) on a GitHub runner. Scene lives in hf-test/
+# (index.html + vendored GSAP, no network at render time).
+# Proven local setup fixes (STACK_COMPARISON.md §2):
+#  (a) /tmp is a 512 MB tmpfs -> TMPDIR points at a workspace dir;
+#  (b) the browser check refuses group-writable cache paths -> private
+#      cache dir /opt/hf-cache (chmod 700) + `browser ensure`.
+# /opt is ephemeral on runners, so the cache dir is created every run.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  hyperframes-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Ensure ffmpeg
+        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - name: Workspace tmp + private browser cache
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/tmp"
+          echo "TMPDIR=$GITHUB_WORKSPACE/tmp" >> "$GITHUB_ENV"
+          sudo mkdir -p /opt/hf-cache
+          sudo chown "$USER" /opt/hf-cache
+          chmod 700 /opt/hf-cache
+          echo "HYPERFRAMES_CACHE_DIR=/opt/hf-cache" >> "$GITHUB_ENV"
+          ls -ld /opt/hf-cache
+
+      - name: Install deps (hf-test)
+        working-directory: hf-test
+        run: npm ci --no-audit --no-fund
+
+      - name: Ensure HyperFrames browser
+        working-directory: hf-test
+        run: npx --yes hyperframes@0.10.4 browser ensure
+
+      - name: Render hf-test at 720p
+        working-directory: hf-test
+        run: |
+          START=$(date +%s)
+          npx --yes hyperframes@0.10.4 render --workers 1 --fps 60 -o hf-test-720p-gh.mp4
+          END=$(date +%s)
+          echo "RENDER_SECONDS=$((END - START))"
+          ls -la hf-test-720p-gh.mp4
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperframes-720p-test
+          path: hf-test/hf-test-720p-gh.mp4
