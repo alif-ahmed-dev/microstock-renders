@@ -164,6 +164,7 @@ fn spawn_knot_scene(
     commands.insert_resource(AmbientLight {
         color: Color::srgb(0.4, 0.35, 0.25),
         brightness: 500.0,
+        ..default()
     });
     commands.insert_resource(ClearColor(Color::BLACK));
 }
