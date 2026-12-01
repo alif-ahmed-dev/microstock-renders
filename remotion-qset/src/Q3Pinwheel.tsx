@@ -28,9 +28,10 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * comet head on every arm travels out-and-back along its streak
  * twice per loop (radius 130 -> 260 -> 130, 2 cycles) — the visible
  * journey. Blade length breathes at 2 cycles (scale 1 at frame 0,
- * 0.88 at the quarters) and global brightness B = 0.72 + 0.28 *
+ * 0.95 at the quarters) and global brightness B = 0.88 + 0.12 *
  * cos(4*pi*p) = 1 at frame 0 (loop PEAK, frame-0 lum >= loop mean)
- * and 0.44 at the quarters (2.3:1 breathe). The inner swirl
+ * and 0.76 at the quarters (shallow breathe: the frame never drops
+ * dim, f5s lum stays >= 17). The inner swirl
  * counter-rotates exactly -45 deg per loop. Every animated value
  * is a pure function of p = frame/900 with whole cycles only.
  *
@@ -109,15 +110,16 @@ export const Q3Pinwheel: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
 
-  // 2-cycle global breath: 1 at frame 0 (loop peak), 0.44 at quarters.
-  const B = 0.72 + 0.28 * Math.cos(4 * Math.PI * p);
+  // 2-cycle global breath: 1 at frame 0 (loop peak), 0.76 at quarters
+  // (shallow floor so the frame never drops dim).
+  const B = 0.88 + 0.12 * Math.cos(4 * Math.PI * p);
   // 8-fold form: exactly 45 deg per loop, breathing speed (never stalls).
   const mainRot = 45 * p + 2 * Math.sin(4 * Math.PI * p);
   // Inner swirl counter-rotates exactly -45 deg per loop.
   const innerRot = -45 * p - 2 * Math.sin(4 * Math.PI * p);
-  // Blade length breathes at 2 cycles: longest at frame 0.
-  const bladeScale = 1 - 0.12 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
-  const innerScale = 1 - 0.1 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
+  // Blade length breathes at 2 cycles: longest at frame 0, min 0.95.
+  const bladeScale = 1 - 0.05 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
+  const innerScale = 1 - 0.04 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
   // Comet heads: out-and-back along each arm, twice per loop.
   const cometR = 130 + 130 * (0.5 - 0.5 * Math.cos(4 * Math.PI * p));
   // Dot ring drifts a whole symmetry step per loop.
@@ -133,9 +135,9 @@ export const Q3Pinwheel: React.FC = () => {
       >
         <defs>
           <radialGradient id="q3discGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFC832" stopOpacity="0.22" />
-            <stop offset="55%" stopColor="#E8A800" stopOpacity="0.14" />
-            <stop offset="85%" stopColor="#C89000" stopOpacity="0.06" />
+            <stop offset="0%" stopColor="#FFC832" stopOpacity="0.3" />
+            <stop offset="55%" stopColor="#E8A800" stopOpacity="0.2" />
+            <stop offset="85%" stopColor="#C89000" stopOpacity="0.1" />
             <stop offset="100%" stopColor="#C89000" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="q3coreGrad" cx="50%" cy="50%" r="50%">
@@ -162,7 +164,7 @@ export const Q3Pinwheel: React.FC = () => {
           cy={CY}
           r={340}
           fill="url(#q3discGrad)"
-          opacity={0.8 + 0.2 * B}
+          opacity={0.9 + 0.1 * B}
         />
 
         {/* LAYER 1 — outer frame ring + dot ring (second moving layer) */}
@@ -205,7 +207,7 @@ export const Q3Pinwheel: React.FC = () => {
               <path
                 d={WIDE_BLADE}
                 fill="#FFC832"
-                fillOpacity={0.16}
+                fillOpacity={0.2}
                 stroke="#FFD700"
                 strokeWidth={1}
                 strokeOpacity={0.5}
@@ -237,7 +239,7 @@ export const Q3Pinwheel: React.FC = () => {
               key={`ac-${i}`}
               d={ACCENT_BLADE}
               fill="#FF9A2E"
-              fillOpacity={0.5}
+              fillOpacity={0.55}
               stroke="#FFC06A"
               strokeWidth={1.5}
               transform={`rotate(${i * 45 + 22.5 + SKEW})`}
