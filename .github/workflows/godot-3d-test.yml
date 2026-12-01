@@ -1,0 +1,51 @@
+name: godot-3d-test
+
+# 3D alternative test (Candidate 2) — Godot 4 Movie Maker on GitHub Actions.
+# Minimal gold torus scene, Compatibility renderer (opengl3) under xvfb,
+# Movie Maker headless: 900 frames at fixed 60 fps = 15 s loop.
+# Measures seconds-per-frame at 720p on a CPU-only runner.
+# Dispatched manually via the muse-dispatch PAT helper.
+# No Drive, no secrets needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg + xvfb
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
+
+      - name: Download Godot 4.3
+        run: |
+          curl -sL -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          ./Godot_v4.3-stable_linux.x86_64 --version
+
+      - name: Import project
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path godot-test --import
+
+      - name: Render Movie Maker 720p (900 frames, fixed 60 fps)
+        run: |
+          mkdir -p godot-test/out
+          START=$(date +%s)
+          xvfb-run -a ./Godot_v4.3-stable_linux.x86_64 --path godot-test --rendering-driver opengl3 --fixed-fps 60 --write-movie godot-test/out/godot-gold-720p.avi --quit-after 900
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "MOVIE_SECONDS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Movie Maker took $ELAPSED seconds"
+
+      - name: Verify output
+        run: |
+          ls -la godot-test/out/
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames -of default=nw=1 godot-test/out/godot-gold-720p.avi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-3d-test
+          path: godot-test/out/*
+          if-no-files-found: error
