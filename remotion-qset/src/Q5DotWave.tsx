@@ -17,16 +17,17 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
  * is the one visible journey.
  *
  * Pulse (AJ20, 2.0x): the travelling wave, 2 crest bands across the
- * width, 2 full wave cycles per 900-frame loop; the crest travels
- * with BREATHING speed (phase term + 0.08*sin(4*pi*p), derivative
- * never stalls) so the frame diffs vary across phases. Global breath
- * 2 cycles per loop (1.0 at frame 0 and mid frame, 0.30 at the
- * troughs) so the whole wall breathes with the sweep. Dot base
- * brightness floor 0.42 keeps the frame bright at every phase
- * (f5s lum >= 17). A white-hot focal core sits at the centre of the
- * grid, hottest at frame 0, lifting the centre mean. Frame 0 is
- * the loop peak: a crest band sits dead centre, dots at full
- * brightness, breath at 1.0.
+ * width, 2 full wave cycles per 900-frame loop. ROUND 3 — warped loop
+ * phase u = p + 0.06*sin(4*pi*p): the crest travels on u so the frame
+ * diffs follow the speed profile (fast windows 0.185 of a cycle, slow
+ * windows 0.065 — ratio 2.85). The old global breath (0.65 +/- 0.35)
+ * was a flat baseline in every 8-phase window — round 2 proved
+ * brightness barely moves breathe (1.10) — so the swing is shrunk to
+ * 0.08 and the motion carries the breath. Dot base brightness floor
+ * 0.42 keeps the frame bright at every phase. A white-hot focal core
+ * sits at the centre of the grid, hottest at frame 0, lifting the
+ * centre mean. Frame 0 is the loop peak: a crest band sits dead
+ * centre, dots at full brightness, breath at 1.0.
  *
  * Loop safety: every wave term is sin(2*pi*k*p) with integer k, so
  * frame 900 is identical to frame 0. Dots near corners fade to
@@ -59,8 +60,15 @@ export const Q5DotWave: React.FC = () => {
   const frame = useCurrentFrame();
   const p = frame / N; // loop phase 0..1
 
-  // Global breath: 1.0 at frame 0 and mid frame, 0.30 at the troughs.
-  const B = 0.65 + 0.35 * Math.cos(2 * Math.PI * 2 * p);
+  // ROUND 3 — warped loop phase (see Q1 v3): the wave crest travels
+  // on u so the frame diffs follow the speed profile. The old global
+  // breath (0.65 +/- 0.35) was a flat baseline in every 8-phase
+  // window — round 2 proved brightness barely moves breathe (1.10) —
+  // so the swing is shrunk to 0.08 and the motion carries the breath.
+  // Trough lifted too (f5s lum was 17.3 at B = 0.475; now B >= 0.84).
+  const u = p + 0.06 * Math.sin(4 * Math.PI * p);
+  // Global breath, shallow: 1.0 at frame 0 and mid frame, 0.84 at the troughs.
+  const B = 0.92 + 0.08 * Math.cos(4 * Math.PI * u);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
@@ -82,20 +90,18 @@ export const Q5DotWave: React.FC = () => {
           const fade = ss((cd - 90) / 60);
 
           // Main wave: 2 crest bands across the width, travelling
-          // left -> right, 2 cycles per loop, breathing crest speed
-          // (phase term + 0.08*sin(4*pi*p) closes the loop exactly).
+          // left -> right, 2 cycles per loop, warped crest speed
+          // (crest phase 2*u closes the loop exactly).
           // Crest at centre at p=0.
           const w1 =
             0.5 +
             0.5 *
               Math.cos(
-                2 *
-                  Math.PI *
-                  (2 * (d.x / 1280) - 2 * p + 0.08 * Math.sin(4 * Math.PI * p))
+                2 * Math.PI * (2 * (d.x / 1280) - 2 * u)
               );
           // Secondary diagonal wave: 3 cycles per loop, opposite drift.
           const w2 =
-            0.5 + 0.5 * Math.cos(2 * Math.PI * ((d.x + d.y) / 900 + 3 * p));
+            0.5 + 0.5 * Math.cos(2 * Math.PI * ((d.x + d.y) / 900 + 3 * u));
           // Base brightness floor 0.42: the wall never goes dim, even
           // between crests at a breath trough.
           const b = Math.min(
