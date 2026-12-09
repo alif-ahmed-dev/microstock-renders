@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 05 — The engine (animated, seekable)</title>
+<style>
+  :root { --dur: 8.27s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes fadeSlideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes dashPush { from { transform: scale(1); } to { transform: scale(1.03); } }
+  @keyframes rowIn { from { transform: translateX(70px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes pillPop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes knobSlide { from { left: 5px; } to { left: 48px; } }
+  @keyframes trackOn { from { background-color: #D8CFC0; box-shadow: 0 0 0 0 rgba(46,125,50,0); } to { background-color: #2E7D32; box-shadow: 0 0 0 6px rgba(46,125,50,.18); } }
+  @keyframes onLabel { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes routeFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes routeDraw { from { stroke-dashoffset: 100px; } to { stroke-dashoffset: 0px; } }
+  @keyframes routeOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes dotPop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes haloPulse { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: .5; transform: scale(1.25); } 100% { opacity: .4; transform: scale(1); } }
+  .eyebrow { font-size: 26px; font-weight: 500; letter-spacing: 11px; color: #8A8378; }
+  h1 { font-size: 76px; font-weight: 700; letter-spacing: 2px; line-height: 1.02; margin-top: 12px; }
+  .head { position: absolute; left: 110px; top: 84px; width: 900px;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.08); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .dash { position: absolute; left: 110px; top: 300px; width: 1180px; background: #fff; border: 1px solid #E7E0D3; box-shadow: 0 30px 70px rgba(20,16,12,.14); transform-origin: 0 0;
+    animation-name: dashPush; animation-duration: calc(var(--dur) * 1.0); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.45,0,.55,1); animation-fill-mode: both; animation-play-state: paused; }
+  .dashhead { background: #F7F2E9; border-bottom: 1px solid #E7E0D3; padding: 18px 28px; display: flex; align-items: center; gap: 12px; font-family: 'Montserrat', sans-serif; font-size: 19px; color: #55504A; }
+  .dashhead b { color: #14100C; font-size: 21px; letter-spacing: 1px; }
+  .dashhead .pillurl { margin-left: auto; background: #fff; border: 1px solid #E7E0D3; border-radius: 999px; padding: 6px 18px; font-size: 17px; }
+  .stats { display: flex; gap: 0; border-bottom: 1px solid #E7E0D3;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.08); animation-delay: calc(var(--dur) * 0.05);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .stat { flex: 1; padding: 22px 28px; border-right: 1px solid #E7E0D3; }
+  .stat:last-child { border-right: none; }
+  .stat .l { font-family: 'Montserrat', sans-serif; font-size: 16px; letter-spacing: 2px; color: #8A8378; text-transform: uppercase; }
+  .stat .v { font-size: 46px; font-weight: 700; margin-top: 4px; }
+  .row { display: flex; align-items: center; gap: 20px; padding: 20px 28px; border-bottom: 1px solid #E7E0D3; font-family: 'Montserrat', sans-serif;
+    animation-name: rowIn; animation-duration: calc(var(--dur) * 0.09);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .row:last-child { border-bottom: none; }
+  .row .ord { font-size: 21px; font-weight: 600; width: 210px; }
+  .row .what { font-size: 19px; color: #55504A; }
+  .row .pill { margin-left: auto; font-family: 'Oswald', sans-serif; font-size: 19px; font-weight: 600; letter-spacing: 2px; padding: 9px 20px; border-radius: 999px;
+    animation-name: pillPop; animation-duration: calc(var(--dur) * 0.06);
+    animation-timing-function: cubic-bezier(.34,1.56,.64,1); animation-fill-mode: both; animation-play-state: paused; }
+  .pill.green { background: #E3F2E4; color: #2E7D32; }
+  .pill.dark { background: #14100C; color: #fff; }
+  .pill.grey { background: #F0EAE0; color: #55504A; }
+  .row.r1 { animation-delay: calc(var(--dur) * 0.10); }
+  .row.r1 .pill { animation-delay: calc(var(--dur) * 0.18); }
+  .row.r2 { animation-delay: calc(var(--dur) * 0.13); }
+  .row.r2 .pill { animation-delay: calc(var(--dur) * 0.22); }
+  .row.r3 { animation-delay: calc(var(--dur) * 0.16); }
+  .row.r3 .pill { animation-delay: calc(var(--dur) * 0.26); }
+  .rail { position: absolute; right: 110px; top: 300px; width: 460px; }
+  .card { background: #fff; border: 1px solid #E7E0D3; box-shadow: 0 24px 55px rgba(20,16,12,.10); padding: 30px 32px;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .card.auto { animation-delay: calc(var(--dur) * 0.02); }
+  .card.map { animation-delay: calc(var(--dur) * 0.08); }
+  .card h3 { font-size: 32px; font-weight: 600; letter-spacing: 2px; }
+  .card p { font-family: 'Montserrat', sans-serif; font-size: 18px; line-height: 1.55; color: #55504A; margin-top: 8px; }
+  .toggle { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+  .track { width: 96px; height: 48px; border-radius: 999px; background: #D8CFC0; position: relative;
+    animation-name: trackOn; animation-duration: calc(var(--dur) * 0.09); animation-delay: calc(var(--dur) * 0.31);
+    animation-timing-function: cubic-bezier(.45,0,.55,1); animation-fill-mode: both; animation-play-state: paused; }
+  .knob { position: absolute; top: 5px; left: 5px; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3);
+    animation-name: knobSlide; animation-duration: calc(var(--dur) * 0.09); animation-delay: calc(var(--dur) * 0.31);
+    animation-timing-function: cubic-bezier(.45,0,.55,1); animation-fill-mode: both; animation-play-state: paused; }
+  .toggle b { font-family: 'Montserrat', sans-serif; font-size: 22px;
+    animation-name: onLabel; animation-duration: calc(var(--dur) * 0.04); animation-delay: calc(var(--dur) * 0.36);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  .map { margin-top: 26px; }
+  .map svg { width: 100%; display: block; }
+  .map .cap { font-family: 'Montserrat', sans-serif; font-size: 17px; color: #8A8378; margin-top: 12px; letter-spacing: 1px; }
+  .map .dots { animation-name: routeFade; animation-duration: calc(var(--dur) * 0.07); animation-delay: calc(var(--dur) * 0.70);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  /* One rule with a two-animation list: routeDraw (dashoffset) + routeOut
+     (opacity). Two separate rules would overwrite each other's animation-*
+     properties (same specificity, later wins) and silently drop the draw. */
+  .map .draw { animation-name: routeDraw, routeOut;
+    animation-duration: calc(var(--dur) * 0.24), calc(var(--dur) * 0.07);
+    animation-delay: calc(var(--dur) * 0.46), calc(var(--dur) * 0.70);
+    animation-timing-function: linear, linear; animation-fill-mode: both, both;
+    animation-play-state: paused, paused; }
+  .map .pop { transform-box: fill-box; transform-origin: center;
+    animation-name: dotPop; animation-duration: calc(var(--dur) * 0.05);
+    animation-timing-function: cubic-bezier(.34,1.56,.64,1); animation-fill-mode: both; animation-play-state: paused; }
+  .map .pop.start { animation-delay: calc(var(--dur) * 0.43); }
+  .map .pop.dest { animation-delay: calc(var(--dur) * 0.70); }
+  .map .halo { transform-box: fill-box; transform-origin: center;
+    animation-name: haloPulse; animation-duration: calc(var(--dur) * 0.09); animation-delay: calc(var(--dur) * 0.70);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+</style>
+<script>
+  const FALLBACK_DUR = 8.27;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="head">
+    <div class="eyebrow">BEHIND THE SCENES</div>
+    <h1>Everything runs<br>itself.</h1>
+  </div>
+  <div class="dash">
+    <div class="dashhead"><b>ADMIN</b><span>Dashboard</span><span class="pillurl">feelona.pages.dev/admin</span></div>
+    <div class="stats">
+      <div class="stat"><div class="l">Orders today</div><div class="v">12</div></div>
+      <div class="stat"><div class="l">Paid online</div><div class="v">7</div></div>
+      <div class="stat"><div class="l">Auto-booked</div><div class="v">9</div></div>
+    </div>
+    <div class="row r1"><div class="ord">Order · COD</div><div class="what">Trirex · ৳500 · Dhaka</div><span class="pill green">COURIER BOOKED</span></div>
+    <div class="row r2"><div class="ord">Order · bKash</div><div class="what">Zippo · ৳400 · Chattogram</div><span class="pill dark">PAID</span></div>
+    <div class="row r3"><div class="ord">Order · COD</div><div class="what">Fenista · ৳400 · Sylhet</div><span class="pill grey">DELIVERED</span></div>
+  </div>
+  <div class="rail">
+    <div class="card auto">
+      <h3>AUTO BOOKING</h3>
+      <p>Paid orders book their courier the second payment clears. Cash on delivery books itself too.</p>
+      <div class="toggle"><div class="track"><div class="knob"></div></div><b>ON</b></div>
+    </div>
+    <div class="card map">
+      <h3>COURIER ROUTE</h3>
+      <svg viewBox="0 0 400 190" fill="none">
+        <rect x="2" y="2" width="396" height="186" rx="12" fill="#F7F2E9"/>
+        <path class="dots" d="M60 150 C 140 90, 200 120, 260 70 S 340 40, 360 44" stroke="#14100C" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 12"/>
+        <path class="draw drawfade" d="M60 150 C 140 90, 200 120, 260 70 S 340 40, 360 44" stroke="#14100C" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+        <circle class="pop start" cx="60" cy="150" r="10" fill="#14100C"/>
+        <circle class="halo" cx="262" cy="68" r="22" fill="none" stroke="#2E7D32" stroke-width="2"/>
+        <circle class="pop dest" cx="262" cy="68" r="12" fill="#2E7D32"/>
+        <text x="48" y="180" font-family="Montserrat" font-size="15" fill="#55504A">DHAKA</text>
+        <text x="278" y="30" font-family="Montserrat" font-size="15" fill="#55504A">ON THE WAY</text>
+      </svg>
+      <div class="cap">Pathao · Steadfast · RedX — synced every 15 minutes</div>
+    </div>
+  </div>
+</body>
+</html>
