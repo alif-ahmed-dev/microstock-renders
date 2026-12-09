@@ -145,11 +145,13 @@ jobs:
           OUT_FILE: ${{ inputs.template }}-${{ env.SEED }}-final-4k-20s.mp4
         run: |
           set -euo pipefail
+          # Proven 47-finals command shape (run 48351655570): bare render
+          # + --scale=3. No swiftshader flags: they came from the 3D test
+          # (WebGL needed there) and slow the 4K root load past Remotion's
+          # 30s delayRender guard. --timeout=120000 guards slow cold runs.
           npx remotion render "$COMP_ID" "out/10s-4k.mp4" \
             --scale=3 --props="$PROPS_JSON" \
-            --gl=swiftshader --chrome-mode=chrome-for-testing \
-            --chromium-flags='{"enable-unsafe-swiftshader":true}' \
-            --concurrency=1
+            --timeout=120000 --concurrency=1
           printf "file '10s-4k.mp4'\nfile '10s-4k.mp4'\n" > out/concat.txt
           ffmpeg -y -f concat -safe 0 -i out/concat.txt -c copy out/20s-raw.mp4
           ffmpeg -y -i out/20s-raw.mp4 \
