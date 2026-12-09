@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 04 — Accounts &amp; chatbot (animated, seekable)</title>
+<style>
+  :root { --dur: 6.86s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes splitL { from { transform: translate(-140px, 14px); opacity: 0; } to { transform: translate(0, 0); opacity: 1; } }
+  @keyframes splitR { from { transform: translate(140px, -12px); opacity: 0; } to { transform: translate(0, 0); opacity: 1; } }
+  @keyframes chipPop { 0% { transform: rotate(-2deg) scale(0); } 60% { transform: rotate(-2deg) scale(1.08); } 100% { transform: rotate(-2deg) scale(1); } }
+  @keyframes bubRise { from { transform: translateY(26px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes dotBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+  @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .eyebrow { font-size: 26px; font-weight: 500; letter-spacing: 11px; color: #8A8378; }
+  h1 { font-size: 84px; font-weight: 700; letter-spacing: 2px; line-height: 1.02; margin-top: 14px; }
+  .left { position: absolute; left: 110px; top: 110px; width: 780px;
+    animation-name: splitL; animation-duration: calc(var(--dur) * 0.14); animation-delay: calc(var(--dur) * 0.03);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .acct { margin-top: 44px; background: #fff; border: 1px solid #E7E0D3; box-shadow: 0 24px 60px rgba(20,16,12,.10); padding: 40px 44px; }
+  .who { display: flex; align-items: center; gap: 22px; }
+  .avatar { width: 84px; height: 84px; border-radius: 50%; background: #14100C; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 600; letter-spacing: 2px; }
+  .who .nm { font-size: 40px; font-weight: 600; letter-spacing: 1px; }
+  .who .sub { font-family: 'Montserrat', sans-serif; font-size: 19px; color: #8A8378; margin-top: 4px; }
+  .points { display: flex; align-items: flex-end; gap: 18px; margin-top: 38px; }
+  .points .num { font-size: 120px; font-weight: 700; line-height: .9; }
+  .points .of { font-size: 34px; color: #8A8378; padding-bottom: 14px; }
+  .points .lbl { margin-left: auto; text-align: right; font-family: 'Montserrat', sans-serif; font-size: 20px; color: #55504A; line-height: 1.5; padding-bottom: 10px; }
+  .bar { height: 12px; background: #F0EAE0; border-radius: 999px; margin-top: 22px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; background: #14100C; border-radius: 999px; }
+  .chip { display: inline-block; margin-top: 26px; background: #14100C; color: #fff; font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 600; padding: 12px 22px; border-radius: 999px;
+    animation-name: chipPop; animation-duration: calc(var(--dur) * 0.07); animation-delay: calc(var(--dur) * 0.44);
+    animation-timing-function: cubic-bezier(.34,1.56,.64,1); animation-fill-mode: both; animation-play-state: paused; }
+  .right { position: absolute; right: 110px; top: 96px; width: 780px;
+    animation-name: splitR; animation-duration: calc(var(--dur) * 0.14); animation-delay: calc(var(--dur) * 0.06);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .chat { margin-top: 44px; background: #fff; border: 1px solid #E7E0D3; box-shadow: 0 24px 60px rgba(20,16,12,.10); overflow: hidden; }
+  .chathead { background: #14100C; color: #fff; padding: 22px 28px; display: flex; align-items: center; gap: 14px; }
+  .chathead .dot { width: 12px; height: 12px; border-radius: 50%; background: #7BC47F; }
+  .chathead b { font-size: 26px; font-weight: 600; letter-spacing: 2px; }
+  .chathead span { margin-left: auto; font-family: 'Montserrat', sans-serif; font-size: 17px; opacity: .75; }
+  .chatbody { padding: 30px 28px 34px 28px; font-family: 'Montserrat', sans-serif; }
+  .bub { max-width: 82%; padding: 18px 22px; border-radius: 18px; font-size: 21px; line-height: 1.5; margin-top: 18px;
+    animation-name: bubRise; animation-duration: calc(var(--dur) * 0.07);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .bub.user { margin-left: auto; background: #14100C; color: #fff; border-bottom-right-radius: 4px; animation-delay: calc(var(--dur) * 0.17); }
+  .bub.bot { background: #F7F2E9; color: #14100C; border-bottom-left-radius: 4px; animation-delay: calc(var(--dur) * 0.28); }
+  .bub.bot2 { background: #F7F2E9; color: #14100C; border-bottom-left-radius: 4px; animation-delay: calc(var(--dur) * 0.36); }
+  .caret { display: inline-block; width: 3px; height: 22px; background: #14100C; vertical-align: -3px; margin-left: 2px;
+    animation-name: caretBlink; animation-duration: 1.06s; animation-delay: 0s;
+    animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; animation-play-state: paused; }
+  .typing { display: inline-flex; gap: 7px; padding: 18px 22px; background: #F7F2E9; border-radius: 18px; border-bottom-left-radius: 4px; margin-top: 18px;
+    animation-name: bubRise; animation-duration: calc(var(--dur) * 0.07); animation-delay: calc(var(--dur) * 0.67);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .typing i { width: 10px; height: 10px; border-radius: 50%; background: #8A8378;
+    animation-name: dotBounce; animation-duration: 0.9s; animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite; animation-fill-mode: both; animation-play-state: paused; }
+  .typing i:nth-child(1) { animation-delay: 0s; }
+  .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .typing i:nth-child(3) { animation-delay: 0.3s; }
+</style>
+<script>
+  const FALLBACK_DUR = 6.86;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const easeOutCubic = p => 1 - Math.pow(1 - p, 3);
+  const BOT2_TEXT = 'You can track your order live from the Track page — just enter your order number.';
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    const p = t / DUR;
+    /* JS-driven values FIRST (counter, bar, typing + caret), so any element
+       that becomes visible in this call already exists when animations are pinned. */
+    const cp = easeOutCubic(clamp01((p - 0.20) / 0.24));
+    document.getElementById('pts').textContent = Math.round(cp * 27);
+    document.getElementById('barfill').style.width = (cp * 67).toFixed(2) + '%';
+    /* Bot answer types in, window [0.38, 0.67] of DUR. */
+    const tp = clamp01((p - 0.38) / 0.29);
+    const txt = document.getElementById('bot2txt');
+    const caret = document.getElementById('bot2caret');
+    txt.textContent = BOT2_TEXT.slice(0, Math.floor(tp * BOT2_TEXT.length));
+    caret.style.display = (tp > 0 && tp < 1) ? 'inline-block' : 'none';
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="left">
+    <div class="eyebrow">MY ACCOUNT</div>
+    <h1>Every order<br>earns points.</h1>
+    <div class="acct">
+      <div class="who"><div class="avatar">AA</div><div><div class="nm">Alif Ahmed</div><div class="sub">Member since 2026 · Verified</div></div></div>
+      <div class="points"><div class="num" id="pts">0</div><div class="of">/ 40 pts</div><div class="lbl">Loyalty points<br>worth ৳10 off</div></div>
+      <div class="bar"><i id="barfill"></i></div>
+      <div class="chip">+40 pts earned on your last order</div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="eyebrow">AI CHATBOT</div>
+    <h1>Answers,<br>day &amp; night.</h1>
+    <div class="chat">
+      <div class="chathead"><span class="dot"></span><b>FEELONA ASSISTANT</b><span>Online</span></div>
+      <div class="chatbody">
+        <div class="bub user">Do you deliver outside Dhaka?</div>
+        <div class="bub bot">Yes — we deliver all over Bangladesh, and cash on delivery is available.</div>
+        <div class="bub bot2"><span id="bot2txt"></span><span class="caret" id="bot2caret" style="display:none"></span></div>
+        <div class="typing"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
