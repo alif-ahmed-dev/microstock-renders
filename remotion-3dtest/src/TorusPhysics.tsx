@@ -30,10 +30,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  *     1.3, warm key 3.4 -> 3.6, cool rim 1.0 -> 1.2.
  *  4. PARTICLES — point-size constant 340 -> 440 to compensate for the
  *     pulled-back camera (apparent particle size same as v1).
- * v2.2 (same render, final gate fix): v2.1 passed 8/10 curve frames but
- * still dipped to 13.5% lit at p 0.7-0.8 (env rotation puts the knot's
- * lit face away at that point). environmentIntensity 1.45 -> 1.7 and
- * glow base 0.44 -> 0.48 — lifts the dim orientation, nothing else moves.
+ * v2.3 (same render, final gate fix): v2.2 still dipped to 13.6% lit at
+ * p 0.7-0.8 (camera then sits on the -x side, where the rotated env's
+ * bright strips face away) and its env bump cost a sat point (127 at
+ * p 0.1). Fix is targeted, not global: one static warm point light on
+ * the -x side [-6, 1.5, 0] fills exactly the dim orientation (and rims
+ * the knot from the opposite side of the orbit). If this still misses,
+ * stop tweaking — f0/mid gates already pass with margin.
  * All motion still pure functions of p with whole cycle counts — loop
  * seamless, frame 600 == frame 0.
  *
@@ -375,6 +378,10 @@ export const TorusPhysics: React.FC = () => {
         <directionalLight position={[-6, -2, -5]} intensity={1.2} color="#a8c4e8" />
         <pointLight position={[0, 0, 4.5]} intensity={60} color="#ffcf7d" />
         <pointLight position={[0, -4, -3]} intensity={22} color="#ffb84d" />
+        {/* v2.3: static warm fill on the -x side — fills the p 0.7-0.8
+            dim stretch (camera sits -x then, env strips face away);
+            rims the knot from the opposite side of the orbit. */}
+        <pointLight position={[-6, 1.5, 0]} intensity={60} color="#ffcf7d" />
 
         {/* Tight shader glow behind the hero — additive, breathes 2 cycles. */}
         <sprite scale={[4.8, 4.8, 1]}>
