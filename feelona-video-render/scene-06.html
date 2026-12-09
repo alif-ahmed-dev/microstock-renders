@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 06 — End card (animated, seekable)</title>
+<style>
+  :root { --dur: 5.71s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes logoIn { from { opacity: 0; transform: translateX(-50%) scale(.8); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+  @keyframes letterRise { from { transform: translateY(90px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes tagUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes ruleFade { from { opacity: 0; } to { opacity: .8; } }
+  @keyframes creditUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .logo { position: absolute; left: 50%; top: 190px; transform: translateX(-50%); width: 172px;
+    animation-name: logoIn; animation-duration: calc(var(--dur) * 0.11); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .logo img { width: 100%; display: block; }
+  .word { position: absolute; left: 0; right: 0; top: 400px; text-align: center; font-size: 150px; font-weight: 700; letter-spacing: 24px; line-height: 1; }
+  .word span { display: inline-block;
+    animation-name: letterRise; animation-duration: calc(var(--dur) * 0.10);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .word .s1 { animation-delay: calc(var(--dur) * 0.044); }
+  .word .s2 { animation-delay: calc(var(--dur) * 0.063); }
+  .word .s3 { animation-delay: calc(var(--dur) * 0.082); }
+  .word .s4 { animation-delay: calc(var(--dur) * 0.101); }
+  .word .s5 { animation-delay: calc(var(--dur) * 0.120); }
+  .word .s6 { animation-delay: calc(var(--dur) * 0.139); }
+  .word .s7 { animation-delay: calc(var(--dur) * 0.158); }
+  .tag { position: absolute; left: 0; right: 0; top: 622px; text-align: center; font-family: 'Montserrat', sans-serif; font-style: italic; font-size: 34px; color: #55504A;
+    animation-name: tagUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.26);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .url { position: absolute; left: 0; right: 0; top: 716px; text-align: center; font-size: 62px; font-weight: 600; letter-spacing: 2px; }
+  .url .caret { display: inline-block; width: 4px; height: 58px; background: #14100C; vertical-align: -8px; margin-left: 6px;
+    animation-name: caretBlink; animation-duration: 1.06s; animation-delay: 0s;
+    animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; animation-play-state: paused; }
+  .rule { position: absolute; left: 50%; top: 850px; transform: translateX(-50%); width: 120px; height: 2px; background: #14100C;
+    animation-name: ruleFade; animation-duration: calc(var(--dur) * 0.07); animation-delay: calc(var(--dur) * 0.73);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  .credit { position: absolute; left: 0; right: 0; top: 892px; text-align: center; font-size: 30px; font-weight: 500; letter-spacing: 10px; color: #8A8378;
+    animation-name: creditUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.77);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+</style>
+<script>
+  const FALLBACK_DUR = 5.71;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const URL_TEXT = 'feelona.pages.dev';
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    /* JS-driven values FIRST (URL typing + caret), so the caret — hidden
+       until typing starts — already exists when animations are pinned. */
+    const tp = clamp01((t / DUR - 0.38) / 0.35);
+    document.getElementById('urltxt').textContent = URL_TEXT.slice(0, Math.floor(tp * URL_TEXT.length));
+    document.getElementById('urlcaret').style.display = tp > 0 ? 'inline-block' : 'none';
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="logo"><img src="logo.svg" alt="Feelona logo"></div>
+  <div class="word"><span class="s1">F</span><span class="s2">E</span><span class="s3">E</span><span class="s4">L</span><span class="s5">O</span><span class="s6">N</span><span class="s7">A</span></div>
+  <div class="tag">Feel with Feelona.</div>
+  <div class="url"><span id="urltxt"></span><span class="caret" id="urlcaret" style="display:none"></span></div>
+  <div class="rule"></div>
+  <div class="credit">DESIGNED &amp; BUILT BY ALIF AHMED</div>
+</body>
+</html>
