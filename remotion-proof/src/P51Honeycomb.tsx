@@ -43,15 +43,15 @@ export const P51Honeycomb: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  // Pulse front: 3 expansions per loop, max radius ~740.
+// Pulse front: 3 expansions per loop, max radius ~740.
   const front = ((p * 3) % 1) * 740;
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       <div style={glowBlob(400, 130, 500, 440, "rgba(0,255,200,0.20)", 1, 90)} />
       <div style={glowBlob(820, 400, 380, 300, "rgba(0,200,170,0.14)", 1, 70)} />
 
-      <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
+<svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {HEXES.map((h, i) => {
           // Gaussian band around the travelling front.
           const band = Math.exp(-Math.pow((h.d - front) / 55, 2));
@@ -83,14 +83,7 @@ export const P51Honeycomb: React.FC = () => {
         })}
       </svg>
 
-      <div style={{ position: "absolute", left: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: "#00FFC8" }}>
-        HONEYCOMB
-      </div>
-      <div style={{ position: "absolute", right: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: "#7CFFDF", opacity: 0.9 }}>
-        PULSE // TEAL
-      </div>
-
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
