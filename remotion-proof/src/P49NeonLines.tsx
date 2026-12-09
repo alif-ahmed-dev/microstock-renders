@@ -59,12 +59,12 @@ export const P49NeonLines: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       <div style={glowBlob(300, 140, 560, 420, "rgba(255,43,214,0.26)", 1, 90)} />
       <div style={glowBlob(780, 300, 480, 360, "rgba(0,229,255,0.22)", 1, 80)} />
 
-      <div
+<div
         style={{
           position: "absolute",
           inset: 0,
@@ -115,14 +115,7 @@ export const P49NeonLines: React.FC = () => {
         </svg>
       </div>
 
-      <div style={{ position: "absolute", left: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: "#FF2BD6" }}>
-        NEON FLOW
-      </div>
-      <div style={{ position: "absolute", right: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: "#00E5FF", opacity: 0.9 }}>
-        PINK // CYAN
-      </div>
-
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
