@@ -119,6 +119,10 @@ export const Starfield: React.FC = () => {
 
   // Shooting stars: 2 streaks, each crosses once per loop, offset by half.
   // Opacity envelope sin(pi*q) fades in after entering, out before exiting.
+  // MIRRORED Dec 9 (user: direction was wrong): head leads DOWN-LEFT and
+  // the tail trails UP-RIGHT. Head path unchanged (x+90, y); only the
+  // streak orientation is mirrored (gradient flipped, rotate -24deg,
+  // pivot at the head end) so tail direction matches the motion.
   const renderShooting = (offset: number, key: string) => {
     const q = (((p + offset) % 1) + 1) % 1; // 0..1 across the loop
     // Streak is visible only during the middle half of its cycle.
@@ -132,17 +136,17 @@ export const Starfield: React.FC = () => {
         key={key}
         style={{
           position: "absolute",
-          left: x - 90,
+          left: x + 90,
           top: y - 2,
           width: 180,
           height: 4,
           borderRadius: 2,
           background:
-            "linear-gradient(90deg, rgba(255,233,176,0) 0%, rgba(255,233,176,0.9) 70%, #FFFFFF 100%)",
+            "linear-gradient(90deg, #FFFFFF 0%, rgba(255,233,176,0.9) 30%, rgba(255,233,176,0) 100%)",
           filter: "blur(0.5px)",
           opacity: env * 0.95,
-          transform: "rotate(24deg)",
-          transformOrigin: "100% 50%",
+          transform: "rotate(-24deg)",
+          transformOrigin: "0% 50%",
           boxShadow: "0 0 10px 2px rgba(255,201,77,0.7)",
         }}
       />
@@ -157,7 +161,7 @@ export const Starfield: React.FC = () => {
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(ellipse at 50% 42%, #101030 0%, #080818 48%, #000000 100%)",
+            "radial-gradient(ellipse at 50% 42%, #141440 0%, #0A0A24 48%, #000000 100%)",
         }}
       />
 
@@ -171,7 +175,7 @@ export const Starfield: React.FC = () => {
           height: 420,
           transform: "rotate(-18deg)",
           background:
-            "linear-gradient(90deg, rgba(255,201,77,0) 0%, rgba(255,201,77,0.08) 25%, rgba(255,215,0,0.09) 50%, rgba(255,201,77,0.08) 75%, rgba(255,201,77,0) 100%)",
+            "linear-gradient(90deg, rgba(59,42,143,0) 0%, rgba(59,42,143,0.30) 25%, rgba(106,61,240,0.32) 50%, rgba(59,42,143,0.30) 75%, rgba(59,42,143,0) 100%)",
           filter: "blur(28px)",
         }}
       />
