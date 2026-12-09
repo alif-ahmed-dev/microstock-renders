@@ -1,0 +1,157 @@
+# Feelona showcase video — parallel frame render (DRAFT, final copy goes to .github/workflows/)
+# Trigger: push to the render package paths, or manual dispatch.
+# 12 shards = 6 scenes x 2 halves. Each shard renders its frame slice with
+# Playwright (deterministic: frame F of scene N is t = F/30 s, no wall clock).
+# A final assemble job stitches all frames + the committed master audio into
+# the MP4, verifies it, uploads it as an artifact AND publishes it as a
+# GitHub Release asset (so it can be downloaded without any credential).
+name: feelona-frames
+
+on:
+  push:
+    paths:
+      - 'feelona-video-render/**'
+      - '.github/workflows/feelona-frames.yml'
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { scene: 1, part: 0 }
+          - { scene: 1, part: 1 }
+          - { scene: 2, part: 0 }
+          - { scene: 2, part: 1 }
+          - { scene: 3, part: 0 }
+          - { scene: 3, part: 1 }
+          - { scene: 4, part: 0 }
+          - { scene: 4, part: 1 }
+          - { scene: 5, part: 0 }
+          - { scene: 5, part: 1 }
+          - { scene: 6, part: 0 }
+          - { scene: 6, part: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Decode binary assets
+        run: |
+          cd feelona-video-render
+          for f in *.jpg.b64; do base64 -d "$f" > "${f%.b64}"; done
+          mkdir -p ~/.fonts
+          base64 -d fonts/Oswald.ttf.b64 > ~/.fonts/Oswald.ttf
+          base64 -d fonts/Montserrat.ttf.b64 > ~/.fonts/Montserrat.ttf
+          fc-cache -f >/dev/null
+          ls -la *.jpg *.svg
+      - name: Install Playwright + Chromium
+        run: |
+          cd feelona-video-render
+          npm init -y >/dev/null 2>&1
+          npm i playwright@1.65.2
+          npx playwright install --with-deps chromium
+      - name: Compute shard range
+        id: range
+        run: |
+          python3 - <<'PYEOF'
+          import json, math
+          d = json.load(open('feelona-video-render/timing-v2.2.json'))
+          scene = int('${{ matrix.scene }}')
+          part = int('${{ matrix.part }}')
+          n = math.ceil(d['scenes'][scene-1]['len'] * 30)
+          mid = n // 2
+          start, end = (0, mid-1) if part == 0 else (mid, n-1)
+          with open('/tmp/range.txt', 'w') as f:
+              f.write(f"START={start}\nEND={end}\nNFRAMES={n}\n")
+          print(f"scene {scene} part {part}: frames {start}..{end} (total {n})")
+          PYEOF
+          cat /tmp/range.txt >> "$GITHUB_OUTPUT"
+      - name: Render shard
+        run: |
+          cd feelona-video-render
+          node render.mjs --scene ${{ matrix.scene }} --start ${{ steps.range.outputs.START }} --end ${{ steps.range.outputs.END }} --fps 30 --out out/scene-${{ matrix.scene }}-part${{ matrix.part }}
+      - name: Verify shard frame count
+        run: |
+          got=$(ls feelona-video-render/out/scene-${{ matrix.scene }}-part${{ matrix.part }}/*.png | wc -l)
+          want=$(( ${{ steps.range.outputs.END }} - ${{ steps.range.outputs.START }} + 1 ))
+          echo "got=$got want=$want"
+          [ "$got" = "$want" ] || exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-scene${{ matrix.scene }}-part${{ matrix.part }}
+          path: feelona-video-render/out/scene-${{ matrix.scene }}-part${{ matrix.part }}
+          if-no-files-found: error
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+      - name: Install ffmpeg + decode master audio
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          base64 -d feelona-video-render/voiceover-master-v2.mp3.b64 > /tmp/master.mp3
+          ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/master.mp3
+      - name: Build ordered frame sequence (15-frame hold after scenes 1-5)
+        run: |
+          python3 - <<'PYEOF'
+          import json, math, os, shutil
+          d = json.load(open('feelona-video-render/timing-v2.2.json'))
+          os.makedirs('seq', exist_ok=True)
+          idx = 0
+          total = 0
+          for s in d['scenes']:
+              n = math.ceil(s['len'] * 30)
+              frames = []
+              for part in (0, 1):
+                  pdir = f"frames/frames-scene{s['n']}-part{part}"
+                  frames += sorted(os.path.join(pdir, f) for f in os.listdir(pdir) if f.endswith('.png'))
+              assert len(frames) == n, f"scene {s['n']}: got {len(frames)} want {n}"
+              nums = [int(os.path.basename(f)[2:6]) for f in frames]
+              assert nums == list(range(n)), f"scene {s['n']}: frame numbers not contiguous 0..{n-1}"
+              for f in frames:
+                  shutil.copy(f, f"seq/f-{idx:04d}.png")
+                  idx += 1
+              total += n
+              if s['n'] < 6:
+                  last = frames[-1]
+                  for _ in range(15):
+                      shutil.copy(last, f"seq/f-{idx:04d}.png")
+                      idx += 1
+          print(f"scene frames={total} total with holds={idx} video={idx/30:.3f}s")
+          PYEOF
+      - name: Stitch MP4
+        run: |
+          ffmpeg -y -framerate 30 -i seq/f-%04d.png -i /tmp/master.mp3 \
+            -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium \
+            -c:a aac -b:a 192k -t 37.618084 -movflags +faststart \
+            feelona-showcase-final.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=width,height,r_frame_rate,codec_name \
+            -of default=nw=1 feelona-showcase-final.mp4
+      - name: Verify duration
+        run: |
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 feelona-showcase-final.mp4)
+          echo "mp4 duration=$dur (locked total 37.618084)"
+          python3 -c "import sys; d=float('$dur'); sys.exit(0 if abs(d-37.618084) < 0.15 else 1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feelona-showcase-final
+          path: feelona-showcase-final.mp4
+          if-no-files-found: error
+      - name: Publish release (best effort)
+        continue-on-error: true
+        run: |
+          gh release create feelona-showcase-v1 \
+            --title "Feelona showcase video v1" \
+            --notes "Website showcase film for Feelona (37.62 s, 1920x1080). Voice: Melody. Halal SFX only, no music. End card credit only, no CTA." \
+            feelona-showcase-final.mp4
