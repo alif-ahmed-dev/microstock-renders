@@ -12,6 +12,8 @@ import {
   P09DataRainBlueSparse,
   P10DataRainPurpleSlow,
   P11DataRainRedDense,
+  P07DataRainCyanV2,
+  P11DataRainRedDenseV2,
 } from "./DataRainVariants";
 import {
   P12RaysTealPurpleTopLeft,
@@ -27,7 +29,7 @@ import { P20RamadanLanternCloseup } from "./P20RamadanLanternCloseup";
 import { P21RamadanDomes } from "./P21RamadanDomes";
 import { P22RippleSingle } from "./P22RippleSingle";
 import { P23RippleDual } from "./P23RippleDual";
-import { P24RippleCorner } from "./P24RippleCorner";
+import { P24RippleDualVertical } from "./P24RippleCorner";
 import { P25RippleDots } from "./P25RippleDots";
 import { P26DenseStarfield } from "./P26DenseStarfield";
 import { P27SparseBlueMeteors } from "./P27SparseBlueMeteors";
@@ -48,15 +50,16 @@ import { P41BokehLargeGold } from "./P41BokehLargeGold";
 import { P42BokehRainCyan } from "./P42BokehRainCyan";
 import { P43BokehStarburstPinkGold } from "./P43BokehStarburstPinkGold";
 import { P44RadarSweep } from "./P44RadarSweep";
+import { P44RadarSweepV2 } from "./P44RadarSweepV2";
 import { P45CircularGauges } from "./P45CircularGauges";
-import { P46Equalizer } from "./P46Equalizer";
+import { P46Equalizer, P46EqualizerV2 } from "./P46Equalizer";
 import { P47DataTunnel } from "./P47DataTunnel";
 import { P48HudTarget } from "./P48HudTarget";
 import { P49NeonLines } from "./P49NeonLines";
 import { P50LightTrails } from "./P50LightTrails";
 import { P51Honeycomb } from "./P51Honeycomb";
 import { P52NeonGrid } from "./P52NeonGrid";
-import { P53NeonWave } from "./P53NeonWave";
+import { P53NeonWave, P53NeonWaveV2 } from "./P53NeonWave";
 
 export const TestLoopComposition = () => {
   return (
@@ -123,10 +126,12 @@ export const PreviewCompositions = () => {
               height={720}
             />
       <Composition id="P07DataRainCyan" component={P07DataRainCyan} durationInFrames={600} fps={60} width={1280} height={720} />
+      <Composition id="P07V2" component={P07DataRainCyanV2} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P08DataRainGreenMatrix" component={P08DataRainGreenMatrix} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P09DataRainBlueSparse" component={P09DataRainBlueSparse} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P10DataRainPurpleSlow" component={P10DataRainPurpleSlow} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P11DataRainRedDense" component={P11DataRainRedDense} durationInFrames={600} fps={60} width={1280} height={720} />
+      <Composition id="P11V2" component={P11DataRainRedDenseV2} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P12RaysTealPurpleTopLeft" component={P12RaysTealPurpleTopLeft} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P13RaysGoldRising" component={P13RaysGoldRising} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition id="P14LeakBlueBand" component={P14LeakBlueBand} durationInFrames={600} fps={60} width={1280} height={720} />
@@ -188,14 +193,7 @@ export const PreviewCompositions = () => {
               width={1280}
               height={720}
             />
-      <Composition
-              id="P24-RippleCorner"
-              component={P24RippleCorner}
-              durationInFrames={600}
-              fps={60}
-              width={1280}
-              height={720}
-            />
+      <Composition id="P24V2" component={P24RippleDualVertical} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition
               id="P25-RippleDots"
               component={P25RippleDots}
@@ -286,6 +284,7 @@ export const PreviewCompositions = () => {
               width={1280}
               height={720}
             />
+      <Composition id="P44V2" component={P44RadarSweepV2} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition
               id="P45CircularGauges"
               component={P45CircularGauges}
@@ -302,6 +301,7 @@ export const PreviewCompositions = () => {
               width={1280}
               height={720}
             />
+      <Composition id="P46V2" component={P46EqualizerV2} durationInFrames={600} fps={60} width={1280} height={720} />
       <Composition
               id="P47DataTunnel"
               component={P47DataTunnel}
@@ -358,6 +358,7 @@ export const PreviewCompositions = () => {
               width={1280}
               height={720}
             />
+      <Composition id="P53V2" component={P53NeonWaveV2} durationInFrames={600} fps={60} width={1280} height={720} />
     </>
   );
 };
