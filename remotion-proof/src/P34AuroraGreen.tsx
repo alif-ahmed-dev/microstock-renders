@@ -10,7 +10,7 @@ import { mulberry32, GRAIN } from "./Loop47";
  * One hero curtain (brightest, centre-left), the rest dimmer. Loop:
  * p = frame/600, whole cycles only. Grain: fixed static SVG dither.
  */
-const HORIZON = 618;
+const HORIZON = 720; // v3: curtains anchored to the bottom frame edge
 const rand = mulberry32(3401);
 const STARS = Array.from({ length: 90 }, () => ({
   x: rand() * 1280, y: rand() * 470, r: 0.8 + rand() * 2.2,
@@ -23,6 +23,8 @@ const CURTAINS: Curtain[] = [
   { cx: 800, w: 190, top: 130, sp: 1, ph: 2.4, sway: 30, curl: 60, hero: false, rays: [-0.5, 0.0, 0.4] },
   { cx: 1060, w: 230, top: 230, sp: 2, ph: 3.9, sway: 22, curl: -70, hero: false, rays: [-0.3, 0.25] },
   { cx: 640, w: 150, top: 260, sp: 1, ph: 5.1, sway: 20, curl: 45, hero: false, rays: [-0.2, 0.3] },
+  { cx: 0, w: 210, top: 200, sp: 2, ph: 0.7, sway: 22, curl: 50, hero: false, rays: [-0.3, 0.25] },
+  { cx: 1280, w: 210, top: 200, sp: 1, ph: 4.5, sway: 22, curl: -50, hero: false, rays: [-0.25, 0.3] },
 ];
 const PAL = { deep: "#00a35e", mid: "#00e67a", bright: "#4dff9d", core: "#d8ffe9", accent: "#b6ff5e" };
 
@@ -130,15 +132,11 @@ export const P34AuroraGreen: React.FC = () => {
       </svg>
       {/* Horizon glow band (soft, anchored at the curtain bases) */}
       <div style={{
-        position: "absolute", left: 0, right: 0, top: 540, height: 150,
-        background: `radial-gradient(ellipse 62% 100% at 42% 100%, rgba(0,255,140,0.5) 0%, rgba(0,0,0,0) 70%)`,
+        position: "absolute", left: 0, right: 0, top: 560, height: 160,
+        background: `radial-gradient(ellipse 88% 100% at 50% 100%, rgba(0,255,140,0.5) 0%, rgba(0,0,0,0) 70%)`,
         filter: "blur(18px)",
       }} />
-      {/* Dark ground silhouette below the horizon */}
-      <div style={{
-        position: "absolute", left: 0, right: 0, top: HORIZON, height: 102,
-        background: `linear-gradient(180deg, #03251a 0%, #010402 100%)`,
-      }} />
+      {/* v3: ground band removed — curtains run to the bottom edge (y=720) */}
       {/* Fixed static dither grain — same every frame, never flickers */}
       <div style={{ position: "absolute", inset: 0, backgroundImage: GRAIN, opacity: 0.09, mixBlendMode: "overlay" }} />
     </AbsoluteFill>
