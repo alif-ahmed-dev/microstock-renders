@@ -68,7 +68,7 @@ jobs:
         continue-on-error: true
         run: |
           START=$(date +%s)
-          npx remotion render TorusPhysics out/test-3d-torus-physics-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}'
+          npx remotion render TorusPhysics out/test-3d-torus-physics-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --concurrency=1
           ELAPSED=$(( $(date +%s) - START ))
           echo "RENDER_SECONDS_TORUSPHYSICS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "TorusPhysics render took $ELAPSED seconds"
