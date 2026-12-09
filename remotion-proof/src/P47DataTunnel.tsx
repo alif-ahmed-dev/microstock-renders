@@ -29,7 +29,7 @@ export const P47DataTunnel: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  // Floor rows: 12 rows, 2 full passes per loop.
+// Floor rows: 12 rows, 2 full passes per loop.
   const rows = Array.from({ length: 12 }, (_, i) => {
     const z = (i / 12 + p * 2) % 1;
     const y = HORIZON + (720 - HORIZON) * Math.pow(z, 2.1);
@@ -37,14 +37,14 @@ export const P47DataTunnel: React.FC = () => {
     return { y, op, z };
   });
 
-  // Verticals converge on the vanishing point.
+// Verticals converge on the vanishing point.
   const verticals = Array.from({ length: 21 }, (_, i) => i - 10);
 
-  // Horizon sun pulse (whole cycles).
+// Horizon sun pulse (whole cycles).
   const sunR = 62 + 8 * Math.sin(TAU * 2 * p);
   const sunOp = 0.75 + 0.25 * Math.sin(TAU * 3 * p);
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       {/* sky gradient */}
       <div
@@ -69,7 +69,7 @@ export const P47DataTunnel: React.FC = () => {
         }}
       />
 
-      {/* stars */}
+{/* stars */}
       {STARS.map((s, i) => (
         <div
           key={i}
@@ -86,7 +86,7 @@ export const P47DataTunnel: React.FC = () => {
         />
       ))}
 
-      {/* horizon sun */}
+{/* horizon sun */}
       <div
         style={{
           position: "absolute",
@@ -115,7 +115,7 @@ export const P47DataTunnel: React.FC = () => {
         }}
       />
 
-      <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
+<svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {/* vertical converging lines */}
         {verticals.map((k) => {
           const xb = VP_X + k * 150;
@@ -148,7 +148,7 @@ export const P47DataTunnel: React.FC = () => {
         ))}
       </svg>
 
-      {/* bottom fade: floor lines dissolve before the frame edge */}
+{/* bottom fade: floor lines dissolve before the frame edge */}
       <div
         style={{
           position: "absolute",
@@ -181,18 +181,12 @@ export const P47DataTunnel: React.FC = () => {
         }}
       />
 
-      {/* HUD labels */}
-      <div style={{ position: "absolute", left: 40, top: 32, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: "#00BFFF" }}>
-        DATA TUNNEL
-      </div>
-      <div style={{ position: "absolute", right: 40, top: 32, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: "#7DD8FF", opacity: 0.9 }}>
-        GRID // FLOW
-      </div>
-      <div style={{ position: "absolute", left: 40, bottom: 28, fontFamily: "monospace", fontSize: 17, letterSpacing: 2, color: "#00BFFF", opacity: 0.75 }}>
+{/* HUD labels */}
+                  <div style={{ position: "absolute", left: 40, bottom: 28, fontFamily: "monospace", fontSize: 17, letterSpacing: 2, color: "#00BFFF", opacity: 0.75 }}>
         VEL {Math.round(120 + 40 * Math.sin(TAU * 2 * p))} KM/H
       </div>
 
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
