@@ -29,10 +29,10 @@ export const P52NeonGrid: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  // Two rings, offset by half a cycle, 2 expansions per loop.
+// Two rings, offset by half a cycle, 2 expansions per loop.
   const rings = [((p * 2) % 1) * 820, (((p * 2 + 0.5) % 1) * 820)];
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       <div style={glowBlob(380, 120, 560, 480, "rgba(181,55,242,0.42)", 1, 90)} />
       <div style={glowBlob(820, 380, 420, 340, "rgba(255,43,214,0.30)", 1, 80)} />
@@ -51,7 +51,7 @@ export const P52NeonGrid: React.FC = () => {
         }}
       />
 
-      <div
+<div
         style={{
           position: "absolute",
           inset: 0,
@@ -70,7 +70,7 @@ export const P52NeonGrid: React.FC = () => {
             <line key={`h${i}`} x1={0} y1={i * STEP} x2={1280} y2={i * STEP} stroke="#B537F2" strokeWidth={2.5} opacity={0.55} />
           ))}
 
-          {/* expanding pulse rings */}
+{/* expanding pulse rings */}
           {rings.map((r, i) => (
             <circle
               key={i}
@@ -85,7 +85,7 @@ export const P52NeonGrid: React.FC = () => {
             />
           ))}
 
-          {/* nodes flare as a ring passes */}
+{/* nodes flare as a ring passes */}
           {NODES.map((n, i) => {
             const flare = Math.max(
               ...rings.map((r) => Math.exp(-Math.pow((n.d - r) / 34, 2))),
@@ -112,14 +112,7 @@ export const P52NeonGrid: React.FC = () => {
         </svg>
       </div>
 
-      <div style={{ position: "absolute", left: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: "#C77DFF" }}>
-        NEON GRID
-      </div>
-      <div style={{ position: "absolute", right: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: "#FF2BD6", opacity: 0.9 }}>
-        PULSE // PURPLE
-      </div>
-
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
