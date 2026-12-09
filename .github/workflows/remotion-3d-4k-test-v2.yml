@@ -1,0 +1,56 @@
+name: remotion-3d-4k-test-v2
+
+# 4K PROBE of the TorusPhysics scene (Dec 10) — ONE attempt, same scene as
+# the 720p v2 preview. History: 4K 3D produced ZERO frames on GitHub CPU
+# runners in 3 attempts (Dec 1, GoldKnot3D): delayRender() "Waiting for
+# root component to load" timed out at 28 s, 178 s and 600 s
+# (runs 46625627241, 46626741735) — the 4K WebGL context + first frame
+# never completed in software. This run retries with the TorusPhysics
+# composition and the GL setup proven at 720p for THIS comp
+# (--gl=swiftshader, run 48376707110) + --timeout=600000 + --concurrency=1
+# + --scale=3. If it times out again, 4K 3D on GitHub runners is
+# conclusively blocked; report the exact log lines, do not claim it works.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-3dtest
+        run: npm ci
+
+      - name: Render TorusPhysics 4K (SwiftShader, --scale=3)
+        working-directory: remotion-3dtest
+        continue-on-error: true
+        run: |
+          START=$(date +%s)
+          npx remotion render TorusPhysics out/test-3d-torus-physics-4k.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}' --scale=3 --timeout=600000 --concurrency=1
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS_TORUSPHYSICS_4K=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "TorusPhysics 4K render took $ELAPSED seconds"
+
+      - name: Verify output
+        working-directory: remotion-3dtest
+        continue-on-error: true
+        run: |
+          ls -la out/
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/test-3d-torus-physics-4k.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remotion-3d-4k-test-v2
+          path: remotion-3dtest/out/test-3d-torus-physics-4k.mp4
+          if-no-files-found: warn
