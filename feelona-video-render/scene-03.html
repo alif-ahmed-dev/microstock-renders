@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 03 — Ordering (animated, seekable)</title>
+<style>
+  :root { --dur: 5.68s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes fadeSlideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes arcFade { from { opacity: 0; } to { opacity: .45; } }
+  @keyframes flyArc {
+    0% { offset-distance: 0%; transform: rotate(-18deg) scale(1); opacity: 1; }
+    55% { offset-distance: 55%; transform: rotate(-12deg) scale(1); opacity: 1; }
+    85% { offset-distance: 85%; transform: rotate(-2deg) scale(.55); opacity: 1; }
+    100% { offset-distance: 100%; transform: rotate(0deg) scale(.25); opacity: 0; }
+  }
+  @keyframes ghost1 { 0% { opacity: 0; } 25% { opacity: .35; } 60% { opacity: .35; } 100% { opacity: 0; } }
+  @keyframes ghost2 { 0% { opacity: 0; } 35% { opacity: .6; } 70% { opacity: .6; } 100% { opacity: 0; } }
+  @keyframes badgePop { 0% { transform: scale(0); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  @keyframes panelIn { from { transform: translateX(860px); } to { transform: translateX(0); } }
+  @keyframes codStamp {
+    0% { opacity: 0; transform: rotate(-6deg) scale(2.4); }
+    55% { opacity: 1; transform: rotate(-6deg) scale(.94); }
+    75% { transform: rotate(-6deg) scale(1.06); }
+    100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+  }
+  @keyframes pinDrop {
+    0% { transform: translateY(-170px) rotate(-45deg); opacity: 0; }
+    60% { transform: translateY(0) rotate(-45deg); opacity: 1; }
+    78% { transform: translateY(-18px) rotate(-45deg); opacity: 1; }
+    100% { transform: translateY(0) rotate(-45deg); opacity: 1; }
+  }
+  @keyframes ringRipple { 0% { opacity: 0; transform: scale(.6); } 25% { opacity: .5; transform: scale(1.2); } 100% { opacity: 0; transform: scale(2.6); } }
+  @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .left { position: absolute; left: 110px; top: 120px; width: 760px; }
+  .eyebrow { font-size: 26px; font-weight: 500; letter-spacing: 11px; color: #8A8378;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .left h1 { font-size: 108px; font-weight: 700; letter-spacing: 2px; line-height: 1.02; margin-top: 18px;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.02);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .left h1 em { font-style: normal; color: #8A8378; }
+  .left p { font-family: 'Montserrat', sans-serif; font-size: 26px; line-height: 1.55; color: #55504A; margin-top: 26px; width: 640px;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.04);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .cart { position: absolute; right: 110px; top: 96px; width: 96px; height: 96px; border-radius: 50%; background: #14100C; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Montserrat', sans-serif; font-size: 40px; }
+  .cart .badge { position: absolute; right: -6px; top: -6px; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #14100C; border: 2px solid #14100C; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    animation-name: badgePop; animation-duration: calc(var(--dur) * 0.08); animation-delay: calc(var(--dur) * 0.34);
+    animation-timing-function: cubic-bezier(.34,1.56,.64,1); animation-fill-mode: both; animation-play-state: paused; }
+  .arc { position: absolute; left: 430px; top: 300px; width: 900px; height: 420px;
+    animation-name: arcFade; animation-duration: calc(var(--dur) * 0.07); animation-delay: calc(var(--dur) * 0.03);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  .ghost { position: absolute; border: 1px solid #E7E0D3; background: #fff; }
+  .ghost.g1 { left: 210px; top: 636px; width: 280px; height: 205px; transform: rotate(-22deg);
+    animation-name: ghost1; animation-duration: calc(var(--dur) * 0.30); animation-delay: calc(var(--dur) * 0.08);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  .ghost.g2 { left: 232px; top: 610px; width: 300px; height: 220px; transform: rotate(-18deg);
+    animation-name: ghost2; animation-duration: calc(var(--dur) * 0.30); animation-delay: calc(var(--dur) * 0.10);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  /* flying card: offset-path anchors the card's centre to the arc, ending in the cart */
+  .flycard { position: absolute; left: 0; top: 0; width: 320px; background: #fff; border: 1px solid #E7E0D3; box-shadow: 0 30px 60px rgba(20,16,12,.22);
+    offset-path: path('M 330 760 C 700 380, 1100 240, 1762 150'); offset-distance: 0%;
+    animation-name: flyArc; animation-duration: calc(var(--dur) * 0.30); animation-delay: calc(var(--dur) * 0.05);
+    animation-timing-function: cubic-bezier(.65,0,.35,1); animation-fill-mode: both; animation-play-state: paused; }
+  .flycard img { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .flycard .b { padding: 16px 20px 20px 20px; }
+  .flycard .n { font-size: 34px; font-weight: 600; letter-spacing: 3px; }
+  .flycard .p { font-size: 30px; font-weight: 600; margin-top: 4px; }
+  .panel { position: absolute; right: 110px; top: 240px; width: 640px; background: #fff; border: 1px solid #E7E0D3; box-shadow: -24px 24px 60px rgba(20,16,12,.14); padding: 38px 42px 42px 42px;
+    animation-name: panelIn; animation-duration: calc(var(--dur) * 0.18); animation-delay: calc(var(--dur) * 0.21);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .panel h2 { font-size: 46px; font-weight: 600; letter-spacing: 2px; }
+  .field { margin-top: 22px; }
+  .field label { font-family: 'Montserrat', sans-serif; font-size: 17px; letter-spacing: 2px; color: #8A8378; text-transform: uppercase; }
+  .field .box { margin-top: 8px; border: 1px solid #D8CFC0; border-radius: 8px; padding: 15px 18px; font-family: 'Montserrat', sans-serif; font-size: 23px; color: #14100C; min-height: 60px; }
+  .field .box.typing { border-color: #14100C; }
+  .caret { display: inline-block; width: 3px; height: 26px; background: #14100C; vertical-align: -4px; margin-left: 2px;
+    animation-name: caretBlink; animation-duration: 1.06s; animation-delay: 0s;
+    animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; animation-play-state: paused; }
+  .cod { display: inline-block; margin-top: 30px; background: #14100C; color: #fff; font-size: 30px; font-weight: 600; letter-spacing: 3px; padding: 16px 30px; border-radius: 999px; box-shadow: 0 14px 30px rgba(20,16,12,.3);
+    animation-name: codStamp; animation-duration: calc(var(--dur) * 0.11); animation-delay: calc(var(--dur) * 0.81);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .strip { position: absolute; left: 110px; right: 110px; bottom: 64px; border-top: 1px solid #E7E0D3; padding-top: 26px; display: flex; align-items: center; gap: 26px; font-family: 'Montserrat', sans-serif;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.08); animation-delay: calc(var(--dur) * 0.78);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .pin { width: 54px; height: 54px; border-radius: 50% 50% 50% 4px; background: #14100C; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    animation-name: pinDrop; animation-duration: calc(var(--dur) * 0.09); animation-delay: calc(var(--dur) * 0.83);
+    animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused; }
+  .pin::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .ring { position: absolute; left: 110px; bottom: 78px; width: 54px; height: 54px; border: 2px solid #14100C; border-radius: 50%;
+    animation-name: ringRipple; animation-duration: calc(var(--dur) * 0.12); animation-delay: calc(var(--dur) * 0.88);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .strip .t { font-size: 26px; font-weight: 600; }
+  .strip .d { font-size: 22px; color: #8A8378; letter-spacing: 3px; }
+  .strip .cities { margin-left: auto; font-size: 22px; color: #55504A; letter-spacing: 2px; }
+</style>
+<script>
+  const FALLBACK_DUR = 5.68;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  /* Typing windows (fractions of DUR): name, phone, address fill one by one. */
+  const FIELDS = [
+    { key: 'name', text: 'Alif Ahmed', from: 0.40, to: 0.53 },
+    { key: 'phone', text: '01XXXXXXXXX', from: 0.545, to: 0.66 },
+    { key: 'address', text: 'House 12, Road 5, Dhanmondi, Dhaka', from: 0.675, to: 0.88 },
+  ];
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    const p = t / DUR;
+    /* JS-driven values FIRST (typing fields + carets), so any element that
+       becomes visible in this call already exists when animations are pinned. */
+    for (const f of FIELDS) {
+      const box = document.querySelector('[data-field="' + f.key + '"]');
+      if (!box) continue;
+      const txt = box.querySelector('.txt');
+      const caret = box.querySelector('.caret');
+      const fp = (p - f.from) / (f.to - f.from);
+      if (fp <= 0) { txt.textContent = ''; caret.style.display = 'none'; box.classList.remove('typing'); }
+      else if (fp >= 1) { txt.textContent = f.text; caret.style.display = 'none'; box.classList.remove('typing'); }
+      else { txt.textContent = f.text.slice(0, Math.floor(fp * f.text.length)); caret.style.display = 'inline-block'; box.classList.add('typing'); }
+    }
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="left">
+    <div class="eyebrow">CHECKOUT</div>
+    <h1>Order in<br><em>minutes.</em></h1>
+    <p>Pick a wallet, fill in your details, and pay when the parcel reaches your hands.</p>
+  </div>
+  <div class="cart"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="badge">1</span></div>
+  <svg class="arc" viewBox="0 0 900 420" fill="none"><path d="M40 400 C 300 60, 620 40, 860 90" stroke="#14100C" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round" opacity=".45"/></svg>
+  <div class="ghost g1"></div>
+  <div class="ghost g2"></div>
+  <div class="flycard"><img src="zippo.jpg" alt="Zippo"><div class="b"><div class="n">ZIPPO</div><div class="p">৳400</div></div></div>
+  <div class="panel">
+    <h2>Checkout</h2>
+    <div class="field"><label>Name</label><div class="box" data-field="name"><span class="txt"></span><span class="caret" style="display:none"></span></div></div>
+    <div class="field"><label>Phone</label><div class="box" data-field="phone"><span class="txt"></span><span class="caret" style="display:none"></span></div></div>
+    <div class="field"><label>Address</label><div class="box" data-field="address"><span class="txt"></span><span class="caret" style="display:none"></span></div></div>
+    <div class="cod">CASH ON DELIVERY</div>
+  </div>
+  <div class="ring"></div>
+  <div class="strip">
+    <div class="pin"></div>
+    <div><div class="t">Dhaka</div><div class="d">DELIVERY STARTS HERE</div></div>
+    <div class="cities">Chattogram&nbsp;&nbsp;·&nbsp;&nbsp;Sylhet&nbsp;&nbsp;·&nbsp;&nbsp;Khulna&nbsp;&nbsp;·&nbsp;&nbsp;Anywhere in Bangladesh</div>
+  </div>
+</body>
+</html>
