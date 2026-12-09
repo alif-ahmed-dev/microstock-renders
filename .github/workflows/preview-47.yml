@@ -1,0 +1,96 @@
+# 50-preview order — parallel 720p preview render on GitHub Actions (DRAFT).
+# Matrix is filled in by the coordinator once all 5 builders report their
+# actual comp IDs. Pattern proven Dec 1 (remotion-test.yml, run 46610201544):
+# checkout -> setup-node 24 -> ffmpeg -> npm ci -> npx remotion render ->
+# ffprobe verify -> upload-artifact. 720p 15s render took 39s on GH.
+# One job per composition; ~20 run concurrently, 47 jobs = ~3 waves.
+name: preview-47
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { comp: "P07DataRainCyan", file: "p07-data-rain-cyan-720p.mp4" }
+          - { comp: "P08DataRainGreenMatrix", file: "p08-data-rain-green-matrix-720p.mp4" }
+          - { comp: "P09DataRainBlueSparse", file: "p09-data-rain-blue-sparse-720p.mp4" }
+          - { comp: "P10DataRainPurpleSlow", file: "p10-data-rain-purple-slow-720p.mp4" }
+          - { comp: "P11DataRainRedDense", file: "p11-data-rain-red-dense-720p.mp4" }
+          - { comp: "P12RaysTealPurpleTopLeft", file: "p12-rays-teal-purple-top-left-720p.mp4" }
+          - { comp: "P13RaysGoldRising", file: "p13-rays-gold-rising-720p.mp4" }
+          - { comp: "P14LeakBlueBand", file: "p14-leak-blue-band-720p.mp4" }
+          - { comp: "P15LeakPinkBokeh", file: "p15-leak-pink-bokeh-720p.mp4" }
+          - { comp: "P16GodRaysGreenTop", file: "p16-god-rays-green-top-720p.mp4" }
+          - { comp: "P17-RamadanSkyline", file: "p17-ramadan-skyline-720p.mp4" }
+          - { comp: "P18-RamadanLanternRow", file: "p18-ramadan-lantern-row-720p.mp4" }
+          - { comp: "P19-RamadanCrescent", file: "p19-ramadan-crescent-720p.mp4" }
+          - { comp: "P20-RamadanLanternCloseup", file: "p20-ramadan-lantern-closeup-720p.mp4" }
+          - { comp: "P21-RamadanDomes", file: "p21-ramadan-domes-720p.mp4" }
+          - { comp: "P22-RippleSingle", file: "p22-ripple-single-720p.mp4" }
+          - { comp: "P23-RippleDual", file: "p23-ripple-dual-720p.mp4" }
+          - { comp: "P24-RippleCorner", file: "p24-ripple-corner-720p.mp4" }
+          - { comp: "P25-RippleDots", file: "p25-ripple-dots-720p.mp4" }
+          - { comp: "P26DenseStarfield", file: "p26-dense-starfield-720p.mp4" }
+          - { comp: "P27SparseBlueMeteors", file: "p27-sparse-blue-meteors-720p.mp4" }
+          - { comp: "P28ParallaxTrio", file: "p28-parallax-trio-720p.mp4" }
+          - { comp: "P29PurpleNebulaTwinkle", file: "p29-purple-nebula-twinkle-720p.mp4" }
+          - { comp: "P30Mandala8Fold", file: "p30-mandala8-fold-720p.mp4" }
+          - { comp: "P31Girih12Fold", file: "p31-girih12-fold-720p.mp4" }
+          - { comp: "P32TealGold6Fold", file: "p32-teal-gold6-fold-720p.mp4" }
+          - { comp: "P33Mandala10Fold", file: "p33-mandala10-fold-720p.mp4" }
+          - { comp: "P34", file: "p34-aurora-green-720p.mp4" }
+          - { comp: "P35", file: "p35-aurora-purple-pink-720p.mp4" }
+          - { comp: "P36", file: "p36-aurora-blue-teal-720p.mp4" }
+          - { comp: "P37", file: "p37-aurora-gold-amber-720p.mp4" }
+          - { comp: "P38", file: "p38-aurora-blue-violet-720p.mp4" }
+          - { comp: "P39", file: "p39-bokeh-gold-waves-720p.mp4" }
+          - { comp: "P40", file: "p40-bokeh-multicolour-720p.mp4" }
+          - { comp: "P41", file: "p41-bokeh-large-gold-720p.mp4" }
+          - { comp: "P42", file: "p42-bokeh-rain-cyan-720p.mp4" }
+          - { comp: "P43", file: "p43-bokeh-starburst-pink-gold-720p.mp4" }
+          - { comp: "P44RadarSweep", file: "p44-radar-sweep-720p.mp4" }
+          - { comp: "P45CircularGauges", file: "p45-circular-gauges-720p.mp4" }
+          - { comp: "P46Equalizer", file: "p46-equalizer-720p.mp4" }
+          - { comp: "P47DataTunnel", file: "p47-data-tunnel-720p.mp4" }
+          - { comp: "P48HudTarget", file: "p48-hud-target-720p.mp4" }
+          - { comp: "P49NeonLines", file: "p49-neon-lines-720p.mp4" }
+          - { comp: "P50LightTrails", file: "p50-light-trails-720p.mp4" }
+          - { comp: "P51Honeycomb", file: "p51-honeycomb-720p.mp4" }
+          - { comp: "P52NeonGrid", file: "p52-neon-grid-720p.mp4" }
+          - { comp: "P53NeonWave", file: "p53-neon-wave-720p.mp4" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-proof
+        run: npm ci
+
+      - name: Render preview
+        working-directory: remotion-proof
+        run: |
+          START=$(date +%s)
+          npx remotion render ${{ matrix.comp }} out/${{ matrix.file }}
+          echo "Render took $(( $(date +%s) - START )) seconds"
+
+      - name: Verify output
+        working-directory: remotion-proof
+        run: ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/${{ matrix.file }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ matrix.comp }}
+          path: remotion-proof/out/${{ matrix.file }}
+          if-no-files-found: error
