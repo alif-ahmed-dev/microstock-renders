@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Feelona logo">
+  <!--
+    Feelona primary mark — RECREATED from the client's real logo
+    (WhatsApp image supplied Dec 8, 2026), measured pixel-by-pixel
+    from the original 270x283 JPEG and redrawn here MONOCHROME BLACK
+    (frame + all three bars in ink #14100C — the colour of the FEELONA
+    text wordmark), transparent background.
+    Original: square light frame around a dark field; three horizontal
+    bars forming an F on the left — top bar longest with its right end
+    cut diagonally (parallelogram slant), middle bar medium, bottom
+    bar shortest. Construction grid (200x200 canvas, scale 0.806 of
+    the measured 248x247 square): frame stroke 20 (outer 0..200,
+    field 20..180); bars all start x=53, height ~19-21, gaps ~24;
+    top bar 53..146 at y=46 (bottom edge 53..133 at y=65 — slant
+    dx=13); middle bar 53..133, y=90; bottom bar 53..96, y=132.
+    Clear space = one frame width (20 units) on all sides.
+    Minimum size: 24 px (below that, use the favicon glyph).
+  -->
+  <rect x="10" y="10" width="180" height="180" fill="none" stroke="#14100C" stroke-width="20"/>
+  <polygon points="53,46 146,46 133,65 53,65" fill="#14100C"/>
+  <rect x="53" y="90" width="80" height="19" fill="#14100C"/>
+  <rect x="53" y="132" width="43" height="21" fill="#14100C"/>
+</svg>
