@@ -15,8 +15,9 @@
 name: poll-render
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
+  # Schedule disabled 2026-12-09: poll-render failed on every 15-min run since 2026-12-07 (gdown cannot retrieve the Drive manifest). Live render route is alif-video-renders. Re-enable the cron only after the poll route is end-to-end tested.
+  # schedule:
+  #   - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
