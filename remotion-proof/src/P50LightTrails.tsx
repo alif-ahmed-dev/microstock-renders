@@ -36,9 +36,9 @@ export const P50LightTrails: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  const rot = TAU * 2 * p; // 2 whole turns per loop
+const rot = TAU * 2 * p; // 2 whole turns per loop
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       <div style={glowBlob(440, 160, 460, 420, "rgba(255,196,0,0.42)", 1, 80)} />
       <div style={glowBlob(760, 380, 340, 300, "rgba(255,140,0,0.30)", 1, 70)} />
@@ -57,7 +57,7 @@ export const P50LightTrails: React.FC = () => {
         }}
       />
 
-      <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
+<svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {/* faint guide spirals */}
         {[0, 1, 2].map((a) => (
           <path
@@ -70,7 +70,7 @@ export const P50LightTrails: React.FC = () => {
           />
         ))}
 
-        {/* trail dots: head bright + large, tail dim + small */}
+{/* trail dots: head bright + large, tail dim + small */}
         {[0, 1, 2].map((a) =>
           Array.from({ length: DOTS_PER_ARM }, (_, i) => {
             const t = i / (DOTS_PER_ARM - 1); // 0 tail → 1 head
@@ -99,20 +99,13 @@ export const P50LightTrails: React.FC = () => {
           }),
         )}
 
-        {/* centre star */}
+{/* centre star */}
         <circle cx={CX} cy={CY} r={18} fill="#FFF3B0" style={{ filter: "drop-shadow(0 0 26px rgba(255,196,0,1))" }} />
         <circle cx={CX} cy={CY} r={30} fill="none" stroke="#FFC400" strokeWidth={3} opacity={0.9} />
         <circle cx={CX} cy={CY} r={46} fill="none" stroke="#FFC400" strokeWidth={2.5} opacity={0.55} strokeDasharray="4 10" />
       </svg>
 
-      <div style={{ position: "absolute", left: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: "#FFC400" }}>
-        LIGHT TRAILS
-      </div>
-      <div style={{ position: "absolute", right: 44, top: 34, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: "#FFE082", opacity: 0.9 }}>
-        GOLD SPIRAL
-      </div>
-
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
