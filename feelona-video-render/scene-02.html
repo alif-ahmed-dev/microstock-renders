@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 02 — Storefront (animated, seekable)</title>
+<style>
+  :root { --dur: 6.81s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes pageScroll { from { transform: translateY(0); } to { transform: translateY(-390px); } }
+  @keyframes heroParallax { from { transform: translateY(0); } to { transform: translateY(130px); } }
+  @keyframes fadeSlideUp { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes cardRise { from { transform: translateY(110px) rotate(3deg); opacity: 0; } to { transform: translateY(var(--ry, 0px)) rotate(var(--rr, 0deg)); opacity: 1; } }
+  @keyframes pricePop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes cursorGlide { 0% { transform: translate(-690px, 260px); opacity: 0; } 8% { opacity: 1; } 55% { transform: translate(-310px, 30px); opacity: 1; } 100% { transform: translate(0, 0); opacity: 1; } }
+  .browser { position: absolute; left: 110px; right: 110px; top: 48px; height: 984px; background: #fff; border: 1px solid #E7E0D3; border-radius: 18px; box-shadow: 0 24px 70px rgba(20,16,12,.12); overflow: hidden; }
+  .chrome { height: 58px; background: #F7F2E9; display: flex; align-items: center; gap: 10px; padding: 0 24px; border-bottom: 1px solid #E7E0D3; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #D8CFC0; }
+  .url { margin-left: 16px; background: #fff; border: 1px solid #E7E0D3; border-radius: 999px; padding: 7px 20px; font-family: 'Montserrat', sans-serif; font-size: 18px; color: #55504A; }
+  .sitehead { display: flex; align-items: center; justify-content: space-between; padding: 22px 44px; }
+  .sitehead .mark { display: flex; align-items: center; gap: 14px; }
+  .sitehead .mark img { width: 44px; }
+  .sitehead .mark b { font-size: 30px; letter-spacing: 5px; font-weight: 700; }
+  .sitehead .nav { font-family: 'Montserrat', sans-serif; font-size: 19px; letter-spacing: 2px; color: #55504A; word-spacing: 26px; }
+  .sitehead .cart { font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 600; }
+  /* scrolling page: hero (560px tall) slides away until 170px remain visible */
+  .page { animation-name: pageScroll; animation-duration: calc(var(--dur) * 0.35); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.65,0,.35,1); animation-fill-mode: both; animation-play-state: paused; }
+  .hero { height: 560px; overflow: hidden; position: relative; }
+  .hero img { width: 100%; height: 560px; object-fit: cover; object-position: 50% 30%; display: block;
+    animation-name: heroParallax; animation-duration: calc(var(--dur) * 0.35); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.65,0,.35,1); animation-fill-mode: both; animation-play-state: paused; }
+  .hero .cap { position: absolute; left: 44px; bottom: 26px; color: #fff; font-size: 40px; font-weight: 600; letter-spacing: 2px; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  .body { padding: 34px 44px 0 44px; }
+  .eyebrow { font-size: 22px; font-weight: 500; letter-spacing: 10px; color: #8A8378;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.05);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .headrow { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 10px; }
+  .headrow h1 { font-size: 64px; font-weight: 700; letter-spacing: 3px; line-height: 1;
+    animation-name: fadeSlideUp; animation-duration: calc(var(--dur) * 0.10); animation-delay: calc(var(--dur) * 0.08);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .headrow p { font-family: 'Montserrat', sans-serif; font-size: 20px; color: #55504A; padding-bottom: 6px; }
+  .cards { display: flex; gap: 28px; margin-top: 30px; }
+  .card { flex: 1; border: 1px solid #E7E0D3; background: #fff;
+    animation-name: cardRise; animation-duration: calc(var(--dur) * 0.11);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .card .imgwrap { height: 252px; overflow: hidden; }
+  .card .imgwrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .cbody { padding: 18px 24px 20px 24px; }
+  .card .name { font-size: 36px; font-weight: 600; letter-spacing: 4px; line-height: 1; }
+  .card .price { font-size: 32px; font-weight: 600; margin-top: 8px; display: inline-block; transform-origin: left center;
+    animation-name: pricePop; animation-duration: calc(var(--dur) * 0.07);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .card .note { font-family: 'Montserrat', sans-serif; font-size: 16px; color: #8A8378; margin-top: 6px; }
+  /* resting poses: c1 flat, c2 lifted + tilted (cursor hovers it), c3 flat */
+  .c1 { --ry: 0px; --rr: 0deg; animation-delay: calc(var(--dur) * 0.23); box-shadow: 0 18px 40px rgba(20,16,12,.10); }
+  .c1 .price { animation-delay: calc(var(--dur) * 0.38); }
+  .c2 { --ry: -38px; --rr: -2deg; animation-delay: calc(var(--dur) * 0.27); box-shadow: 0 30px 60px rgba(20,16,12,.18); }
+  .c2 .price { animation-delay: calc(var(--dur) * 0.42); }
+  .c3 { --ry: 0px; --rr: 0deg; animation-delay: calc(var(--dur) * 0.31); }
+  .c3 .price { animation-delay: calc(var(--dur) * 0.46); }
+  .cursor { position: absolute; left: 1010px; top: 620px; width: 54px; z-index: 5; filter: drop-shadow(0 4px 8px rgba(0,0,0,.3));
+    animation-name: cursorGlide; animation-duration: calc(var(--dur) * 0.35); animation-delay: calc(var(--dur) * 0.41);
+    animation-timing-function: cubic-bezier(.45,0,.55,1); animation-fill-mode: both; animation-play-state: paused; }
+</style>
+<script>
+  const FALLBACK_DUR = 6.81;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="browser">
+    <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">feelona.pages.dev</span></div>
+    <div class="sitehead">
+      <div class="mark"><img src="logo.svg" alt=""><b>FEELONA</b></div>
+      <div class="nav">HOME&nbsp;&nbsp;SHOP&nbsp;&nbsp;TRACK&nbsp;&nbsp;ABOUT</div>
+      <div class="cart">CART (1)</div>
+    </div>
+    <div class="page">
+      <div class="hero"><img src="hero-1.jpg" alt=""><div class="cap">Feel with Feelona.</div></div>
+      <div class="body">
+        <div class="eyebrow">BEST SELLERS</div>
+        <div class="headrow"><h1>Best Sellers</h1><p>Pure leather wallets — delivered nationwide</p></div>
+        <div class="cards">
+          <div class="card c1">
+            <div class="imgwrap"><img src="zippo.jpg" alt="Zippo"></div>
+            <div class="cbody"><div class="name">ZIPPO</div><div class="price">৳400</div><div class="note">Cash on Delivery</div></div>
+          </div>
+          <div class="card c2">
+            <div class="imgwrap"><img src="hero-3.jpg" alt="Trirex"></div>
+            <div class="cbody"><div class="name">TRIREX</div><div class="price">৳500</div><div class="note">Cash on Delivery</div></div>
+          </div>
+          <div class="card c3">
+            <div class="imgwrap"><img src="fenista.jpg" alt="Fenista"></div>
+            <div class="cbody"><div class="name">FENISTA</div><div class="price">৳400</div><div class="note">Cash on Delivery</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <svg class="cursor" viewBox="0 0 24 24" fill="#14100C" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"><path d="M4 2 L20 12 L13 13.5 L10.5 21 Z"/></svg>
+</body>
+</html>
