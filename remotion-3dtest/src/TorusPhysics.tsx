@@ -30,6 +30,12 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  *     1.3, warm key 3.4 -> 3.6, cool rim 1.0 -> 1.2.
  *  4. PARTICLES — point-size constant 340 -> 440 to compensate for the
  *     pulled-back camera (apparent particle size same as v1).
+ * v2.1 (same render, gate fix): the first v2 render passed f0/mid gates
+ * but its lit% dipped to 10% in the far half of the dolly cycle (p 0.6-0.9)
+ * — the hero breathed too small. Knot back to v1 size (1.12/0.36), dolly
+ * swing cut to 0.35 (radius 5.15-5.85, hero 49-55% of frame height, still
+ * never clips), glow base 0.38 -> 0.44. Apparent hero size now stays
+ * nearly constant through the loop.
  * All motion still pure functions of p with whole cycle counts — loop
  * seamless, frame 600 == frame 0.
  *
@@ -141,15 +147,16 @@ const EnvSetup: React.FC = () => {
 };
 
 // Camera: 1 full orbit per loop + 1 fly-in/out dolly cycle per loop.
-// v2: pulled back (5.6 base, 0.6 dolly) + gentler vertical swing (0.45)
-// so the hero never crowds an edge; looks slightly above centre.
+// v2.1: base 5.5, gentle dolly 0.35 (radius 5.15-5.85) — hero stays
+// 49-55% of frame height all through the loop, never crowds an edge;
+// looks slightly above centre.
 const OrbitCamera: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const camera = useThree((s) => s.camera);
   const angle = p * Math.PI * 2;
-  const radius = 5.6 - 0.6 * Math.sin(Math.PI * 2 * p); // fly in, then out
+  const radius = 5.5 - 0.35 * Math.sin(Math.PI * 2 * p); // fly in, then out
   camera.position.set(
     radius * Math.sin(angle),
     0.45 * Math.sin(Math.PI * 4 * p),
@@ -346,7 +353,8 @@ export const TorusPhysics: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   // Tight glow only (rule 3), breathing 2 cycles.
-  const glowOpacity = 0.38 + 0.1 * Math.sin(Math.PI * 4 * p);
+  // v2.1: base 0.44 — a touch more presence in the far half of the loop.
+  const glowOpacity = 0.44 + 0.1 * Math.sin(Math.PI * 4 * p);
   // v2: soft gold light-pool under the hero — static position, opacity
   // breathes 2 cycles (loop-safe). Luxury stage for the knot.
   const poolOpacity = 0.16 + 0.05 * Math.sin(Math.PI * 4 * p);
@@ -358,7 +366,7 @@ export const TorusPhysics: React.FC = () => {
       <ThreeCanvas
         width={1280}
         height={720}
-        camera={{ position: [0, 0, 5.6], fov: 55, near: 0.1, far: 60 }}
+        camera={{ position: [0, 0, 5.5], fov: 55, near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: false }}
       >
         <color attach="background" args={["#030303"]} />
@@ -394,9 +402,10 @@ export const TorusPhysics: React.FC = () => {
 
         {/* Hero: gold metallic torus knot. Fixed tilt — the ENVIRONMENT
             turns instead (rule 2), so highlights sweep across it.
-            v2: slightly smaller (1.0/0.33) for the pulled-back framing. */}
+            v2.1: back to v1 size (1.12/0.36) — v2's smaller knot breathed
+            too dim at the far end of the dolly. */}
         <mesh rotation={[0.42, 0, 0.12]}>
-          <torusKnotGeometry args={[1.0, 0.33, 260, 40]} />
+          <torusKnotGeometry args={[1.12, 0.36, 260, 40]} />
           <meshStandardMaterial
             color="#e2ab2c"
             metalness={0.88}
