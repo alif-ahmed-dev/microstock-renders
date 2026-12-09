@@ -84,13 +84,12 @@ type Meteor = {
   dx: number;
   dy: number;
   len: number;
-  angle: number;
 };
 const METEORS: Meteor[] = [
-  { offset: 0.0, x0: 1180, y0: 40, dx: -1050, dy: 480, len: 200, angle: 25 },
-  { offset: 0.27, x0: 300, y0: 20, dx: 900, dy: 420, len: 170, angle: -25 },
-  { offset: 0.52, x0: 1240, y0: 300, dx: -980, dy: 330, len: 190, angle: 19 },
-  { offset: 0.76, x0: 700, y0: 10, dx: -820, dy: 520, len: 160, angle: 32 },
+  { offset: 0.0, x0: 1180, y0: 40, dx: -1050, dy: 480, len: 200 },
+  { offset: 0.27, x0: 300, y0: 20, dx: 900, dy: 420, len: 170 },
+  { offset: 0.52, x0: 1240, y0: 300, dx: -980, dy: 330, len: 190 },
+  { offset: 0.76, x0: 700, y0: 10, dx: -820, dy: 520, len: 160 },
 ];
 
 export const P27SparseBlueMeteors: React.FC = () => {
@@ -112,6 +111,13 @@ export const P27SparseBlueMeteors: React.FC = () => {
     const env = Math.sin(Math.PI * local);
     const x = m.x0 + local * m.dx;
     const y = m.y0 + local * m.dy;
+    // ROOT FIX (Dec 9 v2): the streak angle used to be a hand-set `angle`
+    // that did not match the velocity, so the tail sat on the wrong side
+    // and the bright head flew tail-first. The streak must lie exactly on
+    // the velocity line with the tail behind: rotate the div (head at its
+    // right end, pivot 100% 50%) by the direction of travel itself, so the
+    // tail extends at dir+180, opposite the motion, by construction.
+    const dir = (Math.atan2(m.dy, m.dx) * 180) / Math.PI;
     return (
       <div
         key={key}
@@ -126,7 +132,7 @@ export const P27SparseBlueMeteors: React.FC = () => {
             "linear-gradient(90deg, rgba(191,217,255,0) 0%, rgba(102,163,255,0.9) 70%, #FFFFFF 100%)",
           filter: "blur(0.5px)",
           opacity: env * 0.95,
-          transform: `rotate(${m.angle}deg)`,
+          transform: `rotate(${dir}deg)`,
           transformOrigin: "100% 50%",
           boxShadow: "0 0 12px 2px rgba(77,141,255,0.8)",
         }}
