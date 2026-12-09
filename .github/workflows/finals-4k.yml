@@ -1,0 +1,107 @@
+# 4K finals — 47 clips, parallel on GitHub Actions.
+# Proven pattern (Dec 1, remotion-4k-test.yml run 46614465228):
+#   --scale=3 renders 1280x720 comps at 3840x2160 (1.56 s/frame measured,
+#   600 frames = ~16 min/clip). One job per clip, ~20 concurrent = ~3 waves.
+# Each job: render 10s 4K -> concat x2 (exactly 2 cycles = 20.000s) ->
+# true CBR 25 Mbps + embedded metadata (encode_final.py) -> ffprobe verify
+# -> upload artifact (the final 20s file).
+# Matrix is filled in by the coordinator from the inventory (comp IDs).
+name: finals-4k
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { comp: "RippleRings", base: "04-ripple", file: "04-ripple-4k-20s.mp4" }
+          - { comp: "Starfield", base: "05-starfield", file: "05-starfield-4k-20s.mp4" }
+          - { comp: "KaleidoMandala", base: "06-kaleido", file: "06-kaleido-4k-20s.mp4" }
+          - { comp: "P07V2", base: "p07-data-rain-cyan", file: "p07-data-rain-cyan-4k-20s.mp4" }
+          - { comp: "P09DataRainBlueSparse", base: "p09-data-rain-blue-sparse", file: "p09-data-rain-blue-sparse-4k-20s.mp4" }
+          - { comp: "P10DataRainPurpleSlow", base: "p10-data-rain-purple-slow", file: "p10-data-rain-purple-slow-4k-20s.mp4" }
+          - { comp: "P11V2", base: "p11-data-rain-red-dense", file: "p11-data-rain-red-dense-4k-20s.mp4" }
+          - { comp: "P12RaysTealPurpleTopLeft", base: "p12-rays-teal-purple", file: "p12-rays-teal-purple-4k-20s.mp4" }
+          - { comp: "P13RaysGoldRising", base: "p13-rays-gold", file: "p13-rays-gold-4k-20s.mp4" }
+          - { comp: "P14LeakBlueBand", base: "p14-leak-blue", file: "p14-leak-blue-4k-20s.mp4" }
+          - { comp: "P16GodRaysGreenTop", base: "p16-god-rays-green", file: "p16-god-rays-green-4k-20s.mp4" }
+          - { comp: "P17-RamadanSkyline", base: "p17-ramadan-skyline", file: "p17-ramadan-skyline-4k-20s.mp4" }
+          - { comp: "P18-RamadanLanternRow", base: "p18-ramadan-lantern-row", file: "p18-ramadan-lantern-row-4k-20s.mp4" }
+          - { comp: "P19-RamadanCrescent", base: "p19-ramadan-crescent", file: "p19-ramadan-crescent-4k-20s.mp4" }
+          - { comp: "P20-RamadanLanternCloseup", base: "p20-ramadan-lantern-closeup", file: "p20-ramadan-lantern-closeup-4k-20s.mp4" }
+          - { comp: "P21-RamadanDomes", base: "p21-ramadan-domes", file: "p21-ramadan-domes-4k-20s.mp4" }
+          - { comp: "P22-RippleSingle", base: "p22-ripple-single", file: "p22-ripple-single-4k-20s.mp4" }
+          - { comp: "P23-RippleDual", base: "p23-ripple-dual", file: "p23-ripple-dual-4k-20s.mp4" }
+          - { comp: "P24V2", base: "p24-ripple-dual-vertical", file: "p24-ripple-dual-vertical-4k-20s.mp4" }
+          - { comp: "P25-RippleDots", base: "p25-ripple-dots", file: "p25-ripple-dots-4k-20s.mp4" }
+          - { comp: "P26DenseStarfield", base: "p26-dense-starfield", file: "p26-dense-starfield-4k-20s.mp4" }
+          - { comp: "P27SparseBlueMeteors", base: "p27-sparse-blue-meteors", file: "p27-sparse-blue-meteors-4k-20s.mp4" }
+          - { comp: "P28ParallaxTrio", base: "p28-parallax-trio", file: "p28-parallax-trio-4k-20s.mp4" }
+          - { comp: "P29PurpleNebulaTwinkle", base: "p29-purple-nebula", file: "p29-purple-nebula-4k-20s.mp4" }
+          - { comp: "P31Girih12Fold", base: "p31-girih12", file: "p31-girih12-4k-20s.mp4" }
+          - { comp: "P32TealGold6Fold", base: "p32-teal-gold6", file: "p32-teal-gold6-4k-20s.mp4" }
+          - { comp: "P33Mandala10Fold", base: "p33-mandala10", file: "p33-mandala10-4k-20s.mp4" }
+          - { comp: "P34", base: "p34-aurora-green", file: "p34-aurora-green-4k-20s.mp4" }
+          - { comp: "P35", base: "p35-aurora-purple-pink", file: "p35-aurora-purple-pink-4k-20s.mp4" }
+          - { comp: "P36", base: "p36-aurora-blue-teal", file: "p36-aurora-blue-teal-4k-20s.mp4" }
+          - { comp: "P37", base: "p37-aurora-gold-amber", file: "p37-aurora-gold-amber-4k-20s.mp4" }
+          - { comp: "P38", base: "p38-aurora-blue-violet", file: "p38-aurora-blue-violet-4k-20s.mp4" }
+          - { comp: "P39", base: "p39-bokeh-gold-waves", file: "p39-bokeh-gold-waves-4k-20s.mp4" }
+          - { comp: "P40", base: "p40-bokeh-multicolour", file: "p40-bokeh-multicolour-4k-20s.mp4" }
+          - { comp: "P41", base: "p41-bokeh-large-gold", file: "p41-bokeh-large-gold-4k-20s.mp4" }
+          - { comp: "P42", base: "p42-bokeh-rain-cyan", file: "p42-bokeh-rain-cyan-4k-20s.mp4" }
+          - { comp: "P43", base: "p43-bokeh-starburst", file: "p43-bokeh-starburst-4k-20s.mp4" }
+          - { comp: "P44V2", base: "p44-radar-cyan", file: "p44-radar-cyan-4k-20s.mp4" }
+          - { comp: "P45CircularGauges", base: "p45-circular-gauges", file: "p45-circular-gauges-4k-20s.mp4" }
+          - { comp: "P46V2", base: "p46-equalizer-mirrored", file: "p46-equalizer-mirrored-4k-20s.mp4" }
+          - { comp: "P47DataTunnel", base: "p47-data-tunnel", file: "p47-data-tunnel-4k-20s.mp4" }
+          - { comp: "P48HudTarget", base: "p48-hud-target", file: "p48-hud-target-4k-20s.mp4" }
+          - { comp: "P49NeonLines", base: "p49-neon-lines", file: "p49-neon-lines-4k-20s.mp4" }
+          - { comp: "P50LightTrails", base: "p50-light-trails", file: "p50-light-trails-4k-20s.mp4" }
+          - { comp: "P51Honeycomb", base: "p51-honeycomb", file: "p51-honeycomb-4k-20s.mp4" }
+          - { comp: "P52NeonGrid", base: "p52-neon-grid", file: "p52-neon-grid-4k-20s.mp4" }
+          - { comp: "P53V2", base: "p53-neon-interference", file: "p53-neon-interference-4k-20s.mp4" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-proof
+        run: npm ci
+
+      - name: Render 4K 10s
+        working-directory: remotion-proof
+        run: |
+          START=$(date +%s)
+          npx remotion render ${{ matrix.comp }} out/${{ matrix.base }}-10s-4k.mp4 --scale=3
+          echo "Render took $(( $(date +%s) - START )) seconds"
+
+      - name: Concat x2 + CBR 25 Mbps + metadata
+        working-directory: remotion-proof
+        run: |
+          START=$(date +%s)
+          python3 encode_final.py --meta finals-metadata.json --input out/${{ matrix.base }}-10s-4k.mp4 --output out/${{ matrix.file }}
+          echo "Encode took $(( $(date +%s) - START )) seconds"
+
+      - name: Verify final
+        working-directory: remotion-proof
+        run: |
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format_tags=title,description,keywords -of default=nw=1 out/${{ matrix.file }}
+          python3 -c "import json,subprocess; d=json.loads(subprocess.check_output(['ffprobe','-v','quiet','-print_format','json','-show_format','-show_streams','out/${{ matrix.file }}'])); assert abs(float(d['format']['duration'])-20.0)<0.05, d['format']['duration']; assert d['streams'][0]['width']==3840 and d['streams'][0]['height']==2160; print('FINAL OK: 3840x2160 20.000s')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-${{ matrix.comp }}
+          path: remotion-proof/out/${{ matrix.file }}
+          if-no-files-found: error
