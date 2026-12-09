@@ -1,0 +1,54 @@
+# 50-preview order — parallel 720p preview render on GitHub Actions (DRAFT).
+# Matrix is filled in by the coordinator once all 5 builders report their
+# actual comp IDs. Pattern proven Dec 1 (remotion-test.yml, run 46610201544):
+# checkout -> setup-node 24 -> ffmpeg -> npm ci -> npx remotion render ->
+# ffprobe verify -> upload-artifact. 720p 15s render took 39s on GH.
+# One job per composition; ~20 run concurrently, 47 jobs = ~3 waves.
+name: preview-aurora-fix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { comp: "P34", file: "p34-aurora-green-720p.mp4" }
+          - { comp: "P35", file: "p35-aurora-purple-pink-720p.mp4" }
+          - { comp: "P36", file: "p36-aurora-blue-teal-720p.mp4" }
+          - { comp: "P37", file: "p37-aurora-gold-amber-720p.mp4" }
+          - { comp: "P38", file: "p38-aurora-blue-violet-720p.mp4" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg (ffprobe verify)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-proof
+        run: npm ci
+
+      - name: Render preview
+        working-directory: remotion-proof
+        run: |
+          START=$(date +%s)
+          npx remotion render ${{ matrix.comp }} out/${{ matrix.file }}
+          echo "Render took $(( $(date +%s) - START )) seconds"
+
+      - name: Verify output
+        working-directory: remotion-proof
+        run: ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 out/${{ matrix.file }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ matrix.comp }}
+          path: remotion-proof/out/${{ matrix.file }}
+          if-no-files-found: error
