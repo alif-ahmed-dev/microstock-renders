@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene 01 — Hook (animated, seekable)</title>
+<style>
+  :root { --dur: 4.99s; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { background: #FFFFFF; color: #14100C; font-family: 'Oswald', 'Arial Narrow', sans-serif; position: relative; }
+  @keyframes logoIn { from { opacity: 0; transform: translateX(-50%) scale(.8); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+  @keyframes letterRise { from { transform: translateY(90px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes tagUp { from { transform: translateY(28px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes browserRise { from { transform: translateY(620px); } to { transform: translateY(0); } }
+  @keyframes heroDrift { from { transform: translateY(0); } to { transform: translateY(-36px); } }
+  .logo { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: 168px;
+    animation-name: logoIn; animation-duration: calc(var(--dur) * 0.14); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .logo img { width: 100%; display: block; }
+  .word { position: absolute; left: 0; right: 0; top: 268px; text-align: center; font-size: 148px; font-weight: 700; letter-spacing: 22px; line-height: 1; }
+  .word span { display: inline-block;
+    animation-name: letterRise; animation-duration: calc(var(--dur) * 0.11);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .word .s1 { animation-delay: calc(var(--dur) * 0.050); }
+  .word .s2 { animation-delay: calc(var(--dur) * 0.072); }
+  .word .s3 { animation-delay: calc(var(--dur) * 0.094); }
+  .word .s4 { animation-delay: calc(var(--dur) * 0.116); }
+  .word .s5 { animation-delay: calc(var(--dur) * 0.138); }
+  .word .s6 { animation-delay: calc(var(--dur) * 0.160); }
+  .word .s7 { animation-delay: calc(var(--dur) * 0.182); }
+  .tag { position: absolute; left: 0; right: 0; top: 508px; text-align: center; font-family: 'Montserrat', sans-serif; font-style: italic; font-size: 34px; color: #55504A;
+    animation-name: tagUp; animation-duration: calc(var(--dur) * 0.12); animation-delay: calc(var(--dur) * 0.30);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .browser { position: absolute; left: 260px; right: 260px; top: 560px; height: 640px; background: #fff; border: 1px solid #E7E0D3; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 60px rgba(20,16,12,.14); overflow: hidden;
+    animation-name: browserRise; animation-duration: calc(var(--dur) * 0.28); animation-delay: calc(var(--dur) * 0.24);
+    animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; animation-play-state: paused; }
+  .chrome { height: 62px; background: #F7F2E9; display: flex; align-items: center; gap: 10px; padding: 0 26px; border-bottom: 1px solid #E7E0D3; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; background: #D8CFC0; }
+  .url { margin-left: 18px; background: #fff; border: 1px solid #E7E0D3; border-radius: 999px; padding: 8px 22px; font-family: 'Montserrat', sans-serif; font-size: 19px; color: #55504A; }
+  .hero { position: relative; height: 578px; overflow: hidden; }
+  .hero img { width: 100%; height: 720px; object-fit: cover; object-position: 50% 18%; display: block;
+    animation-name: heroDrift; animation-duration: calc(var(--dur) * 1.0); animation-delay: 0s;
+    animation-timing-function: cubic-bezier(.45,0,.55,1); animation-fill-mode: both; animation-play-state: paused; }
+  .hero .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,16,12,0) 55%, rgba(20,16,12,.28)); }
+  .hero .cap { position: absolute; left: 44px; bottom: 150px; color: #fff; }
+  .hero .cap .e { font-size: 22px; letter-spacing: 8px; opacity: .85; }
+  .hero .cap h2 { font-size: 64px; font-weight: 600; letter-spacing: 3px; line-height: 1.05; margin-top: 8px; }
+</style>
+<script>
+  /* Duration: ?dur= query param (set by render.mjs) else v2.1 fallback. All CSS
+     animation lengths are fractions of --dur, so a later timing change scales
+     the whole scene proportionally with no HTML edit. */
+  const FALLBACK_DUR = 4.99;
+  const DUR = (function () { const q = parseFloat(new URLSearchParams(location.search).get('dur')); return (q > 0 ? q : FALLBACK_DUR); })();
+  document.documentElement.style.setProperty('--dur', DUR + 's');
+  window.SCENE_DURATION = DUR;
+  /* Deterministic seek: every CSS animation is paused and pinned to t; no
+     JS-driven values in this scene. Calling seek(t) twice gives the same frame. */
+  window.seek = function (t) {
+    t = Math.max(0, Math.min(DUR, +t || 0));
+    const ms = t * 1000;
+    for (const a of document.getAnimations()) { try { a.currentTime = ms; a.pause(); } catch (e) {} }
+  };
+</script>
+</head>
+<body>
+  <div class="logo"><img src="logo.svg" alt="Feelona logo"></div>
+  <div class="word"><span class="s1">F</span><span class="s2">E</span><span class="s3">E</span><span class="s4">L</span><span class="s5">O</span><span class="s6">N</span><span class="s7">A</span></div>
+  <div class="tag">Feel with Feelona.</div>
+  <div class="browser">
+    <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">feelona.pages.dev</span></div>
+    <div class="hero">
+      <img src="hero-1.jpg" alt="Feelona hero">
+      <div class="shade"></div>
+      <div class="cap"><div class="e">PURE LEATHER WALLETS</div><h2>Feel with Feelona.</h2></div>
+    </div>
+  </div>
+</body>
+</html>
