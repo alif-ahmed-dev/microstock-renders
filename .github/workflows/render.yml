@@ -1,0 +1,173 @@
+# Motion Foundry render workflow.
+#
+# Dispatch contract (bound by Slice 4: functions/api/jobs/dispatch.ts
+# and functions/_lib/github.ts — RENDER_WORKFLOW_FILE = 'render.yml',
+# RENDER_WORKFLOW_REF = 'main'). Inputs are strings:
+#   template: one of the 10 template ids (see src/templates.ts)
+#   prompt:   original prompt (record only; not used by the render)
+#   props:    JSON object of TemplateProps overrides (default '{}')
+#   seed:     integer as string (authoritative seed, wins over props.seed)
+#   target:   'preview' (720p 10s) or 'final' (4K 20s, true CBR 25 Mbps)
+#
+# Artifact name: render-<template>-<seed>. The SaaS artifact endpoint
+# prefers `render-<jobId>` and falls back to the first `render-*`
+# artifact of the run, so this naming is part of the contract.
+#
+# PROJECT_DIR env: repo root by default ('.'). The render test copies
+# this workflow into the microstock-renders repo with
+# PROJECT_DIR: motion-foundry-template, pointing at the template
+# subfolder there.
+
+name: render
+
+on:
+  workflow_dispatch:
+    inputs:
+      template:
+        description: "Template id (one of the 10 niche templates)"
+        required: true
+        type: string
+      prompt:
+        description: "Original prompt (record only)"
+        required: false
+        type: string
+        default: ""
+      props:
+        description: "JSON object of TemplateProps overrides"
+        required: false
+        type: string
+        default: "{}"
+      seed:
+        description: "Integer seed"
+        required: false
+        type: string
+        default: "0"
+      target:
+        description: "preview (720p 10s) or final (4K 20s)"
+        required: false
+        type: choice
+        options:
+          - preview
+          - final
+        default: preview
+
+env:
+  PROJECT_DIR: motion-foundry-template
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Validate inputs
+        env:
+          TEMPLATE: ${{ inputs.template }}
+          PROPS: ${{ inputs.props }}
+          SEED: ${{ inputs.seed }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          case "$TEMPLATE" in
+            data-rain) COMP_ID=DataRain ;;
+            aurora-curtains) COMP_ID=AuroraCurtains ;;
+            ramadan-flat) COMP_ID=RamadanFlat ;;
+            hud-radar) COMP_ID=HudRadar ;;
+            honeycomb) COMP_ID=Honeycomb ;;
+            bokeh-field) COMP_ID=BokehField ;;
+            ripple-rings) COMP_ID=RippleRings ;;
+            starfield) COMP_ID=Starfield ;;
+            kaleido-mandala) COMP_ID=KaleidoMandala ;;
+            neon-lines) COMP_ID=NeonLines ;;
+            *) echo "unknown template: $TEMPLATE" >&2; exit 1 ;;
+          esac
+          export COMP_ID
+          case "$TARGET" in
+            preview|final) ;;
+            *) echo "unknown target: $TARGET" >&2; exit 1 ;;
+          esac
+          node -e '
+            const fs = require("fs");
+            const props = JSON.parse(process.env.PROPS || "{}");
+            if (typeof props !== "object" || props === null || Array.isArray(props)) {
+              throw new Error("props must be a JSON object");
+            }
+            const seed = Number(process.env.SEED);
+            if (!Number.isInteger(seed)) throw new Error("seed must be an integer");
+            props.seed = seed;
+            const out = JSON.stringify(props);
+            fs.appendFileSync(process.env.GITHUB_ENV, "COMP_ID=" + process.env.COMP_ID + "\n");
+            fs.appendFileSync(process.env.GITHUB_ENV, "PROPS_JSON=" + out + "\n");
+            fs.appendFileSync(process.env.GITHUB_ENV, "SEED=" + seed + "\n");
+          '
+          echo "template=$TEMPLATE comp=$COMP_ID seed=$SEED target=$TARGET"
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Render preview (720p 10s)
+        if: inputs.target == 'preview'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          COMP_ID: ${{ env.COMP_ID }}
+          PROPS_JSON: ${{ env.PROPS_JSON }}
+          OUT_FILE: ${{ inputs.template }}-${{ env.SEED }}-preview.mp4
+        run: |
+          set -euo pipefail
+          npx remotion render "$COMP_ID" "out/$OUT_FILE" \
+            --props="$PROPS_JSON" \
+            --gl=swiftshader --chrome-mode=chrome-for-testing \
+            --chromium-flags='{"enable-unsafe-swiftshader":true}' \
+            --concurrency=1
+          echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+          # Verify: 1280x720, 60 fps, 10.000 s
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate \
+            -show_entries format=duration \
+            -of default=noprint_wrappers=1 "out/$OUT_FILE"
+
+      - name: Render final (4K 20s, CBR 25 Mbps)
+        if: inputs.target == 'final'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          COMP_ID: ${{ env.COMP_ID }}
+          PROPS_JSON: ${{ env.PROPS_JSON }}
+          OUT_FILE: ${{ inputs.template }}-${{ env.SEED }}-final-4k-20s.mp4
+        run: |
+          set -euo pipefail
+          npx remotion render "$COMP_ID" "out/10s-4k.mp4" \
+            --scale=3 --props="$PROPS_JSON" \
+            --gl=swiftshader --chrome-mode=chrome-for-testing \
+            --chromium-flags='{"enable-unsafe-swiftshader":true}' \
+            --concurrency=1
+          printf "file '10s-4k.mp4'\nfile '10s-4k.mp4'\n" > out/concat.txt
+          ffmpeg -y -f concat -safe 0 -i out/concat.txt -c copy out/20s-raw.mp4
+          ffmpeg -y -i out/20s-raw.mp4 \
+            -c:v libx264 -b:v 25M -minrate 25M -maxrate 25M -bufsize 25M \
+            -x264-params nal-hrd=cbr -pix_fmt yuv420p -r 60 \
+            -metadata title="Motion Foundry — ${{ inputs.template }}" \
+            "out/$OUT_FILE"
+          rm -f out/10s-4k.mp4 out/20s-raw.mp4 out/concat.txt
+          echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+          # Verify: 3840x2160, 60 fps, 20.000 s
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate \
+            -show_entries format=duration \
+            -of default=noprint_wrappers=1 "out/$OUT_FILE"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ inputs.template }}-${{ env.SEED }}
+          path: ${{ env.PROJECT_DIR }}/out/${{ env.OUT_FILE }}
+          if-no-files-found: error
