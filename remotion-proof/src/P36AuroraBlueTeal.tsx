@@ -10,7 +10,7 @@ import { mulberry32, GRAIN } from "./Loop47";
  * One hero curtain (brightest, centre-left), the rest dimmer. Loop:
  * p = frame/600, whole cycles only. Grain: fixed static SVG dither.
  */
-const HORIZON = 618;
+const HORIZON = 720; // v3: curtains anchored to the bottom frame edge
 const rand = mulberry32(3603);
 const STARS = Array.from({ length: 90 }, () => ({
   x: rand() * 1280, y: rand() * 470, r: 0.8 + rand() * 2.2,
@@ -18,11 +18,14 @@ const STARS = Array.from({ length: 90 }, () => ({
 }));
 type Curtain = { cx: number; w: number; top: number; sp: number; ph: number; sway: number; curl: number; hero: boolean; rays: number[] };
 const CURTAINS: Curtain[] = [
-  { cx: 460, w: 260, top: 75, sp: 1, ph: 1.1, sway: 34, curl: 65, hero: true, rays: [-0.55, -0.2, 0.15, 0.5] },
-  { cx: 120, w: 200, top: 185, sp: 2, ph: 2.6, sway: 26, curl: -60, hero: false, rays: [-0.4, 0.1, 0.45] },
-  { cx: 800, w: 190, top: 135, sp: 1, ph: 4.0, sway: 30, curl: 55, hero: false, rays: [-0.5, 0.0, 0.4] },
-  { cx: 1060, w: 230, top: 235, sp: 2, ph: 5.3, sway: 22, curl: -65, hero: false, rays: [-0.3, 0.25] },
-  { cx: 640, w: 150, top: 265, sp: 1, ph: 1.8, sway: 20, curl: 50, hero: false, rays: [-0.2, 0.3] },
+  { cx: 640, w: 170, top: 40, sp: 1, ph: 1.1, sway: 34, curl: 65, hero: true, rays: [-0.55, -0.2, 0.15, 0.5] },
+  { cx: 200, w: 140, top: 150, sp: 2, ph: 2.6, sway: 26, curl: -60, hero: false, rays: [-0.4, 0.1, 0.45] },
+  { cx: 400, w: 130, top: 210, sp: 1, ph: 4.0, sway: 30, curl: 55, hero: false, rays: [-0.5, 0.0, 0.4] },
+  { cx: 860, w: 140, top: 120, sp: 2, ph: 5.3, sway: 22, curl: -65, hero: false, rays: [-0.3, 0.25] },
+  { cx: 1050, w: 150, top: 180, sp: 1, ph: 1.8, sway: 20, curl: 50, hero: false, rays: [-0.2, 0.3] },
+  { cx: 520, w: 120, top: 280, sp: 2, ph: 0.5, sway: 18, curl: -40, hero: false, rays: [-0.25, 0.3] },
+  { cx: 0, w: 190, top: 210, sp: 2, ph: 0.3, sway: 22, curl: 50, hero: false, rays: [-0.3, 0.25] },
+  { cx: 1280, w: 190, top: 210, sp: 1, ph: 3.3, sway: 22, curl: -50, hero: false, rays: [-0.25, 0.3] },
 ];
 const PAL = { deep: "#0077c8", mid: "#00b8ff", bright: "#2ee6d6", core: "#d2f6ff", accent: "#7de8ff" };
 
@@ -130,15 +133,11 @@ export const P36AuroraBlueTeal: React.FC = () => {
       </svg>
       {/* Horizon glow band (soft, anchored at the curtain bases) */}
       <div style={{
-        position: "absolute", left: 0, right: 0, top: 540, height: 150,
-        background: `radial-gradient(ellipse 62% 100% at 42% 100%, rgba(0,184,255,0.5) 0%, rgba(0,0,0,0) 70%)`,
+        position: "absolute", left: 0, right: 0, top: 560, height: 160,
+        background: `radial-gradient(ellipse 88% 100% at 50% 100%, rgba(0,184,255,0.5) 0%, rgba(0,0,0,0) 70%)`,
         filter: "blur(18px)",
       }} />
-      {/* Dark ground silhouette below the horizon */}
-      <div style={{
-        position: "absolute", left: 0, right: 0, top: HORIZON, height: 102,
-        background: `linear-gradient(180deg, #032a3d 0%, #01060d 100%)`,
-      }} />
+      {/* v3: ground band removed — curtains run to the bottom edge (y=720) */}
       {/* Fixed static dither grain — same every frame, never flickers */}
       <div style={{ position: "absolute", inset: 0, backgroundImage: GRAIN, opacity: 0.09, mixBlendMode: "overlay" }} />
     </AbsoluteFill>
