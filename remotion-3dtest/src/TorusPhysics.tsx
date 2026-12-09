@@ -30,13 +30,17 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  *     1.3, warm key 3.4 -> 3.6, cool rim 1.0 -> 1.2.
  *  4. PARTICLES — point-size constant 340 -> 440 to compensate for the
  *     pulled-back camera (apparent particle size same as v1).
- * v2.3 (same render, final gate fix): v2.2 still dipped to 13.6% lit at
- * p 0.7-0.8 (camera then sits on the -x side, where the rotated env's
- * bright strips face away) and its env bump cost a sat point (127 at
- * p 0.1). Fix is targeted, not global: one static warm point light on
- * the -x side [-6, 1.5, 0] fills exactly the dim orientation (and rims
- * the knot from the opposite side of the orbit). If this still misses,
- * stop tweaking — f0/mid gates already pass with margin.
+ * v2.1 (DELIVERED — this file): the first v2 render passed f0/mid gates
+ * but its lit% dipped to 10% in the far half of the dolly cycle (p 0.6-0.9)
+ * — the hero breathed too small. Knot back to v1 size (1.12/0.36), dolly
+ * swing cut to 0.35 (radius 5.15-5.85, hero 49-55% of frame height, still
+ * never clips), glow base 0.38 -> 0.44. Apparent hero size now stays
+ * nearly constant through the loop.
+ * v2.2/v2.3 TRIED AND REVERTED: envIntensity 1.7 + glow 0.48 barely moved
+ * the lit dip (13.5% -> 13.6%) and cost a saturation point (127 at p 0.1);
+ * a static -x fill light also did nothing measurable (metals take almost
+ * no diffuse fill; the dip is the env's rotation, not a missing light)
+ * and cost saturation too. v2.1 is the best of the four renders.
  * All motion still pure functions of p with whole cycle counts — loop
  * seamless, frame 600 == frame 0.
  *
@@ -142,7 +146,7 @@ const EnvSetup: React.FC = () => {
   if (scene.environment !== envTexture) {
     scene.environment = envTexture;
   }
-  scene.environmentIntensity = 1.7;
+  scene.environmentIntensity = 1.45;
   scene.environmentRotation.y = -p * Math.PI * 2; // 1 turn, opposite the camera
   return null;
 };
@@ -354,8 +358,7 @@ export const TorusPhysics: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   // Tight glow only (rule 3), breathing 2 cycles.
-  // v2.2: base 0.48 — lifts the dim p 0.7-0.8 stretch.
-  const glowOpacity = 0.48 + 0.1 * Math.sin(Math.PI * 4 * p);
+  const glowOpacity = 0.44 + 0.1 * Math.sin(Math.PI * 4 * p);
   // v2: soft gold light-pool under the hero — static position, opacity
   // breathes 2 cycles (loop-safe). Luxury stage for the knot.
   const poolOpacity = 0.16 + 0.05 * Math.sin(Math.PI * 4 * p);
@@ -378,10 +381,6 @@ export const TorusPhysics: React.FC = () => {
         <directionalLight position={[-6, -2, -5]} intensity={1.2} color="#a8c4e8" />
         <pointLight position={[0, 0, 4.5]} intensity={60} color="#ffcf7d" />
         <pointLight position={[0, -4, -3]} intensity={22} color="#ffb84d" />
-        {/* v2.3: static warm fill on the -x side — fills the p 0.7-0.8
-            dim stretch (camera sits -x then, env strips face away);
-            rims the knot from the opposite side of the orbit. */}
-        <pointLight position={[-6, 1.5, 0]} intensity={60} color="#ffcf7d" />
 
         {/* Tight shader glow behind the hero — additive, breathes 2 cycles. */}
         <sprite scale={[4.8, 4.8, 1]}>
