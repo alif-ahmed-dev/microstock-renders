@@ -1,9 +1,12 @@
 // Starfield — template port of the proven Dec 9 Starfield comp
-// (remotion-47merge/src/Starfield.tsx, test preview 5 v2 + P26–P29
-// elements). Twinkling stars with parallax depth layers, hero sparkle
-// stars, shooting stars, deep navy sky.
+// (remotion-proof/src/Starfield.tsx, test preview 5 v2 — the version
+// the user eye-approved; NOT the 47merge copy, whose faint gold band
+// drops sat(lit) to ~70 and FAILS the QC gate. The proven source keeps
+// the sky + band saturated violet-navy: sat(lit) 180.)
+// Twinkling stars with parallax depth layers, hero sparkle stars,
+// shooting stars, deep navy sky.
 // Seed drives geometry: layer counts, hero count/positions, meteor
-// count + start points + velocities.
+// count + start points + velocities, band angle.
 // STREAK RULE (Dec 9): a meteor's streak rotation ALWAYS derives from
 // its velocity (atan2) — hand-set angles are banned. The bright head
 // leads along the velocity; the tail fades behind it.
@@ -48,7 +51,6 @@ interface StarParams {
   near: Star[];
   heroes: Hero[];
   meteors: Meteor[];
-  nebula: boolean;
   bandAngle: number;
 }
 
@@ -107,7 +109,8 @@ const deriveParams = (seed: number, density = 1): StarParams => {
     near,
     heroes,
     meteors,
-    nebula: rand() > 0.4,
+    // Band is ALWAYS on (proven source): the saturated violet wash is
+    // what keeps the sky saturated and sat(lit) above the gate.
     bandAngle: pick(rand, [-18, -12, -24]),
   };
 };
@@ -120,7 +123,7 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
     () => deriveParams(seed, density ?? 1),
     [seed, density],
   );
-  const { far, mid, near, heroes, meteors, nebula, bandAngle } = params;
+  const { far, mid, near, heroes, meteors, bandAngle } = params;
 
   // Milky-way band drifts slowly (1 whole cycle) — the moving background.
   const bandX = Math.sin(2 * Math.PI * p) * 90;
@@ -192,32 +195,34 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
-      {/* LAYER 0 — deep navy night sky (saturated dark, not flat black) */}
+      {/* LAYER 0 — deep navy night sky (saturated dark, not flat black).
+          Proven values: #141440 centre — the sky itself is saturated,
+          keeping sat(lit) above the gate. */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(ellipse at 50% 42%, #101030 0%, #080818 48%, #000000 100%)",
+            "radial-gradient(ellipse at 50% 42%, #141440 0%, #0A0A24 48%, #000000 100%)",
         }}
       />
 
-      {/* LAYER 1 — milky-way band: dense faint glow drifting across */}
-      {nebula && (
-        <div
-          style={{
-            position: "absolute",
-            left: -320 + bandX,
-            top: -120 + bandY,
-            width: 1900,
-            height: 420,
-            transform: `rotate(${bandAngle}deg)`,
-            background:
-              "linear-gradient(90deg, rgba(255,201,77,0) 0%, rgba(255,201,77,0.08) 25%, rgba(255,215,0,0.09) 50%, rgba(255,201,77,0.08) 75%, rgba(255,201,77,0) 100%)",
-            filter: "blur(28px)",
-          }}
-        />
-      )}
+      {/* LAYER 1 — milky-way band: saturated VIOLET wash drifting across.
+          Proven values (30–32% alpha violet, NOT faint gold): the band is
+          what makes the upper sky read royal blue-purple. Always on. */}
+      <div
+        style={{
+          position: "absolute",
+          left: -320 + bandX,
+          top: -120 + bandY,
+          width: 1900,
+          height: 420,
+          transform: `rotate(${bandAngle}deg)`,
+          background:
+            "linear-gradient(90deg, rgba(59,42,143,0) 0%, rgba(59,42,143,0.30) 25%, rgba(106,61,240,0.32) 50%, rgba(59,42,143,0.30) 75%, rgba(59,42,143,0) 100%)",
+          filter: "blur(28px)",
+        }}
+      />
 
       {/* LAYERS 2-4 — parallax star layers (far / mid / near) */}
       {renderLayer(far, 6, "far")}
