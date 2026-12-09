@@ -63,16 +63,28 @@ jobs:
           echo "RENDER_SECONDS_ANGLE=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
           echo "ANGLE llvmpipe render took $ELAPSED seconds"
 
+      - name: Render TorusPhysics 720p (SwiftShader, --gl=swiftshader)
+        working-directory: remotion-3dtest
+        continue-on-error: true
+        run: |
+          START=$(date +%s)
+          npx remotion render TorusPhysics out/test-3d-torus-physics-720p.mp4 --gl=swiftshader --chrome-mode=chrome-for-testing --chromium-flags='{"enable-unsafe-swiftshader":true}'
+          ELAPSED=$(( $(date +%s) - START ))
+          echo "RENDER_SECONDS_TORUSPHYSICS=$ELAPSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "TorusPhysics render took $ELAPSED seconds"
+
       - name: Verify outputs
         working-directory: remotion-3dtest
         run: |
           ls -la out/ || true
-          for f in out/gold-3d-*-720p.mp4; do
+          for f in out/gold-3d-*-720p.mp4 out/test-3d-torus-physics-720p.mp4; do
             [ -f "$f" ] && ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -of default=nw=1 "$f"
           done
 
       - uses: actions/upload-artifact@v4
         with:
           name: remotion-3d-test
-          path: remotion-3dtest/out/gold-3d-*-720p.mp4
+          path: |
+            remotion-3dtest/out/gold-3d-*-720p.mp4
+            remotion-3dtest/out/test-3d-torus-physics-720p.mp4
           if-no-files-found: error
