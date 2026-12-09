@@ -1,46 +1,145 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { mulberry32, GRAIN, MASK_X } from "./Loop47";
+import { mulberry32, GRAIN } from "./Loop47";
 /**
- * P34 GREEN aurora curtains. Ref: Adobe top sellers — dark night sky,
- * luminous green ribbons sweeping across, stars, deep teal base.
- * Palette: emerald + lime + teal on deep green-navy. Loop: p=frame/600,
- * whole cycles only. Grain: fixed static SVG dither.
+ * P34 GREEN aurora curtains. TRUE aurora construction (ref: Adobe Stock aurora borealis
+ * stock video — vertical curtains / wavy ribbons rising from the horizon,
+ * tops curling + fading into a dark starry sky, bottoms anchored at a
+ * horizon glow). NOT horizontal bands: each curtain is an SVG ribbon whose
+ * left/right edges are sine-wavy in y and drift with whole-cycle time
+ * undulation; width tapers toward the top so the top curls away and fades.
+ * One hero curtain (brightest, centre-left), the rest dimmer. Loop:
+ * p = frame/600, whole cycles only. Grain: fixed static SVG dither.
  */
+const HORIZON = 618;
 const rand = mulberry32(3401);
-const STARS = Array.from({ length: 70 }, () => ({
-  x: rand() * 1280, y: rand() * 400, r: 1 + rand() * 2.2,
-  ph: rand() * Math.PI * 2, k: 1 + Math.floor(rand() * 2),
+const STARS = Array.from({ length: 90 }, () => ({
+  x: rand() * 1280, y: rand() * 470, r: 0.8 + rand() * 2.2,
+  ph: rand() * Math.PI * 2, k: 1 + Math.floor(rand() * 3),
 }));
-type Rib = { top: number; h: number; grad: string; op: number; sp: number; ph: number; dx: number };
-const RIBS: Rib[] = [
-  { top: 120, h: 200, grad: "linear-gradient(90deg, rgba(0,255,136,0) 0%, rgba(0,255,136,0.95) 30%, rgba(170,255,0,0.9) 55%, rgba(0,229,192,0.85) 80%, rgba(0,255,136,0) 100%)", op: 0.85, sp: 1, ph: 0, dx: 130 },
-  { top: 260, h: 240, grad: "linear-gradient(90deg, rgba(0,229,192,0) 0%, rgba(0,229,192,0.9) 35%, rgba(0,255,170,0.95) 60%, rgba(0,180,120,0.8) 85%, rgba(0,229,192,0) 100%)", op: 0.8, sp: 2, ph: 1.4, dx: -110 },
-  { top: 400, h: 170, grad: "linear-gradient(90deg, rgba(0,255,120,0) 0%, rgba(0,255,120,0.85) 40%, rgba(120,255,190,0.9) 65%, rgba(0,200,150,0.75) 85%, rgba(0,255,120,0) 100%)", op: 0.7, sp: 1, ph: 2.6, dx: 90 },
+type Curtain = { cx: number; w: number; top: number; sp: number; ph: number; sway: number; curl: number; hero: boolean; rays: number[] };
+const CURTAINS: Curtain[] = [
+  { cx: 470, w: 260, top: 70, sp: 1, ph: 0.0, sway: 34, curl: 70, hero: true, rays: [-0.55, -0.2, 0.15, 0.5] },
+  { cx: 120, w: 200, top: 180, sp: 2, ph: 1.3, sway: 26, curl: -55, hero: false, rays: [-0.4, 0.1, 0.45] },
+  { cx: 800, w: 190, top: 130, sp: 1, ph: 2.4, sway: 30, curl: 60, hero: false, rays: [-0.5, 0.0, 0.4] },
+  { cx: 1060, w: 230, top: 230, sp: 2, ph: 3.9, sway: 22, curl: -70, hero: false, rays: [-0.3, 0.25] },
+  { cx: 640, w: 150, top: 260, sp: 1, ph: 5.1, sway: 20, curl: 45, hero: false, rays: [-0.2, 0.3] },
 ];
+const PAL = { deep: "#00a35e", mid: "#00e67a", bright: "#4dff9d", core: "#d8ffe9", accent: "#b6ff5e" };
+
+/** Centre x of curtain c at height fraction t (0 = top, 1 = horizon). */
+const centreAt = (c: Curtain, t: number, p: number): number => {
+  const drift = Math.sin(2 * Math.PI * c.sp * p + c.ph) * c.sway;
+  const curl = c.curl * Math.pow(1 - t, 2);
+  const wave =
+    26 * Math.sin(2 * Math.PI * p + t * 5.2 + c.ph) +
+    14 * Math.sin(4 * Math.PI * p + t * 9.0 + c.ph * 1.7);
+  return c.cx + drift + curl + wave;
+};
+/** Half-width at height fraction t: narrow at the curling top, wide at the base. */
+const halfAt = (c: Curtain, t: number, scale: number): number =>
+  (c.w * scale * 0.5) * (0.08 + 0.92 * Math.pow(t, 0.7));
+
+const curtainPath = (c: Curtain, p: number, scale: number): string => {
+  const N = 22;
+  let left = "";
+  let right = "";
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const y = c.top + t * (HORIZON - c.top);
+    const cx = centreAt(c, t, p);
+    const hw = halfAt(c, t, scale);
+    left += `${i === 0 ? "M" : "L"}${(cx - hw).toFixed(1)},${y.toFixed(1)} `;
+    right = `L${(cx + hw).toFixed(1)},${y.toFixed(1)} ` + right;
+  }
+  return (left + right + "Z").trim();
+};
+
+const rayPath = (c: Curtain, p: number, off: number): string => {
+  const N = 14;
+  let d = "";
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const y = c.top + 12 + t * (HORIZON - c.top - 12);
+    const cx = centreAt(c, t, p) + off * halfAt(c, t, 1) * 0.9;
+    d += `${i === 0 ? "M" : "L"}${cx.toFixed(1)},${y.toFixed(1)} `;
+  }
+  return d.trim();
+};
+
 export const P34AuroraGreen: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   return (
-    <AbsoluteFill style={{ background: "linear-gradient(180deg, #01140a 0%, #034d24 42%, #012a3a 78%, #001a12 100%)", overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: 180 + Math.cos(2 * Math.PI * p) * 70, top: 60 + Math.sin(2 * Math.PI * p) * 36, width: 900, height: 560, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,255,150,0.42) 0%, rgba(0,180,120,0.16) 50%, rgba(0,0,0,0) 70%)", filter: "blur(55px)" }} />
-      <div style={{ position: "absolute", left: 700 - Math.cos(2 * Math.PI * p) * 70, top: 330 - Math.sin(2 * Math.PI * p) * 36, width: 560, height: 380, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,229,192,0.4) 0%, rgba(0,255,136,0.14) 55%, rgba(0,0,0,0) 70%)", filter: "blur(50px)" }} />
+    <AbsoluteFill style={{
+      background: `linear-gradient(180deg, #010805 0%, #02160d 52%, #03251a 80%, #03251a 100%)`,
+      overflow: "hidden",
+    }}>
+      {/* Twinkling stars, upper sky only */}
       {STARS.map((s, i) => (
-        <div key={i} style={{ position: "absolute", left: s.x, top: s.y, width: s.r * 2, height: s.r * 2, borderRadius: "50%", background: "#D8FFE9", opacity: 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(2 * Math.PI * s.k * p + s.ph)), boxShadow: "0 0 6px rgba(0,255,150,0.9)" }} />
+        <div key={i} style={{
+          position: "absolute", left: s.x, top: s.y, width: s.r * 2, height: s.r * 2,
+          borderRadius: "50%", background: "#FFFFFF",
+          opacity: 0.3 + 0.6 * (0.5 + 0.5 * Math.sin(2 * Math.PI * s.k * p + s.ph)),
+          boxShadow: "0 0 6px rgba(255,255,255,0.8)",
+        }} />
       ))}
-      {RIBS.map((r, i) => {
-        const sway = Math.sin(2 * Math.PI * r.sp * p + r.ph) * 26;
-        const dx = Math.sin(2 * Math.PI * r.sp * p + r.ph) * r.dx;
-        const rot = Math.sin(2 * Math.PI * r.sp * p + r.ph) * 3;
-        return (
-          <div key={i}>
-            <div style={{ position: "absolute", left: -220, top: r.top + sway, width: 1720, height: r.h, borderRadius: "50%", background: r.grad, filter: "blur(18px)", opacity: r.op, transform: `translateX(${dx}px) rotate(${rot}deg)`, maskImage: MASK_X, WebkitMaskImage: MASK_X }} />
-            <div style={{ position: "absolute", left: -220, top: r.top + r.h / 2 - 4 + sway, width: 1720, height: 8, borderRadius: 4, background: r.grad, filter: "blur(3px)", opacity: 1, transform: `translateX(${dx}px) rotate(${rot}deg)`, maskImage: MASK_X, WebkitMaskImage: MASK_X }} />
-          </div>
-        );
-      })}
-      {/* Hero core glow, centre */}
-      <div style={{ position: "absolute", left: 520 + Math.sin(2 * Math.PI * p) * 60, top: 300, width: 240, height: 120, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(220,255,230,0.95) 0%, rgba(0,255,150,0.55) 40%, rgba(0,255,150,0) 70%)", filter: "blur(10px)", opacity: 0.85 + 0.15 * Math.sin(2 * Math.PI * 2 * p) }} />
+      {/* Soft glow behind the hero curtain (localised, not a band) */}
+      <div style={{
+        position: "absolute", left: 220, top: 180, width: 560, height: 460, borderRadius: "50%",
+        background: `radial-gradient(ellipse, rgba(0,255,140,0.5) 0%, rgba(0,0,0,0) 70%)`,
+        filter: "blur(40px)",
+      }} />
+      {/* Curtains */}
+      <svg width="1280" height="720" viewBox="0 0 1280 720" style={{ position: "absolute", inset: 0 }}>
+        <defs>
+          <filter id="blur14" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="14" />
+          </filter>
+          {CURTAINS.map((c, i) => (
+            <linearGradient key={`g${i}`} id={`g${i}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={PAL.deep} stopOpacity="0" />
+              <stop offset="22%" stopColor={PAL.mid} stopOpacity="0.5" />
+              <stop offset="50%" stopColor={PAL.mid} stopOpacity="0.85" />
+              <stop offset="75%" stopColor={PAL.bright} stopOpacity="0.95" />
+              <stop offset="92%" stopColor={PAL.bright} stopOpacity="1" />
+              <stop offset="100%" stopColor={PAL.core} stopOpacity="1" />
+            </linearGradient>
+          ))}
+          {CURTAINS.map((c, i) => (
+            <linearGradient key={`gc${i}`} id={`gc${i}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={PAL.core} stopOpacity="0" />
+              <stop offset="35%" stopColor={PAL.bright} stopOpacity="0.55" />
+              <stop offset="70%" stopColor={PAL.core} stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="1" />
+            </linearGradient>
+          ))}
+        </defs>
+        {CURTAINS.map((c, i) => (
+          <g key={i}>
+            <path d={curtainPath(c, p, 1.4)} fill={`url(#g${i})`} opacity="0.5" filter="url(#blur14)" />
+            <path d={curtainPath(c, p, 1)} fill={`url(#g${i})`} opacity={c.hero ? 0.95 : 0.8} />
+            <path d={curtainPath(c, p, 0.42)} fill={`url(#gc${i})`} opacity={c.hero ? 0.95 : 0.75} />
+            {c.rays.map((off, j) => (
+              <path key={j} d={rayPath(c, p, off)} fill="none" stroke={PAL.bright}
+                strokeWidth={c.hero ? 6 : 4} strokeLinecap="round"
+                opacity={0.28 + 0.22 * Math.sin(2 * Math.PI * c.sp * p + c.ph + off * 4)} />
+            ))}
+          </g>
+        ))}
+      </svg>
+      {/* Horizon glow band (soft, anchored at the curtain bases) */}
+      <div style={{
+        position: "absolute", left: 0, right: 0, top: 540, height: 150,
+        background: `radial-gradient(ellipse 62% 100% at 42% 100%, rgba(0,255,140,0.5) 0%, rgba(0,0,0,0) 70%)`,
+        filter: "blur(18px)",
+      }} />
+      {/* Dark ground silhouette below the horizon */}
+      <div style={{
+        position: "absolute", left: 0, right: 0, top: HORIZON, height: 102,
+        background: `linear-gradient(180deg, #03251a 0%, #010402 100%)`,
+      }} />
+      {/* Fixed static dither grain — same every frame, never flickers */}
       <div style={{ position: "absolute", inset: 0, backgroundImage: GRAIN, opacity: 0.09, mixBlendMode: "overlay" }} />
     </AbsoluteFill>
   );
