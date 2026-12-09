@@ -83,10 +83,15 @@ const Gauge = ({ cx, cy, r, label, value, phase, p, hero }: GaugeProps) => {
         r={hero ? 7 : 5}
         fill={PALE}
       />
-      {/* readout */}
+      {/* readout — BELOW the ring (v2 fix): the number used to sit inside
+          the gauge face at cy+0.52r, exactly on the needle path at low
+          values (needle crossed "20") and on the arc radius (arc struck
+          through "PRESSURE"/"FLOW"). Below the ring the needle (reach
+          r-26) and arc (radius r-30) can never reach the text. Hero sits
+          52px below so it also clears the rotating dashed rings (r 222/240). */}
       <text
         x={cx}
-        y={cy + r * 0.52}
+        y={cy + r + (hero ? 52 : 26)}
         textAnchor="middle"
         fontFamily="monospace"
         fontSize={hero ? 46 : 30}
@@ -97,7 +102,7 @@ const Gauge = ({ cx, cy, r, label, value, phase, p, hero }: GaugeProps) => {
       </text>
       <text
         x={cx}
-        y={cy + r * 0.52 + (hero ? 34 : 26)}
+        y={cy + r + (hero ? 52 : 26) + (hero ? 36 : 28)}
         textAnchor="middle"
         fontFamily="monospace"
         fontSize={hero ? 17 : 13}
@@ -116,16 +121,16 @@ export const P45CircularGauges: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  const vHero = 0.58 + 0.3 * Math.sin(TAU * 2 * p);
+const vHero = 0.58 + 0.3 * Math.sin(TAU * 2 * p);
   const vLeft = 0.5 + 0.32 * Math.sin(TAU * 3 * p + 1.2);
   const vRight = 0.62 + 0.28 * Math.sin(TAU * 5 * p + 2.4);
 
-  return (
+return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
       <div style={glowBlob(340, 110, 620, 500, "rgba(0,229,255,0.26)", 1, 80)} />
       <div style={glowBlob(880, 380, 360, 280, "rgba(0,180,255,0.20)", 1, 70)} />
 
-      <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
+<svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {/* rotating dashed ring around the hero gauge */}
         <g transform={`rotate(${p * 360} 640 330)`}>
           <circle
@@ -152,30 +157,24 @@ export const P45CircularGauges: React.FC = () => {
           />
         </g>
 
-        <Gauge cx={640} cy={330} r={196} label="CORE OUTPUT" value={vHero} phase={0} p={p} hero />
+<Gauge cx={640} cy={330} r={196} label="CORE OUTPUT" value={vHero} phase={0} p={p} hero />
         <Gauge cx={215} cy={380} r={112} label="FLOW" value={vLeft} phase={1.2} p={p} />
         <Gauge cx={1065} cy={380} r={112} label="PRESSURE" value={vRight} phase={2.4} p={p} />
 
-        {/* connector lines from side gauges to hero */}
+{/* connector lines from side gauges to hero */}
         <line x1={330} y1={380} x2={430} y2={345} stroke={CYAN} strokeWidth={2} opacity={0.4} />
         <line x1={950} y1={380} x2={850} y2={345} stroke={CYAN} strokeWidth={2} opacity={0.4} />
       </svg>
 
-      {/* header / footer labels */}
-      <div style={{ position: "absolute", left: 40, top: 32, fontFamily: "monospace", fontSize: 20, letterSpacing: 4, color: CYAN }}>
-        HUD // GAUGES
-      </div>
-      <div style={{ position: "absolute", right: 40, top: 32, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: PALE, opacity: 0.85 }}>
+{/* header / footer labels */}
+            <div style={{ position: "absolute", right: 40, top: 32, fontFamily: "monospace", fontSize: 20, letterSpacing: 3, color: PALE, opacity: 0.85 }}>
         SYS NOMINAL
       </div>
       <div style={{ position: "absolute", left: 40, bottom: 30, fontFamily: "monospace", fontSize: 17, letterSpacing: 2, color: CYAN, opacity: 0.7 }}>
         CH-01 {Math.round(vLeft * 100)}% &nbsp; CH-02 {Math.round(vRight * 100)}%
       </div>
-      <div style={{ position: "absolute", right: 40, bottom: 30, fontFamily: "monospace", fontSize: 17, letterSpacing: 2, color: CYAN, opacity: 0.7 }}>
-        60 FPS // LOOP
-      </div>
 
-      <div style={vignette(BG)} />
+<div style={vignette(BG)} />
     </AbsoluteFill>
   );
 };
