@@ -41,6 +41,8 @@ type RainCfg = {
   glowMul: number; // multiplier on the back-glow opacities
   bgTint: string; // "r,g,b" full-frame dark tint (0 opacity = none)
   bgTintOp: number;
+  gapFrom?: number; // column index range skipped = clear copy-space gap
+  gapTo?: number;
 };
 
 type Col = {
@@ -135,6 +137,9 @@ const Rain: React.FC<{ cfg: RainCfg }> = ({ cfg }) => {
         }}
       />
       {cols.map((c, i) => {
+        if (cfg.gapFrom !== undefined && cfg.gapTo !== undefined && i >= cfg.gapFrom && i <= cfg.gapTo) {
+          return null; // clear copy-space gap: no glyphs in this column band
+        }
         const headY = ((c.phase + p * c.k) % 1) * travel - cfg.trail * cfg.lineH;
         const flick = 0.75 + 0.25 * Math.sin(2 * Math.PI * 2 * p + c.flick);
         return (
@@ -278,6 +283,100 @@ export const P11DataRainRedDense: React.FC = () => (
       glowA: "255,42,60", glowB: "255,0,68", kMin: 2, kMax: 3,
       heroIdx: 26, scanSweeps: 3, scanCol: "255,42,60", heroBoost: 1,
       fadeFloor: 0.6, glowMul: 1.7, bgTint: "255,40,60", bgTintOp: 0.05,
+    }}
+  />
+);
+
+/**
+ * P07 v2 — SCAN-GLOW data stream (Dec 9, 2026, similar-content remake).
+ * v1 was a plain cyan rain — a twin of Adobe's "Falling cyan binary code
+ * digital rain" (niche 37,005). v2 flips the hierarchy: the rain is now a
+ * SPARSE, DIM, SLOW background texture, and the HERO is the scan system —
+ * three bright horizontal scan bands sweeping down the frame (whole-cycle
+ * sweeps) with trailing glow wedges, over a fine static CRT scanline
+ * texture. Reads as a scan-line data stream, not a plain rain.
+ * Loop: every value a pure function of p, whole cycles.
+ */
+export const P07DataRainCyanV2: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const p = frame / durationInFrames;
+  const bands = [
+    { sweeps: 1, offset: 0.0, h: 34, core: "rgba(234,253,255,0.95)", glow: "0,229,255" },
+    { sweeps: 2, offset: 0.33, h: 22, core: "rgba(190,245,255,0.90)", glow: "0,255,200" },
+    { sweeps: 3, offset: 0.66, h: 14, core: "rgba(160,235,255,0.85)", glow: "0,229,255" },
+  ];
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
+      {/* background: sparse dim slow cyan rain — texture only, not the hero */}
+      <Rain
+        cfg={{
+          seed: 7077, cols: 26, trail: 10, chars: LATIN, lineH: 30, fontSize: 26,
+          head: "#D8F6FF", mid: "#00C8E8", trailCol: "#0090A8",
+          glowA: "0,229,255", glowB: "0,255,200", kMin: 1, kMax: 1,
+          heroIdx: -1, scanSweeps: 0, scanCol: "0,229,255", heroBoost: 1,
+          fadeFloor: 0.1, glowMul: 0.6, bgTint: "0,229,255", bgTintOp: 0.03,
+        }}
+      />
+      {/* fine static CRT scanline texture across the whole frame */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "repeating-linear-gradient(180deg, rgba(0,229,255,0.055) 0px, rgba(0,229,255,0.055) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 5px)",
+        }}
+      />
+      {/* HERO: bright sweeping scan bands with trailing glow wedges */}
+      {bands.map((b, i) => {
+        const y = (((p * b.sweeps + b.offset) % 1) * (720 + 160)) - 80;
+        return (
+          <div key={`band-${i}`}>
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                top: y - 220,
+                width: 1280,
+                height: 220,
+                background: `linear-gradient(180deg, rgba(${b.glow},0) 0%, rgba(${b.glow},0.22) 100%)`,
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                top: y,
+                width: 1280,
+                height: b.h,
+                background: `linear-gradient(180deg, rgba(${b.glow},0.15) 0%, ${b.core} 50%, rgba(${b.glow},0.15) 100%)`,
+                boxShadow: `0 0 30px 10px rgba(${b.glow},0.55), 0 0 80px 24px rgba(${b.glow},0.25)`,
+              }}
+            />
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * P11 v2 — red data rain with a clear CENTRE copy-space gap (Dec 9, 2026,
+ * similar-content remake). v1 was a dense red wall — a literal match for
+ * Adobe's "Dynamic digital rain with glowing red binary code falling
+ * down". v2 keeps the dense red rain at the SIDES but leaves the centre
+ * (~440px) completely empty of glyphs: a dark copy-space column with only
+ * a soft ambient glow. Same palette, different composition.
+ */
+export const P11DataRainRedDenseV2: React.FC = () => (
+  <Rain
+    cfg={{
+      seed: 7111, cols: 52, trail: 15, chars: LATIN, lineH: 26, fontSize: 24,
+      head: "#FFECEE", mid: "#FF5566", trailCol: "#FF3355",
+      glowA: "255,42,60", glowB: "255,0,68", kMin: 2, kMax: 3,
+      heroIdx: 8, scanSweeps: 3, scanCol: "255,42,60", heroBoost: 1,
+      fadeFloor: 0.6, glowMul: 1.7, bgTint: "255,40,60", bgTintOp: 0.05,
+      gapFrom: 17, gapTo: 34,
     }}
   />
 );
