@@ -1,23 +1,49 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
-import { AbsoluteFill, delayRender, continueRender, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 /**
- * TorusPhysics — 3D test preview: real Three.js gold torus knot + orbiting
- * gold particles with physics-flavoured motion + shader glow.
+ * TorusPhysics v2 — 3D test preview: real Three.js gold torus knot +
+ * orbiting gold particles with physics-flavoured motion + shader glow.
  *
- * 10 s, 1280x720, 60 fps, 600 frames. EVERY animated value is a pure
- * function of p = frame / 600 with WHOLE cycle counts, so frame 600 ==
- * frame 0 (seamless loop):
- *   knot rotation.y: 1 turn | knot tilt: 2 cycles | camera orbit: 1 turn,
- *   camera bob: 2 cycles | particle angles: 1/2/3 cycles by radius band
- *   (Kepler flavour: inner particles orbit faster) | radial breathing:
- *   3 cycles (harmonic-oscillator flavour) | twinkle + glow pulse: 2 cycles.
- * No matter.js — a 2D rigid-body engine forced onto 3D orbits would be
- * fake; orbital mechanics + harmonic oscillation ARE the physics here.
+ * 10 s, 1280x720, 60 fps, 600 frames.
+ *
+ * Determinism + lighting rules applied (HyperFrames 3D ref + Remotion
+ * armory three-d rules):
+ *  1. DETERMINISM — particles simulated ONCE at load into arrays
+ *     (ALL_POSITIONS), render(t) only LOOKS UP state for frame t.
+ *     Every random choice is a seeded hash (mulberry32); NO Math.random()
+ *     anywhere — the old glow-texture dither used Math.random(), which
+ *     differed per tab/page load. render(t) is a pure function of frame.
+ *  2. LIGHTING — warm key + cool rim, dark RoomEnvironment (soft strips
+ *     inside it). The ENVIRONMENT turns (scene.environmentRotation, 1 full
+ *     turn), NOT the object — highlights sweep across the stationary knot.
+ *     Camera orbits 1 turn + flies in/out 1 cycle (dolly).
+ *  3. GLOW — tight sprite behind the hero only (brightest area), no
+ *     diffuse halo.
+ *  4. NaN GUARD — shader clamps depth and point size (a dust mote near
+ *     the camera used to be able to blow up to an infinite point size).
+ *  5. ONE HERO — the knot. Camera flies into it (dolly) while orbiting.
+ *  6. EASE-BY-ROLE — no entrances in this scene (everything is already
+ *     in motion at p=0); rotation/orbits are linear, oscillations are
+ *     sinusoidal whole-cycle. No springs anywhere (rule 8).
+ *  7. ANTI-BANDING — background is a SOLID near-black fill + local glow
+ *     (no full-screen gradient); glow texture uses Bayer 4x4 ordered
+ *     dither, thresholds (i+0.5)/16.
+ *
+ * Seamless loop: EVERY animated value is a pure function of
+ * p = frame / 600 with WHOLE cycle counts (env rotation 1, camera orbit
+ * 1, camera dolly 1, particle angles 1/2/3 by radius band, breathing 3,
+ * twinkle + glow pulse 2). Frame 600 == frame 0.
+ *
+ * v1 defect fixed here: frame 0 rendered DARK (lum 30 vs ~60 for the
+ * rest) because the environment was applied in a useEffect behind a
+ * delayRender handle and frame 0 was captured before it landed. The env
+ * is now built SYNCHRONOUSLY during the first render (module-cached),
+ * so frame 0 gets the environment like every other frame.
  */
 
 // Deterministic seeded RNG — module scope, never Math.random() at render.
@@ -32,8 +58,13 @@ const mulberry32 = (seed: number) => {
   };
 };
 
-// Radial glow sprite texture (canvas-generated, with a little noise so the
-// gradient never bands). Built once at module scope.
+const FRAMES = 600;
+
+// Bayer 4x4 ordered-dither matrix (rule 7). Thresholds (i+0.5)/16.
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+// Radial glow sprite texture (canvas-generated). Bayer-dithered, fully
+// deterministic — identical on every tab and every load.
 function makeGlowTexture(): THREE.Texture {
   const c = document.createElement("canvas");
   c.width = 256;
@@ -46,13 +77,16 @@ function makeGlowTexture(): THREE.Texture {
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  // Static dither against banding.
   const img = ctx.getImageData(0, 0, 256, 256);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 6;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const b = (BAYER4[(y % 4) * 4 + (x % 4)] + 0.5) / 16 - 0.5; // -0.5..0.5
+      const o = (y * 256 + x) * 4;
+      const n = b * 7;
+      img.data[o] += n;
+      img.data[o + 1] += n;
+      img.data[o + 2] += n;
+    }
   }
   ctx.putImageData(img, 0, 0);
   return new THREE.CanvasTexture(c);
@@ -62,41 +96,40 @@ let glowTexture: THREE.Texture | null = null;
 let envTexture: THREE.Texture | null = null;
 
 // Real metal needs something to reflect: a RoomEnvironment PMREM map.
-// Cached at module scope so it is built once, not per frame.
+// Built SYNCHRONOUSLY during the first render (module-cached) — never in
+// a useEffect behind delayRender, so frame 0 gets the environment too.
+// environmentRotation turns 1 full turn per loop: highlights sweep.
 const EnvSetup: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const p = frame / durationInFrames;
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
-  const [handle] = useState(() => delayRender("room-environment"));
-  useEffect(() => {
-    try {
-      if (!envTexture) {
-        const pmrem = new THREE.PMREMGenerator(gl);
-        envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        pmrem.dispose();
-      }
-      scene.environment = envTexture;
-      scene.environmentIntensity = 1.45;
-    } catch (e) {
-      // Fall back to lights-only (proven Dec 1) if env fails.
-      // eslint-disable-next-line no-console
-      console.warn("RoomEnvironment failed, lights-only fallback", e);
-    }
-    continueRender(handle);
-  }, [gl, scene, handle]);
+  if (!envTexture) {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+  if (scene.environment !== envTexture) {
+    scene.environment = envTexture;
+  }
+  scene.environmentIntensity = 1.45;
+  scene.environmentRotation.y = -p * Math.PI * 2; // 1 turn, opposite the camera
   return null;
 };
 
-// Slow camera orbit — 1 full turn per loop, gentle 2-cycle height bob.
+// Camera: 1 full orbit per loop + 1 fly-in/out dolly cycle per loop.
 const OrbitCamera: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const camera = useThree((s) => s.camera);
   const angle = p * Math.PI * 2;
+  const radius = 4.3 - 0.9 * Math.sin(Math.PI * 2 * p); // fly in, then out
   camera.position.set(
-    4.3 * Math.sin(angle),
+    radius * Math.sin(angle),
     0.85 * Math.sin(Math.PI * 4 * p),
-    4.3 * Math.cos(angle),
+    radius * Math.cos(angle),
   );
   camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
@@ -130,7 +163,30 @@ function buildParticles(count: number, seed: number): Particle[] {
   return out;
 }
 
+const PARTICLES = buildParticles(170, 20261210);
+
+// RULE 1: simulate the whole particle system ONCE at load. render(t)
+// only looks up the slice for its frame — no per-frame simulation.
+const ALL_POSITIONS = (() => {
+  const arr = new Float32Array(FRAMES * PARTICLES.length * 3);
+  for (let f = 0; f < FRAMES; f++) {
+    const p = f / FRAMES;
+    PARTICLES.forEach((pt, i) => {
+      const theta = pt.phase + Math.PI * 2 * pt.k * p;
+      const breathe = 1 + 0.07 * Math.sin(Math.PI * 6 * p + pt.phase); // 3 cycles
+      const r = pt.r * breathe;
+      const o = (f * PARTICLES.length + i) * 3;
+      arr[o] = r * Math.cos(theta);
+      arr[o + 1] = r * Math.sin(theta) * Math.sin(pt.incl);
+      arr[o + 2] = r * Math.sin(theta) * Math.cos(pt.incl);
+    });
+  }
+  return arr;
+})();
+
 // GLSL point shader: per-point size + twinkle, radial falloff, additive.
+// RULE 4 (NaN guard): depth is clamped and point size is clamped — a mote
+// drifting onto the camera plane can never divide by ~zero.
 const pointsVertex = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
@@ -139,7 +195,8 @@ const pointsVertex = /* glsl */ `
   varying float vAlpha;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aSize * (340.0 / -mv.z);
+    float depth = max(-mv.z, 0.5);
+    gl_PointSize = clamp(aSize * (340.0 / depth), 0.0, 64.0);
     float tw = 0.55 + 0.45 * sin(6.28318 * (2.0 * uP) + aPhase);
     vAlpha = aBright * tw;
     gl_Position = projectionMatrix * mv;
@@ -155,64 +212,58 @@ const pointsFragment = /* glsl */ `
   }
 `;
 
-const OrbitParticles: React.FC<{ particles: Particle[] }> = ({ particles }) => {
+function makePointsMaterial() {
+  return new THREE.ShaderMaterial({
+    vertexShader: pointsVertex,
+    fragmentShader: pointsFragment,
+    uniforms: { uP: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
+const OrbitParticles: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const geoRef = useRef<THREE.BufferGeometry>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
-  const { positions, sizes, phases, brights } = useMemo(() => {
-    const positions = new Float32Array(particles.length * 3);
-    const sizes = new Float32Array(particles.length);
-    const phases = new Float32Array(particles.length);
-    const brights = new Float32Array(particles.length);
-    particles.forEach((pt, i) => {
+  const attrs = useMemo(() => {
+    const positions = new Float32Array(PARTICLES.length * 3);
+    const sizes = new Float32Array(PARTICLES.length);
+    const phases = new Float32Array(PARTICLES.length);
+    const brights = new Float32Array(PARTICLES.length);
+    PARTICLES.forEach((pt, i) => {
       sizes[i] = pt.size;
       phases[i] = pt.phase;
       brights[i] = pt.bright;
     });
     return { positions, sizes, phases, brights };
-  }, [particles]);
+  }, []);
 
-  // Recompute positions every frame — pure function of p.
-  useMemo(() => {
-    particles.forEach((pt, i) => {
-      const theta = pt.phase + Math.PI * 2 * pt.k * p;
-      const breathe = 1 + 0.07 * Math.sin(Math.PI * 6 * p + pt.phase); // 3 cycles
-      const r = pt.r * breathe;
-      positions[i * 3] = r * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.sin(theta) * Math.sin(pt.incl);
-      positions[i * 3 + 2] = r * Math.sin(theta) * Math.cos(pt.incl);
-    });
-    if (geoRef.current) {
-      geoRef.current.attributes.position.needsUpdate = true;
-    }
-    if (matRef.current) {
-      matRef.current.uniforms.uP.value = p;
-    }
-  }, [p, particles, positions]);
+  const material = useMemo(() => makePointsMaterial(), []);
 
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: pointsVertex,
-        fragmentShader: pointsFragment,
-        uniforms: { uP: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    [],
+  // Look up this frame's precomputed state (rule 1).
+  const start = frame * PARTICLES.length * 3;
+  attrs.positions.set(
+    ALL_POSITIONS.subarray(start, start + PARTICLES.length * 3),
   );
+  if (geoRef.current) {
+    geoRef.current.attributes.position.needsUpdate = true;
+  }
+  if (matRef.current) {
+    matRef.current.uniforms.uP.value = p;
+  }
 
   return (
     <points material={material}>
       <bufferGeometry ref={geoRef}>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-aSize" args={[sizes, 1]} />
-        <bufferAttribute attach="attributes-aPhase" args={[phases, 1]} />
-        <bufferAttribute attach="attributes-aBright" args={[brights, 1]} />
+        <bufferAttribute attach="attributes-position" args={[attrs.positions, 3]} />
+        <bufferAttribute attach="attributes-aSize" args={[attrs.sizes, 1]} />
+        <bufferAttribute attach="attributes-aPhase" args={[attrs.phases, 1]} />
+        <bufferAttribute attach="attributes-aBright" args={[attrs.brights, 1]} />
       </bufferGeometry>
       <primitive object={material} ref={matRef} attach="material" />
     </points>
@@ -226,7 +277,7 @@ const DustField: React.FC = () => {
   const p = frame / durationInFrames;
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
-  const { positions, sizes, phases, brights } = useMemo(() => {
+  const attrs = useMemo(() => {
     const rand = mulberry32(777);
     const n = 260;
     const positions = new Float32Array(n * 3);
@@ -247,46 +298,31 @@ const DustField: React.FC = () => {
     return { positions, sizes, phases, brights };
   }, []);
 
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: pointsVertex,
-        fragmentShader: pointsFragment,
-        uniforms: { uP: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    [],
-  );
+  const material = useMemo(() => makePointsMaterial(), []);
 
-  useMemo(() => {
-    if (matRef.current) matRef.current.uniforms.uP.value = p;
-  }, [p]);
+  if (matRef.current) {
+    matRef.current.uniforms.uP.value = p;
+  }
 
   return (
     <points material={material}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-aSize" args={[sizes, 1]} />
-        <bufferAttribute attach="attributes-aPhase" args={[phases, 1]} />
-        <bufferAttribute attach="attributes-aBright" args={[brights, 1]} />
+        <bufferAttribute attach="attributes-position" args={[attrs.positions, 3]} />
+        <bufferAttribute attach="attributes-aSize" args={[attrs.sizes, 1]} />
+        <bufferAttribute attach="attributes-aPhase" args={[attrs.phases, 1]} />
+        <bufferAttribute attach="attributes-aBright" args={[attrs.brights, 1]} />
       </bufferGeometry>
       <primitive object={material} ref={matRef} attach="material" />
     </points>
   );
 };
 
-const PARTICLES = buildParticles(170, 20261210);
-
 export const TorusPhysics: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
-  const rotY = p * Math.PI * 2; // exactly 1 full turn per loop
-  const tiltX = 0.42 + 0.14 * Math.sin(Math.PI * 4 * p); // 2 cycles
-  const tiltZ = 0.12 * Math.sin(Math.PI * 4 * p + 1.1); // 2 cycles
-  const glowOpacity = 0.44 + 0.12 * Math.sin(Math.PI * 4 * p); // 2 cycles
+  // Tight glow only (rule 3), breathing 2 cycles.
+  const glowOpacity = 0.38 + 0.1 * Math.sin(Math.PI * 4 * p);
 
   if (!glowTexture) glowTexture = makeGlowTexture();
 
@@ -308,7 +344,7 @@ export const TorusPhysics: React.FC = () => {
         <pointLight position={[0, -4, -3]} intensity={22} color="#ffb84d" />
 
         {/* Tight shader glow behind the hero — additive, breathes 2 cycles. */}
-        <sprite scale={[6.2, 6.2, 1]}>
+        <sprite scale={[4.8, 4.8, 1]}>
           <spriteMaterial
             map={glowTexture}
             transparent
@@ -318,8 +354,9 @@ export const TorusPhysics: React.FC = () => {
           />
         </sprite>
 
-        {/* Hero: gold metallic torus knot. */}
-        <mesh rotation={[tiltX, rotY, tiltZ]}>
+        {/* Hero: gold metallic torus knot. Fixed tilt — the ENVIRONMENT
+            turns instead (rule 2), so highlights sweep across it. */}
+        <mesh rotation={[0.42, 0, 0.12]}>
           <torusKnotGeometry args={[1.12, 0.36, 260, 40]} />
           <meshStandardMaterial
             color="#e2ab2c"
@@ -329,7 +366,7 @@ export const TorusPhysics: React.FC = () => {
           />
         </mesh>
 
-        <OrbitParticles particles={PARTICLES} />
+        <OrbitParticles />
         <DustField />
       </ThreeCanvas>
     </AbsoluteFill>
