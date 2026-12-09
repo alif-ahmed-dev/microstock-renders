@@ -11,6 +11,28 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  *
  * 10 s, 1280x720, 60 fps, 600 frames.
  *
+ * v2 changes (user verdict Dec 10 ~01:55: v1 beautiful, make it EVEN
+ * BETTER; eye-check of v1 frames: at frame 150 the knot blew up into a
+ * giant diagonal bar clipped by the frame edges, and even good angles
+ * filled ~95% of frame height — no copy space, not a sellable background):
+ *  1. FRAMING — camera pulled back (base radius 4.3 -> 5.6, dolly 0.9 ->
+ *     0.6) and vertical swing cut (0.85 -> 0.45); knot shrunk slightly
+ *     (1.12/0.36 -> 1.0/0.33). Hero now spans ~41-51% of frame height
+ *     (bounding-sphere math: max projected half-extent 1.33 vs visible
+ *     half-height 2.60 at closest approach) — it can NEVER clip an edge
+ *     at any orbit angle, and there is generous empty space for titles.
+ *     Camera looks at (0, 0.12, 0): hero sits a touch high, more copy
+ *     space at the bottom.
+ *  2. LUXURY STAGE — a soft gold light-pool sprite under the knot
+ *     (static position, opacity breathes 2 cycles) so the scene reads
+ *     as a premium title background, not a floating demo object.
+ *  3. RICHER GOLD — roughness 0.24 -> 0.20, envMapIntensity 1.15 ->
+ *     1.3, warm key 3.4 -> 3.6, cool rim 1.0 -> 1.2.
+ *  4. PARTICLES — point-size constant 340 -> 440 to compensate for the
+ *     pulled-back camera (apparent particle size same as v1).
+ * All motion still pure functions of p with whole cycle counts — loop
+ * seamless, frame 600 == frame 0.
+ *
  * Determinism + lighting rules applied (HyperFrames 3D ref + Remotion
  * armory three-d rules):
  *  1. DETERMINISM — particles simulated ONCE at load into arrays
@@ -119,19 +141,21 @@ const EnvSetup: React.FC = () => {
 };
 
 // Camera: 1 full orbit per loop + 1 fly-in/out dolly cycle per loop.
+// v2: pulled back (5.6 base, 0.6 dolly) + gentler vertical swing (0.45)
+// so the hero never crowds an edge; looks slightly above centre.
 const OrbitCamera: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const camera = useThree((s) => s.camera);
   const angle = p * Math.PI * 2;
-  const radius = 4.3 - 0.9 * Math.sin(Math.PI * 2 * p); // fly in, then out
+  const radius = 5.6 - 0.6 * Math.sin(Math.PI * 2 * p); // fly in, then out
   camera.position.set(
     radius * Math.sin(angle),
-    0.85 * Math.sin(Math.PI * 4 * p),
+    0.45 * Math.sin(Math.PI * 4 * p),
     radius * Math.cos(angle),
   );
-  camera.lookAt(0, 0, 0);
+  camera.lookAt(0, 0.12, 0);
   camera.updateProjectionMatrix();
   return null;
 };
@@ -196,7 +220,7 @@ const pointsVertex = /* glsl */ `
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     float depth = max(-mv.z, 0.5);
-    gl_PointSize = clamp(aSize * (340.0 / depth), 0.0, 64.0);
+    gl_PointSize = clamp(aSize * (440.0 / depth), 0.0, 64.0);
     float tw = 0.55 + 0.45 * sin(6.28318 * (2.0 * uP) + aPhase);
     vAlpha = aBright * tw;
     gl_Position = projectionMatrix * mv;
@@ -323,6 +347,9 @@ export const TorusPhysics: React.FC = () => {
   const p = frame / durationInFrames;
   // Tight glow only (rule 3), breathing 2 cycles.
   const glowOpacity = 0.38 + 0.1 * Math.sin(Math.PI * 4 * p);
+  // v2: soft gold light-pool under the hero — static position, opacity
+  // breathes 2 cycles (loop-safe). Luxury stage for the knot.
+  const poolOpacity = 0.16 + 0.05 * Math.sin(Math.PI * 4 * p);
 
   if (!glowTexture) glowTexture = makeGlowTexture();
 
@@ -331,15 +358,15 @@ export const TorusPhysics: React.FC = () => {
       <ThreeCanvas
         width={1280}
         height={720}
-        camera={{ position: [0, 0, 4.3], fov: 55, near: 0.1, far: 60 }}
+        camera={{ position: [0, 0, 5.6], fov: 55, near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: false }}
       >
         <color attach="background" args={["#030303"]} />
         <EnvSetup />
         <OrbitCamera />
         <ambientLight intensity={0.6} />
-        <directionalLight position={[5, 6, 5]} intensity={3.4} color="#fff1c4" />
-        <directionalLight position={[-6, -2, -5]} intensity={1.0} color="#a8c4e8" />
+        <directionalLight position={[5, 6, 5]} intensity={3.6} color="#fff1c4" />
+        <directionalLight position={[-6, -2, -5]} intensity={1.2} color="#a8c4e8" />
         <pointLight position={[0, 0, 4.5]} intensity={60} color="#ffcf7d" />
         <pointLight position={[0, -4, -3]} intensity={22} color="#ffb84d" />
 
@@ -354,15 +381,27 @@ export const TorusPhysics: React.FC = () => {
           />
         </sprite>
 
+        {/* v2: gold light pool beneath the hero. */}
+        <sprite position={[0, -1.9, 0]} scale={[3.6, 1.1, 1]}>
+          <spriteMaterial
+            map={glowTexture}
+            transparent
+            opacity={poolOpacity}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+
         {/* Hero: gold metallic torus knot. Fixed tilt — the ENVIRONMENT
-            turns instead (rule 2), so highlights sweep across it. */}
+            turns instead (rule 2), so highlights sweep across it.
+            v2: slightly smaller (1.0/0.33) for the pulled-back framing. */}
         <mesh rotation={[0.42, 0, 0.12]}>
-          <torusKnotGeometry args={[1.12, 0.36, 260, 40]} />
+          <torusKnotGeometry args={[1.0, 0.33, 260, 40]} />
           <meshStandardMaterial
             color="#e2ab2c"
             metalness={0.88}
-            roughness={0.24}
-            envMapIntensity={1.15}
+            roughness={0.2}
+            envMapIntensity={1.3}
           />
         </mesh>
 
