@@ -30,12 +30,10 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  *     1.3, warm key 3.4 -> 3.6, cool rim 1.0 -> 1.2.
  *  4. PARTICLES — point-size constant 340 -> 440 to compensate for the
  *     pulled-back camera (apparent particle size same as v1).
- * v2.1 (same render, gate fix): the first v2 render passed f0/mid gates
- * but its lit% dipped to 10% in the far half of the dolly cycle (p 0.6-0.9)
- * — the hero breathed too small. Knot back to v1 size (1.12/0.36), dolly
- * swing cut to 0.35 (radius 5.15-5.85, hero 49-55% of frame height, still
- * never clips), glow base 0.38 -> 0.44. Apparent hero size now stays
- * nearly constant through the loop.
+ * v2.2 (same render, final gate fix): v2.1 passed 8/10 curve frames but
+ * still dipped to 13.5% lit at p 0.7-0.8 (env rotation puts the knot's
+ * lit face away at that point). environmentIntensity 1.45 -> 1.7 and
+ * glow base 0.44 -> 0.48 — lifts the dim orientation, nothing else moves.
  * All motion still pure functions of p with whole cycle counts — loop
  * seamless, frame 600 == frame 0.
  *
@@ -141,7 +139,7 @@ const EnvSetup: React.FC = () => {
   if (scene.environment !== envTexture) {
     scene.environment = envTexture;
   }
-  scene.environmentIntensity = 1.45;
+  scene.environmentIntensity = 1.7;
   scene.environmentRotation.y = -p * Math.PI * 2; // 1 turn, opposite the camera
   return null;
 };
@@ -353,8 +351,8 @@ export const TorusPhysics: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   // Tight glow only (rule 3), breathing 2 cycles.
-  // v2.1: base 0.44 — a touch more presence in the far half of the loop.
-  const glowOpacity = 0.44 + 0.1 * Math.sin(Math.PI * 4 * p);
+  // v2.2: base 0.48 — lifts the dim p 0.7-0.8 stretch.
+  const glowOpacity = 0.48 + 0.1 * Math.sin(Math.PI * 4 * p);
   // v2: soft gold light-pool under the hero — static position, opacity
   // breathes 2 cycles (loop-safe). Luxury stage for the knot.
   const poolOpacity = 0.16 + 0.05 * Math.sin(Math.PI * 4 * p);
