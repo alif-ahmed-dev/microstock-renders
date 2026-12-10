@@ -14,6 +14,7 @@ import { RippleRings } from "./RippleRings";
 import { Starfield } from "./Starfield";
 import { KaleidoMandala } from "./KaleidoMandala";
 import { NeonLines } from "./NeonLines";
+import { Generated } from "./Generated";
 import { TEMPLATE_DEFAULT_SEEDS, TemplatePropsSchema } from "./types";
 
 export const RemotionRoot: React.FC = () => {
@@ -118,6 +119,16 @@ export const RemotionRoot: React.FC = () => {
         width={1280}
         height={720}
         defaultProps={{ seed: TEMPLATE_DEFAULT_SEEDS["neon-lines"] }}
+      />
+      <Composition
+        id="Generated"
+        component={Generated}
+        schema={TemplatePropsSchema}
+        durationInFrames={600}
+        fps={60}
+        width={1280}
+        height={720}
+        defaultProps={{ seed: 1 }}
       />
     </>
   );
