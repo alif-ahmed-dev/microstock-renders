@@ -7,6 +7,14 @@
 // Seed drives geometry: fold count (6 / 8 / 10 / 12 — petal, diamond,
 // dot and star rings all scale with it), rotation direction, petal
 // scale. NO six-point/hexagram stars anywhere — folds only.
+//
+// Slice 23 — the template is a LATTICE, not a lone medallion: a girih
+// tile field of small eight-pointed stars fills the whole frame
+// behind the hero (each tile rotating in place, whole turns only),
+// plus a warm light band sweeping across once per loop. A prompt for
+// an "intricate lattice / star pattern" must preview AND export as a
+// pattern filling the frame — the old single medallion on a plain
+// field read as one simple star, not the asked design.
 
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
@@ -25,6 +33,26 @@ const starPoints = (folds: number, rOuter: number, rInner: number): string => {
     const ang = (k * Math.PI) / folds - Math.PI / 2;
     const r = k % 2 === 0 ? rOuter : rInner;
     pts.push(`${(CX + r * Math.cos(ang)).toFixed(1)},${(CY + r * Math.sin(ang)).toFixed(1)}`);
+  }
+  return pts.join(" ");
+};
+
+// Same star, centred anywhere, rotated by rotationDeg — the girih
+// tile field draws one of these per grid cell.
+const starPointsAt = (
+  cx: number,
+  cy: number,
+  folds: number,
+  rOuter: number,
+  rInner: number,
+  rotationDeg: number
+): string => {
+  const rot = (rotationDeg * Math.PI) / 180;
+  const pts: string[] = [];
+  for (let k = 0; k < folds * 2; k++) {
+    const ang = (k * Math.PI) / folds - Math.PI / 2 + rot;
+    const r = k % 2 === 0 ? rOuter : rInner;
+    pts.push(`${(cx + r * Math.cos(ang)).toFixed(1)},${(cy + r * Math.sin(ang)).toFixed(1)}`);
   }
   return pts.join(" ");
 };
@@ -111,6 +139,44 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed, density, speed, 
     };
   });
 
+  // Slice 23 — girih tile field geometry: small eight-pointed stars
+  // on a grid covering the whole 1280x720 frame, behind the hero.
+  // Tiles near the hero are skipped so the medallion stays clean.
+  // Density tightens the grid; each tile rotates in place one whole
+  // turn (alternating direction), so the loop seam survives.
+  const tileDensity = Math.max(0.5, Math.min(1.5, density ?? 1));
+  // Same grid as the canvas preview (minDim 720 × 0.13) so the 4K
+  // renders the lattice the customer previewed.
+  const tileStep = (720 * 0.13) / tileDensity;
+  const tileR = tileStep * 0.42;
+  const tileCols = Math.ceil(1280 / tileStep) + 1;
+  const tileRows = Math.ceil(720 / tileStep) + 1;
+  const tileX0 = CX - ((tileCols - 1) * tileStep) / 2;
+  const tileY0 = CY - ((tileRows - 1) * tileStep) / 2;
+  const tileTurn = cycleCount(1, speed) * p * 360;
+  const tiles: Array<{ x: number; y: number; rot: number; even: boolean }> = [];
+  for (let gy = 0; gy < tileRows; gy++) {
+    for (let gx = 0; gx < tileCols; gx++) {
+      const x = tileX0 + gx * tileStep;
+      const y = tileY0 + gy * tileStep;
+      const dx = x - CX;
+      const dy = y - CY;
+      if (dx * dx + dy * dy < 380 * 380) continue;
+      tiles.push({
+        x,
+        y,
+        rot: ((gx + gy) % 2 === 0 ? 1 : -1) * tileTurn,
+        even: (gx + gy) % 2 === 0,
+      });
+    }
+  }
+  // Slice 23 — warm light sweep: a diagonal band crossing the frame
+  // once per loop. The band centre travels from x=-410 to x=1690
+  // (frame centre 640 at p=0.5) so its visible edge clears every
+  // frame corner at both ends (checked against the -28° tilt) —
+  // p=0 and p=1 are both invisible, so the loop seam survives.
+  const sweepX = 490 + (p - 0.5) * 2100;
+
   return (
     <AbsoluteFill style={{ backgroundColor: resolveBackground(background, "#000000"), overflow: "hidden" }}>
       {/* LAYER 1 — faint warm back glow behind the mandala (depth only) */}
@@ -153,6 +219,21 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed, density, speed, 
             <stop offset="100%" stopColor={g.rich} stopOpacity="0" />
           </radialGradient>
         </defs>
+
+        {/* Slice 23 — girih tile field behind the hero: the lattice */}
+        <g>
+          {tiles.map((t, i) => (
+            <polygon
+              key={`tile-${i}`}
+              points={starPointsAt(t.x, t.y, folds, tileR, tileR * 0.62, t.rot)}
+              fill={t.even ? g.rich : 'none'}
+              fillOpacity={t.even ? 0.14 : 0}
+              stroke={g.light}
+              strokeWidth={1}
+              opacity={0.6}
+            />
+          ))}
+        </g>
 
         {/* Whole mandala breathes (1 cycle) */}
         <g transform={`translate(${CX} ${CY}) scale(${breathe.toFixed(4)}) translate(${-CX} ${-CY})`}>
@@ -274,6 +355,33 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed, density, speed, 
           />
         </g>
       </svg>
+
+      {/* Slice 23 — warm light sweep across the tiles, once per loop */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: 1280,
+          height: 720,
+          overflow: "hidden",
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: sweepX,
+            top: -400,
+            width: 300,
+            height: 1520,
+            transform: "rotate(-28deg)",
+            transformOrigin: "150px 760px",
+            background:
+              "linear-gradient(90deg, rgba(255,244,200,0) 0%, rgba(255,244,200,0.14) 50%, rgba(255,244,200,0) 100%)",
+          }}
+        />
+      </div>
 
       {/* Centre glow overlay (HTML, above SVG — tight, motivated by the core) */}
       <div
