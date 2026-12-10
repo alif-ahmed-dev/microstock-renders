@@ -18,6 +18,17 @@
 # prefers `render-<jobId>` and falls back to the first `render-*` or
 # `validate-*` artifact of the run, so this naming is part of the contract.
 #
+# Artifact lifetime (Slice 17): every upload sets retention-days: 7 AND
+# the SaaS deletes the artifact from GitHub right after a successful
+# download (DELETE /api/jobs/artifact), so storage never piles up — the
+# repo holds code only, never videos. 7 days is the backstop for
+# artifacts nobody downloads: long enough to re-download after a failed
+# or lost download, short enough to bound pile-up (a 4K final is ~60 MB;
+# free-account artifact storage is 500 MB, ~8 finals). GitHub's own
+# default is 90 days, far too long for this. NOTE: setup-template skips
+# files that already exist, so repos set up BEFORE this change keep the
+# old no-retention workflow until it is updated by hand.
+#
 # PROJECT_DIR env: repo root by default ('.'). The render test copies
 # this workflow into the microstock-renders repo with
 # PROJECT_DIR: motion-foundry-template, pointing at the template
@@ -159,6 +170,7 @@ jobs:
             ${{ env.PROJECT_DIR }}/out/frame-599.png
             ${{ env.PROJECT_DIR }}/out/validation.json
           if-no-files-found: error
+          retention-days: 7
 
       - name: Render preview (720p 10s)
         if: inputs.target == 'preview'
@@ -219,3 +231,4 @@ jobs:
           name: render-${{ inputs.template }}-${{ env.SEED }}
           path: ${{ env.PROJECT_DIR }}/out/${{ env.OUT_FILE }}
           if-no-files-found: error
+          retention-days: 7
