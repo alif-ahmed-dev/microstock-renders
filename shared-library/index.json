@@ -1,0 +1,13 @@
+[
+  {
+    "id": "eclipse-corona-rings",
+    "prompt": "golden eclipse corona rings pulsing on black",
+    "seed": 777,
+    "version": 1,
+    "description": "Dark disc with radiating gold corona rays and orbiting sparks.",
+    "file": "shared-library/eclipse-corona-rings-v1.tsx",
+    "updatedAt": "2026-12-10T00:00:00.000Z",
+    "usageCount": 1,
+    "visibility": "shared"
+  }
+]
