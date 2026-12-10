@@ -5,10 +5,14 @@
 //
 // SHIPPED DEFAULT: "Eclipse Corona" v1 — the first library mold
 // (golden eclipse corona rings pulsing on black). A dark disc eclipses
-// the centre; 36 corona rays breathe outward and sparks orbit it.
+// the centre; 48 corona rays breathe outward and sparks orbit it.
 // Every motion is a pure function of p = frame / 600 with whole cycle
 // counts only, so the 10 s loop is seamless. Hues: gold/amber on
-// near-black (2 hues). No title text; the disc is the single hero.
+// warm near-black (2 hues). No title text; the disc is the single hero.
+// Warm near-black (#0a0603, not blue-black): gold composited over a
+// blue floor desaturates at low alpha and fails the QC saturation
+// gate — over warm black every gold pixel keeps sat ~180 (validate
+// run 48482876097: sat 95 on #050510; run 48483592462: sat 103).
 //
 // PATCH SEMANTICS (user clarification Dec 10 ~11:42): an improvement
 // is a patch applied ONTO this file, in place — the old lines are
@@ -27,8 +31,8 @@ const H = 720;
 const CX = W / 2;
 const CY = H / 2;
 const DISC_R = 150;
-const RAY_COUNT = 36;
-const SPARK_COUNT = 70;
+const RAY_COUNT = 48;
+const SPARK_COUNT = 90;
 
 export const Generated: React.FC<TemplateProps> = ({ seed }) => {
   const frame = useCurrentFrame();
@@ -41,8 +45,8 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
     const angle = (i / RAY_COUNT) * 360;
     const phase = (i / RAY_COUNT) * Math.PI * 2;
     const len = 150 + 90 * (0.5 + 0.5 * Math.sin(cycle + phase));
-    const width = 3 + rng() * 3;
-    return { angle, len, width, opacity: 0.75 + 0.25 * Math.sin(cycle * 2 + phase) };
+    const width = 4 + rng() * 3;
+    return { angle, len, width, opacity: 0.85 + 0.15 * Math.sin(cycle * 2 + phase) };
   });
 
   // Orbiting sparks: integer orbits per loop (1–3) so the loop is seamless.
@@ -69,10 +73,10 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
   });
 
   const discScale = 1 + 0.02 * Math.sin(cycle);
-  const poolOpacity = 0.75 + 0.2 * Math.sin(cycle);
+  const poolOpacity = 0.85 + 0.15 * Math.sin(cycle);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#050510' }}>
+    <AbsoluteFill style={{ backgroundColor: '#0a0603' }}>
       {/* Light pool behind the disc — tight gold glow, motivated by the corona. */}
       <div
         style={{
@@ -83,7 +87,7 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
           height: 680,
           borderRadius: '50%',
           background:
-            'radial-gradient(circle, rgba(245,185,66,0.5) 0%, rgba(245,185,66,0.18) 45%, rgba(245,185,66,0) 70%)',
+            'radial-gradient(circle, rgba(245,185,66,0.6) 0%, rgba(245,185,66,0.18) 45%, rgba(245,185,66,0) 70%)',
           opacity: poolOpacity,
         }}
       />
@@ -148,6 +152,18 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
         />
       ))}
       {/* Eclipse disc — the single hero. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: CX - DISC_R - 22,
+          top: CY - DISC_R - 22,
+          width: (DISC_R + 22) * 2,
+          height: (DISC_R + 22) * 2,
+          borderRadius: '50%',
+          border: '10px solid rgba(255,200,80,0.9)',
+          boxShadow: '0 0 30px rgba(255,200,80,0.5)',
+        }}
+      />
       <div
         style={{
           position: 'absolute',
