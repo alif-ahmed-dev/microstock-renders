@@ -75,11 +75,19 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    # Slice 24 (security P0 #1): least-privilege token. checkout only
+    # reads the repo; upload-artifact only writes run artifacts. No
+    # contents:write — this workflow must never be able to push code.
+    # All actions below are pinned to full commit SHAs, never @v4 tags,
+    # so a compromised tag cannot inject code into customer repos.
+    permissions:
+      contents: read
+      actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
 
@@ -156,12 +164,12 @@ jobs:
               --chromium-flags='{"enable-unsafe-swiftshader":true}' \
               --concurrency=1
           done
-          pip install -q numpy pillow
+          pip install -q numpy==2.5.5 pillow==13.0.0
           python3 scripts/qc_validate.py out/frame-0.png out/frame-300.png out/frame-599.png
 
       - name: Upload validation artifact
         if: inputs.target == 'validate'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: validate-generated-${{ env.SEED }}
           path: |
@@ -226,7 +234,7 @@ jobs:
 
       - name: Upload artifact
         if: inputs.target != 'validate'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: render-${{ inputs.template }}-${{ env.SEED }}
           path: ${{ env.PROJECT_DIR }}/out/${{ env.OUT_FILE }}
