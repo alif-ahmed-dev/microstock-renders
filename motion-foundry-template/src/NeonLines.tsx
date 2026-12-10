@@ -10,8 +10,41 @@
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { TAU, clamp, glowBlob, mulberry32, vignette } from "./seed47";
+import { cycleCount, glowScale, resolveBackground, shiftHexHue, shiftRgbHue } from "./props";
 import { pick, rangeInt, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
+
+// Slice 22 — neon tones shifted to the hues (no hues -> the proven
+// pink/cyan/gold/purple/green, exactly as before). Accent hue drives the
+// first colour of each mode, secondary hue the second. Threaded through
+// the four modes as `tones`.
+interface NeonTones {
+  pink: string; pinkPale: string; pinkRgb: string;
+  cyan: string; cyanPale: string; cyanRgb: string;
+  gold: string; goldLight: string; goldRgb: string; goldDimRgb: string; goldSoftRgb: string; goldFaintRgb: string;
+  purple: string; purpleRgb: string; purpleDimRgb: string;
+  green: string; greenPale: string; greenRgb: string;
+}
+const neonTones = (accentHue?: number, secondaryHue?: number): NeonTones => ({
+  pink: shiftHexHue("#FF2BD6", accentHue),
+  pinkPale: shiftHexHue("#FFB3F0", accentHue),
+  pinkRgb: shiftRgbHue("255,43,214", accentHue),
+  cyan: shiftHexHue("#00E5FF", secondaryHue),
+  cyanPale: shiftHexHue("#B8F6FF", secondaryHue),
+  cyanRgb: shiftRgbHue("0,229,255", secondaryHue),
+  gold: shiftHexHue("#FFC400", accentHue),
+  goldLight: shiftHexHue("#FFF3B0", accentHue),
+  goldRgb: shiftRgbHue("255,196,0", accentHue),
+  goldDimRgb: shiftRgbHue("255,140,0", accentHue),
+  goldSoftRgb: shiftRgbHue("255,180,0", accentHue),
+  goldFaintRgb: shiftRgbHue("255,150,0", accentHue),
+  purple: shiftHexHue("#B537F2", accentHue),
+  purpleRgb: shiftRgbHue("181,55,242", accentHue),
+  purpleDimRgb: shiftRgbHue("150,40,220", accentHue),
+  green: shiftHexHue("#00FF88", accentHue),
+  greenPale: shiftHexHue("#C8FFE4", accentHue),
+  greenRgb: shiftRgbHue("0,255,136", accentHue),
+});
 
 /* ---------------- flowing neon lines (P49) ---------------- */
 
@@ -25,7 +58,7 @@ type NeonLine = {
   width: number;
 };
 
-const NeonLinesMode = ({ p, lines }: { p: number; lines: NeonLine[] }) => {
+const NeonLinesMode = ({ p, lines, tones, gs, bg, speed }: { p: number; lines: NeonLine[]; tones: NeonTones; gs: number; bg: string; speed?: number }) => {
   const dots = useMemo(() => {
     const rand = mulberry32(4902);
     return Array.from({ length: 7 }, (_, i) => ({
@@ -45,9 +78,9 @@ const NeonLinesMode = ({ p, lines }: { p: number; lines: NeonLine[] }) => {
   };
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0D0010", overflow: "hidden" }}>
-      <div style={glowBlob(300, 140, 560, 420, "rgba(255,43,214,0.26)", 1, 90)} />
-      <div style={glowBlob(780, 300, 480, 360, "rgba(0,229,255,0.22)", 1, 80)} />
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      <div style={glowBlob(300, 140, 560, 420, `rgba(${tones.pinkRgb},${(0.26 * gs).toFixed(3)})`, 1, 90)} />
+      <div style={glowBlob(780, 300, 480, 360, `rgba(${tones.cyanRgb},${(0.22 * gs).toFixed(3)})`, 1, 80)} />
       <div
         style={{
           position: "absolute",
@@ -59,8 +92,8 @@ const NeonLinesMode = ({ p, lines }: { p: number; lines: NeonLine[] }) => {
         <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
           {lines.map((l, i) => {
             const d = pathFor(l, p);
-            const col = l.pink ? "#FF2BD6" : "#00E5FF";
-            const pale = l.pink ? "#FFB3F0" : "#B8F6FF";
+            const col = l.pink ? tones.pink : tones.cyan;
+            const pale = l.pink ? tones.pinkPale : tones.cyanPale;
             return (
               <g key={i}>
                 <path d={d} fill="none" stroke={col} strokeWidth={l.width + 7} opacity={0.22} strokeLinecap="round" />
@@ -70,23 +103,23 @@ const NeonLinesMode = ({ p, lines }: { p: number; lines: NeonLine[] }) => {
           })}
           {dots.map((dt, i) => {
             const l = lines[dt.line];
-            const x = ((dt.x0 + p * dt.speed) % 1) * 1280;
+            const x = ((dt.x0 + p * cycleCount(dt.speed, speed)) % 1) * 1280;
             const y = waveY(l, x, p);
-            const col = l.pink ? "#FF2BD6" : "#00E5FF";
+            const col = l.pink ? tones.pink : tones.cyan;
             return (
               <circle key={i} cx={x} cy={y} r={5} fill="#FFFFFF" style={{ filter: `drop-shadow(0 0 12px ${col})` }} />
             );
           })}
         </svg>
       </div>
-      <div style={vignette("#0D0010")} />
+      <div style={vignette(bg)} />
     </AbsoluteFill>
   );
 };
 
 /* ---------------- gold spiral light trails (P50) ---------------- */
 
-const LightTrailsMode = ({ p, arms, dotsPerArm, turns }: { p: number; arms: number; dotsPerArm: number; turns: number }) => {
+const LightTrailsMode = ({ p, arms, dotsPerArm, turns, tones, gs, bg }: { p: number; arms: number; dotsPerArm: number; turns: number; tones: NeonTones; gs: number; bg: string }) => {
   const CX = 640;
   const CY = 360;
   const THETA_MAX = 4.6 * Math.PI;
@@ -107,9 +140,9 @@ const LightTrailsMode = ({ p, arms, dotsPerArm, turns }: { p: number; arms: numb
   const rot = TAU * turns * p; // whole turns per loop
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0A0600", overflow: "hidden" }}>
-      <div style={glowBlob(440, 160, 460, 420, "rgba(255,196,0,0.42)", 1, 80)} />
-      <div style={glowBlob(760, 380, 340, 300, "rgba(255,140,0,0.30)", 1, 70)} />
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      <div style={glowBlob(440, 160, 460, 420, `rgba(${tones.goldRgb},${(0.42 * gs).toFixed(3)})`, 1, 80)} />
+      <div style={glowBlob(760, 380, 340, 300, `rgba(${tones.goldDimRgb},${(0.3 * gs).toFixed(3)})`, 1, 70)} />
       <div
         style={{
           position: "absolute",
@@ -118,13 +151,13 @@ const LightTrailsMode = ({ p, arms, dotsPerArm, turns }: { p: number; arms: numb
           width: 900,
           height: 780,
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(255,180,0,0.20) 0%, rgba(255,150,0,0.08) 55%, rgba(0,0,0,0) 75%)",
+          background: `radial-gradient(circle, rgba(${tones.goldSoftRgb},${(0.2 * gs).toFixed(3)}) 0%, rgba(${tones.goldFaintRgb},${(0.08 * gs).toFixed(3)}) 55%, rgba(0,0,0,0) 75%)`,
           filter: "blur(40px)",
         }}
       />
       <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {Array.from({ length: arms }, (_, a) => (
-          <path key={a} d={spiralPath(a, rot)} fill="none" stroke="#FFC400" strokeWidth={3} opacity={0.45} />
+          <path key={a} d={spiralPath(a, rot)} fill="none" stroke={tones.gold} strokeWidth={3} opacity={0.45} />
         ))}
         {Array.from({ length: arms }, (_, a) =>
           Array.from({ length: dotsPerArm }, (_, i) => {
@@ -140,31 +173,31 @@ const LightTrailsMode = ({ p, arms, dotsPerArm, turns }: { p: number; arms: numb
                 cx={pt.x}
                 cy={pt.y}
                 r={size}
-                fill={isHead ? "#FFF3B0" : "#FFC400"}
+                fill={isHead ? tones.goldLight : tones.gold}
                 opacity={op}
                 style={
                   isHead
-                    ? { filter: "drop-shadow(0 0 14px rgba(255,196,0,1))" }
+                    ? { filter: `drop-shadow(0 0 14px rgba(${tones.goldRgb},${gs.toFixed(3)}))` }
                     : t > 0.75
-                      ? { filter: "drop-shadow(0 0 6px rgba(255,196,0,0.8))" }
+                      ? { filter: `drop-shadow(0 0 6px rgba(${tones.goldRgb},${(0.8 * gs).toFixed(3)}))` }
                       : undefined
                 }
               />
             );
           }),
         )}
-        <circle cx={CX} cy={CY} r={18} fill="#FFF3B0" style={{ filter: "drop-shadow(0 0 26px rgba(255,196,0,1))" }} />
-        <circle cx={CX} cy={CY} r={30} fill="none" stroke="#FFC400" strokeWidth={3} opacity={0.9} />
-        <circle cx={CX} cy={CY} r={46} fill="none" stroke="#FFC400" strokeWidth={2.5} opacity={0.55} strokeDasharray="4 10" />
+        <circle cx={CX} cy={CY} r={18} fill={tones.goldLight} style={{ filter: `drop-shadow(0 0 26px rgba(${tones.goldRgb},${gs.toFixed(3)}))` }} />
+        <circle cx={CX} cy={CY} r={30} fill="none" stroke={tones.gold} strokeWidth={3} opacity={0.9} />
+        <circle cx={CX} cy={CY} r={46} fill="none" stroke={tones.gold} strokeWidth={2.5} opacity={0.55} strokeDasharray="4 10" />
       </svg>
-      <div style={vignette("#0A0600")} />
+      <div style={vignette(bg)} />
     </AbsoluteFill>
   );
 };
 
 /* ---------------- neon pulse grid (P52) ---------------- */
 
-const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expansions: number }) => {
+const NeonGridMode = ({ p, step, expansions, tones, gs, bg }: { p: number; step: number; expansions: number; tones: NeonTones; gs: number; bg: string }) => {
   const CX = 640;
   const CY = 360;
   const nodes: { x: number; y: number; d: number }[] = [];
@@ -176,9 +209,9 @@ const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expans
   const rings = [0, 1].map((i) => (((p * expansions + i * 0.5) % 1) * 820));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#0D0018", overflow: "hidden" }}>
-      <div style={glowBlob(380, 120, 560, 480, "rgba(181,55,242,0.42)", 1, 90)} />
-      <div style={glowBlob(820, 380, 420, 340, "rgba(255,43,214,0.30)", 1, 80)} />
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      <div style={glowBlob(380, 120, 560, 480, `rgba(${tones.purpleRgb},${(0.42 * gs).toFixed(3)})`, 1, 90)} />
+      <div style={glowBlob(820, 380, 420, 340, `rgba(${tones.pinkRgb},${(0.3 * gs).toFixed(3)})`, 1, 80)} />
       <div
         style={{
           position: "absolute",
@@ -187,7 +220,7 @@ const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expans
           width: 900,
           height: 780,
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(181,55,242,0.20) 0%, rgba(150,40,220,0.08) 55%, rgba(0,0,0,0) 75%)",
+          background: `radial-gradient(circle, rgba(${tones.purpleRgb},${(0.2 * gs).toFixed(3)}) 0%, rgba(${tones.purpleDimRgb},${(0.08 * gs).toFixed(3)}) 55%, rgba(0,0,0,0) 75%)`,
           filter: "blur(40px)",
         }}
       />
@@ -201,13 +234,13 @@ const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expans
       >
         <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
           {Array.from({ length: Math.floor(1280 / step) + 1 }, (_, i) => (
-            <line key={`v${i}`} x1={i * step} y1={0} x2={i * step} y2={720} stroke="#B537F2" strokeWidth={2.5} opacity={0.55} />
+            <line key={`v${i}`} x1={i * step} y1={0} x2={i * step} y2={720} stroke={tones.purple} strokeWidth={2.5} opacity={0.55} />
           ))}
           {Array.from({ length: Math.floor(720 / step) + 1 }, (_, i) => (
-            <line key={`h${i}`} x1={0} y1={i * step} x2={1280} y2={i * step} stroke="#B537F2" strokeWidth={2.5} opacity={0.55} />
+            <line key={`h${i}`} x1={0} y1={i * step} x2={1280} y2={i * step} stroke={tones.purple} strokeWidth={2.5} opacity={0.55} />
           ))}
           {rings.map((r, i) => (
-            <circle key={i} cx={CX} cy={CY} r={r} fill="none" stroke="#FF2BD6" strokeWidth={4} opacity={clamp(0.85 - r / 820, 0, 0.85)} style={{ filter: "drop-shadow(0 0 10px rgba(255,43,214,0.9))" }} />
+            <circle key={i} cx={CX} cy={CY} r={r} fill="none" stroke={tones.pink} strokeWidth={4} opacity={clamp(0.85 - r / 820, 0, 0.85)} style={{ filter: `drop-shadow(0 0 10px rgba(${tones.pinkRgb},${(0.9 * gs).toFixed(3)}))` }} />
           ))}
           {nodes.map((n, i) => {
             const flare = Math.max(...rings.map((r) => Math.exp(-Math.pow((n.d - r) / 34, 2))));
@@ -220,15 +253,15 @@ const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expans
                 cx={n.x}
                 cy={n.y}
                 r={size}
-                fill={lit > 0.5 ? "#FFFFFF" : "#B537F2"}
+                fill={lit > 0.5 ? "#FFFFFF" : tones.purple}
                 opacity={0.55 + 0.45 * lit}
-                style={lit > 0.6 ? { filter: "drop-shadow(0 0 10px rgba(255,43,214,1))" } : undefined}
+                style={lit > 0.6 ? { filter: `drop-shadow(0 0 10px rgba(${tones.pinkRgb},${gs.toFixed(3)}))` } : undefined}
               />
             );
           })}
         </svg>
       </div>
-      <div style={vignette("#0D0018")} />
+      <div style={vignette(bg)} />
     </AbsoluteFill>
   );
 };
@@ -237,7 +270,7 @@ const NeonGridMode = ({ p, step, expansions }: { p: number; step: number; expans
 
 type Wave = { base: number; amp: number; k: number; phase: number; green: boolean };
 
-const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
+const NeonWaveMode = ({ p, waves, tones, gs, bg, speed }: { p: number; waves: Wave[]; tones: NeonTones; gs: number; bg: string; speed?: number }) => {
   const dots = useMemo(() => {
     const rand = mulberry32(5302);
     return Array.from({ length: 6 }, (_, i) => ({
@@ -247,7 +280,7 @@ const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
     }));
   }, [waves.length]);
   const waveY = (w: Wave, x: number, pp: number) => {
-    const breathe = 1 + 0.45 * Math.sin(TAU * (2 * pp) + w.phase);
+    const breathe = 1 + 0.45 * Math.sin(TAU * (cycleCount(2, speed) * pp) + w.phase);
     return w.base + w.amp * breathe * Math.sin(TAU * (x / 260 - w.k * pp) + w.phase);
   };
   const pathFor = (w: Wave, pp: number) => {
@@ -259,9 +292,9 @@ const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
   };
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#00100A", overflow: "hidden" }}>
-      <div style={glowBlob(320, 130, 560, 440, "rgba(0,255,136,0.24)", 1, 90)} />
-      <div style={glowBlob(800, 320, 460, 340, "rgba(0,229,255,0.20)", 1, 80)} />
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      <div style={glowBlob(320, 130, 560, 440, `rgba(${tones.greenRgb},${(0.24 * gs).toFixed(3)})`, 1, 90)} />
+      <div style={glowBlob(800, 320, 460, 340, `rgba(${tones.cyanRgb},${(0.2 * gs).toFixed(3)})`, 1, 80)} />
       <div
         style={{
           position: "absolute",
@@ -273,8 +306,8 @@ const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
         <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
           {waves.map((w, i) => {
             const d = pathFor(w, p);
-            const col = w.green ? "#00FF88" : "#00E5FF";
-            const pale = w.green ? "#C8FFE4" : "#B8F6FF";
+            const col = w.green ? tones.green : tones.cyan;
+            const pale = w.green ? tones.greenPale : tones.cyanPale;
             return (
               <g key={i}>
                 <path d={d} fill="none" stroke={col} strokeWidth={9} opacity={0.18} strokeLinecap="round" />
@@ -284,9 +317,9 @@ const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
           })}
           {dots.map((dt, i) => {
             const w = waves[dt.line];
-            const x = ((dt.x0 + p * dt.speed) % 1) * 1280;
+            const x = ((dt.x0 + p * cycleCount(dt.speed, speed)) % 1) * 1280;
             const y = waveY(w, x, p);
-            const col = w.green ? "#00FF88" : "#00E5FF";
+            const col = w.green ? tones.green : tones.cyan;
             return (
               <circle key={i} cx={x} cy={y} r={5} fill="#FFFFFF" style={{ filter: `drop-shadow(0 0 12px ${col})` }} />
             );
@@ -295,7 +328,7 @@ const NeonWaveMode = ({ p, waves }: { p: number; waves: Wave[] }) => {
       </div>
       {/* No captions: the proven "NEON WAVE" / "GREEN // CYAN" labels were
           stripped per the Dec 9 text rule (scene-naming captions). */}
-      <div style={vignette("#00100A")} />
+      <div style={vignette(bg)} />
     </AbsoluteFill>
   );
 };
@@ -315,7 +348,7 @@ interface NeonParams {
   waves: Wave[];
 }
 
-const deriveParams = (seed: number, density = 1): NeonParams => {
+const deriveParams = (seed: number, density = 1, speed?: number): NeonParams => {
   const rand = rngFor(seed);
   const mode = pick(rand, ["lines", "trails", "grid", "wave"] as NeonMode[]);
   const lineCount = Math.max(
@@ -326,7 +359,7 @@ const deriveParams = (seed: number, density = 1): NeonParams => {
     base: 80 + i * (560 / Math.max(1, lineCount - 1)) + rand() * 14,
     amp: 26 + rand() * 42,
     lambda: 300 + rand() * 220,
-    k: 2 + Math.floor(rand() * 3),
+    k: cycleCount(2 + Math.floor(rand() * 3), speed),
     phase: rand() * TAU,
     pink: i % 2 === 0,
     width: 2.5 + rand() * 1.5,
@@ -338,7 +371,7 @@ const deriveParams = (seed: number, density = 1): NeonParams => {
   const waves: Wave[] = Array.from({ length: waveCount }, (_, i) => ({
     base: 58 + i * (620 / Math.max(1, waveCount - 1)) + rand() * 8,
     amp: 16 + rand() * 18,
-    k: 2 + Math.floor(rand() * 2),
+    k: cycleCount(2 + Math.floor(rand() * 2), speed),
     phase: rand() * TAU,
     green: i % 2 === 0,
   }));
@@ -347,30 +380,34 @@ const deriveParams = (seed: number, density = 1): NeonParams => {
     lines,
     arms: pick(rand, [3, 4, 5]),
     dotsPerArm: rangeInt(rand, 70, 110),
-    turns: pick(rand, [1, 2, 3]),
+    turns: cycleCount(pick(rand, [1, 2, 3]), speed),
     gridStep: pick(rand, [64, 80, 96]),
-    gridExpansions: pick(rand, [1, 2, 3]),
+    gridExpansions: cycleCount(pick(rand, [1, 2, 3]), speed),
     waves,
   };
 };
 
-export const NeonLines: React.FC<TemplateProps> = ({ seed, density }) => {
+export const NeonLines: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, secondaryHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const params = useMemo(
-    () => deriveParams(seed, density ?? 1),
-    [seed, density],
+    () => deriveParams(seed, density ?? 1, speed),
+    [seed, density, speed],
   );
 
+  // Slice 22 — neon tones for this render; glow strength 1 at the
+  // studio default (0.45); the prompt's background wins.
+  const tones = neonTones(accentHue, secondaryHue);
+  const gs = glowScale(glow);
   if (params.mode === "trails") {
-    return <LightTrailsMode p={p} arms={params.arms} dotsPerArm={params.dotsPerArm} turns={params.turns} />;
+    return <LightTrailsMode p={p} arms={params.arms} dotsPerArm={params.dotsPerArm} turns={params.turns} tones={tones} gs={gs} bg={resolveBackground(background, "#0A0600")} />;
   }
   if (params.mode === "grid") {
-    return <NeonGridMode p={p} step={params.gridStep} expansions={params.gridExpansions} />;
+    return <NeonGridMode p={p} step={params.gridStep} expansions={params.gridExpansions} tones={tones} gs={gs} bg={resolveBackground(background, "#0D0018")} />;
   }
   if (params.mode === "wave") {
-    return <NeonWaveMode p={p} waves={params.waves} />;
+    return <NeonWaveMode p={p} waves={params.waves} tones={tones} gs={gs} bg={resolveBackground(background, "#00100A")} speed={speed} />;
   }
-  return <NeonLinesMode p={p} lines={params.lines} />;
+  return <NeonLinesMode p={p} lines={params.lines} tones={tones} gs={gs} bg={resolveBackground(background, "#0D0010")} speed={speed} />;
 };

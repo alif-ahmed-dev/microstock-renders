@@ -8,6 +8,7 @@
 
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { cycleCount, glowScale, pickPaletteByHue, resolveBackground } from "./props";
 import { pick, rangeInt, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
@@ -15,6 +16,8 @@ const CHARS = "01<>[]{}#$%&*+=/\\|01ABCDEFXYZ0189";
 
 interface Palette {
   name: string;
+  /** Dominant hue of the mid colour — Slice 22: accentHue picks the nearest set. */
+  hue: number;
   head: string;
   mid: string;
   tail: string;
@@ -24,11 +27,11 @@ interface Palette {
 
 // Palettes proven in DataRainVariants (Dec 9): head/mid/trail per variant.
 const PALETTES: Palette[] = [
-  { name: "cyan", head: "#EAFDFF", mid: "#00E5FF", tail: "#00D8C8", glow: "0,229,255", glowSoft: "0,255,200" },
-  { name: "green", head: "#EFFFF0", mid: "#00FF66", tail: "#00E676", glow: "0,255,102", glowSoft: "0,255,150" },
-  { name: "blue", head: "#EAF4FF", mid: "#33B8FF", tail: "#2E7FFF", glow: "51,184,255", glowSoft: "0,213,255" },
-  { name: "purple", head: "#F5EAFF", mid: "#C07DFF", tail: "#9D4DFF", glow: "192,125,255", glowSoft: "166,77,255" },
-  { name: "red", head: "#FFECEE", mid: "#FF5566", tail: "#FF3355", glow: "255,85,102", glowSoft: "255,51,85" },
+  { name: "cyan", hue: 187, head: "#EAFDFF", mid: "#00E5FF", tail: "#00D8C8", glow: "0,229,255", glowSoft: "0,255,200" },
+  { name: "green", hue: 140, head: "#EFFFF0", mid: "#00FF66", tail: "#00E676", glow: "0,255,102", glowSoft: "0,255,150" },
+  { name: "blue", hue: 205, head: "#EAF4FF", mid: "#33B8FF", tail: "#2E7FFF", glow: "51,184,255", glowSoft: "0,213,255" },
+  { name: "purple", hue: 275, head: "#F5EAFF", mid: "#C07DFF", tail: "#9D4DFF", glow: "192,125,255", glowSoft: "166,77,255" },
+  { name: "red", hue: 350, head: "#FFECEE", mid: "#FF5566", tail: "#FF3355", glow: "255,85,102", glowSoft: "255,51,85" },
 ];
 
 type Col = {
@@ -50,7 +53,7 @@ interface RainParams {
   columns: Col[];
 }
 
-const deriveParams = (seed: number, density = 1): RainParams => {
+const deriveParams = (seed: number, density = 1, accentHue?: number, speed?: number): RainParams => {
   const rand = rngFor(seed);
   const cols = Math.max(
     24,
@@ -58,8 +61,15 @@ const deriveParams = (seed: number, density = 1): RainParams => {
   );
   const trail = rangeInt(rand, 12, 20);
   const heroCol = rangeInt(rand, 0, cols - 1);
-  const scanSweeps = pick(rand, [1, 2, 3]);
-  const palette = pick(rand, PALETTES);
+  // Slice 22 — speed scales whole cycle counts only (loop seam survives).
+  const scanSweeps = cycleCount(pick(rand, [1, 2, 3]), speed);
+  // The pick always runs so the rand stream (and the geometry) is
+  // identical to before; accentHue only chooses between proven sets.
+  const pickedPalette = pick(rand, PALETTES);
+  const palette =
+    accentHue !== undefined
+      ? pickPaletteByHue(PALETTES, accentHue)
+      : pickedPalette;
   const colW = 1280 / cols;
   const lineH = 28;
   const columns: Col[] = [];
@@ -70,7 +80,7 @@ const deriveParams = (seed: number, density = 1): RainParams => {
     }
     columns.push({
       x: i * colW + 6,
-      k: 1 + Math.floor(rand() * 2),
+      k: cycleCount(1 + Math.floor(rand() * 2), speed),
       phase: rand(),
       glyphs,
       flick: rand() * Math.PI * 2,
@@ -106,15 +116,17 @@ const Corner = ({
   />
 );
 
-export const DataRain: React.FC<TemplateProps> = ({ seed, density }) => {
+export const DataRain: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const params = useMemo(
-    () => deriveParams(seed, density ?? 1),
-    [seed, density],
+    () => deriveParams(seed, density ?? 1, accentHue, speed),
+    [seed, density, accentHue, speed],
   );
   const { colW, lineH, trail, scanSweeps, palette, columns } = params;
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
 
   // Scanline: whole sweeps per loop, phase-offset so it never sits on the top edge.
   const scanY = ((p * scanSweeps + 0.25) % 1) * 720;
@@ -124,7 +136,7 @@ export const DataRain: React.FC<TemplateProps> = ({ seed, density }) => {
   const glowY = Math.sin(2 * Math.PI * p) * 50;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: resolveBackground(background, "#000000"), overflow: "hidden" }}>
       {/* LAYER 1 — drifting glow field (the moving background) */}
       <div
         style={{
@@ -134,7 +146,7 @@ export const DataRain: React.FC<TemplateProps> = ({ seed, density }) => {
           width: 780,
           height: 580,
           borderRadius: "50%",
-          background: `radial-gradient(circle, rgba(${palette.glow},0.50) 0%, rgba(${palette.glowSoft},0.20) 45%, rgba(0,0,0,0) 70%)`,
+          background: `radial-gradient(circle, rgba(${palette.glow},${(0.5 * gs).toFixed(3)}) 0%, rgba(${palette.glowSoft},${(0.2 * gs).toFixed(3)}) 45%, rgba(0,0,0,0) 70%)`,
           filter: "blur(60px)",
         }}
       />
@@ -146,7 +158,7 @@ export const DataRain: React.FC<TemplateProps> = ({ seed, density }) => {
           width: 420,
           height: 320,
           borderRadius: "50%",
-          background: `radial-gradient(circle, rgba(${palette.glowSoft},0.44) 0%, rgba(${palette.glow},0.16) 50%, rgba(0,0,0,0) 70%)`,
+          background: `radial-gradient(circle, rgba(${palette.glowSoft},${(0.44 * gs).toFixed(3)}) 0%, rgba(${palette.glow},${(0.16 * gs).toFixed(3)}) 50%, rgba(0,0,0,0) 70%)`,
           filter: "blur(54px)",
         }}
       />
@@ -159,7 +171,7 @@ export const DataRain: React.FC<TemplateProps> = ({ seed, density }) => {
           top: 648,
           width: 1280,
           height: 72,
-          background: `linear-gradient(180deg, rgba(${palette.glow},0) 0%, rgba(${palette.glow},0.10) 100%)`,
+          background: `linear-gradient(180deg, rgba(${palette.glow},0) 0%, rgba(${palette.glow},${(0.1 * gs).toFixed(3)}) 100%)`,
         }}
       />
 

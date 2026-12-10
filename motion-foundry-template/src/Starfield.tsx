@@ -13,6 +13,7 @@
 
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { cycleCount, glowScale, resolveBackground, shiftHexHue, shiftRgbHue } from "./props";
 import { pick, range, rangeInt, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
@@ -54,7 +55,7 @@ interface StarParams {
   bandAngle: number;
 }
 
-const buildLayer = (rand: () => number, n: number, rMin: number, rMax: number): Star[] => {
+const buildLayer = (rand: () => number, n: number, rMin: number, rMax: number, accentHue?: number): Star[] => {
   const out: Star[] = [];
   for (let i = 0; i < n; i++) {
     const warm = rand() > 0.35; // most stars warm gold, not flat white
@@ -65,27 +66,31 @@ const buildLayer = (rand: () => number, n: number, rMin: number, rMax: number): 
       k: 1 + Math.floor(rand() * 2),
       phase: rand() * Math.PI * 2,
       base: 0.3 + rand() * 0.55,
-      hue: warm ? (rand() > 0.5 ? GOLD : DEEP_GOLD) : WARM_WHITE,
+      hue: warm
+        ? rand() > 0.5
+          ? shiftHexHue(GOLD, accentHue)
+          : shiftHexHue(DEEP_GOLD, accentHue)
+        : shiftHexHue(WARM_WHITE, accentHue),
     });
   }
   return out;
 };
 
-const deriveParams = (seed: number, density = 1): StarParams => {
+const deriveParams = (seed: number, density = 1, accentHue?: number, speed?: number): StarParams => {
   const rand = rngFor(seed);
   const scale = (n: number) =>
     Math.max(8, Math.round(n * density));
-  const far = buildLayer(rand, scale(rangeInt(rand, 160, 240)), 0.8, 1.7);
-  const mid = buildLayer(rand, scale(rangeInt(rand, 100, 140)), 1.7, 3.0);
-  const near = buildLayer(rand, scale(rangeInt(rand, 24, 40)), 3.0, 5.0);
+  const far = buildLayer(rand, scale(rangeInt(rand, 160, 240)), 0.8, 1.7, accentHue);
+  const mid = buildLayer(rand, scale(rangeInt(rand, 100, 140)), 1.7, 3.0, accentHue);
+  const near = buildLayer(rand, scale(rangeInt(rand, 24, 40)), 3.0, 5.0, accentHue);
   const heroCount = rangeInt(rand, 4, 7);
   const heroes: Hero[] = Array.from({ length: heroCount }, () => ({
     x: 120 + rand() * 1040,
     y: 80 + rand() * 560,
     size: range(rand, 20, 32),
-    k: 1 + Math.floor(rand() * 2),
+    k: cycleCount(1 + Math.floor(rand() * 2), speed),
     phase: rand() * Math.PI * 2,
-    hue: pick(rand, [GOLD, "#FFE27A", DEEP_GOLD]),
+    hue: shiftHexHue(pick(rand, [GOLD, "#FFE27A", DEEP_GOLD]), accentHue),
   }));
   const meteorCount = rangeInt(rand, 1, 4);
   const meteors: Meteor[] = Array.from({ length: meteorCount }, (_, i) => {
@@ -93,12 +98,12 @@ const deriveParams = (seed: number, density = 1): StarParams => {
     // coords (atan2 with y down): vx negative, vy positive.
     const angleDeg = range(rand, 140, 170);
     const angle = (angleDeg * Math.PI) / 180;
-    const speed = range(rand, 900, 1300); // px travelled per loop
+    const travel = range(rand, 900, 1300); // px travelled per loop
     return {
       startX: range(rand, 950, 1250),
       startY: range(rand, 40, 180),
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx: Math.cos(angle) * travel,
+      vy: Math.sin(angle) * travel,
       length: rangeInt(rand, 140, 220),
       offset: (i / meteorCount + rand() * 0.2) % 1,
     };
@@ -115,15 +120,19 @@ const deriveParams = (seed: number, density = 1): StarParams => {
   };
 };
 
-export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
+export const Starfield: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const params = useMemo(
-    () => deriveParams(seed, density ?? 1),
-    [seed, density],
+    () => deriveParams(seed, density ?? 1, accentHue, speed),
+    [seed, density, accentHue, speed],
   );
   const { far, mid, near, heroes, meteors, bandAngle } = params;
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
+  // Slice 22 — meteors cross cycleCount(1, speed) times per loop.
+  const meteorCycles = cycleCount(1, speed);
 
   // Milky-way band drifts slowly (1 whole cycle) — the moving background.
   const bandX = Math.sin(2 * Math.PI * p) * 90;
@@ -157,7 +166,7 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
   // Shooting stars: each crosses once per loop, staggered by offset.
   // Opacity envelope sin(pi*q) fades in after entering, out before exiting.
   const renderMeteor = (m: Meteor, key: string) => {
-    const q = (((p + m.offset) % 1) + 1) % 1; // 0..1 across the loop
+    const q = (((p * meteorCycles + m.offset) % 1) + 1) % 1; // 0..1 across the loop
     // Streak is visible only during the middle half of its cycle.
     const local = (q - 0.25) / 0.5; // 0..1 while visible, <0 / >1 while hidden
     if (local < 0 || local > 1) return null;
@@ -182,19 +191,19 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
           height: 4,
           borderRadius: 2,
           background:
-            "linear-gradient(90deg, rgba(255,233,176,0) 0%, rgba(255,233,176,0.9) 70%, #FFFFFF 100%)",
+            `linear-gradient(90deg, rgba(${shiftRgbHue("255,233,176", accentHue)},0) 0%, rgba(${shiftRgbHue("255,233,176", accentHue)},0.9) 70%, #FFFFFF 100%)`,
           filter: "blur(0.5px)",
           opacity: env * 0.95,
           transform: `rotate(${deg}deg)`,
           transformOrigin: "50% 50%",
-          boxShadow: "0 0 10px 2px rgba(255,201,77,0.7)",
+          boxShadow: `0 0 10px 2px rgba(${shiftRgbHue("255,201,77", accentHue)},${(0.7 * gs).toFixed(3)})`,
         }}
       />
     );
   };
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: resolveBackground(background, "#000000"), overflow: "hidden" }}>
       {/* LAYER 0 — deep navy night sky (saturated dark, not flat black).
           Proven values: #141440 centre — the sky itself is saturated,
           keeping sat(lit) above the gate. */}
@@ -203,6 +212,7 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
           position: "absolute",
           inset: 0,
           background:
+            background ??
             "radial-gradient(ellipse at 50% 42%, #141440 0%, #0A0A24 48%, #000000 100%)",
         }}
       />
@@ -277,7 +287,7 @@ export const Starfield: React.FC<TemplateProps> = ({ seed, density }) => {
                 height: s * 0.44,
                 borderRadius: "50%",
                 backgroundColor: "#FFFFFF",
-                boxShadow: `0 0 ${s * 0.9}px ${s * 0.35}px rgba(255,201,77,0.95)`,
+                boxShadow: `0 0 ${s * 0.9}px ${s * 0.35}px rgba(${shiftRgbHue("255,201,77", accentHue)},${(0.95 * gs).toFixed(3)})`,
               }}
             />
           </div>

@@ -10,6 +10,7 @@
 
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { cycleCount, glowScale, resolveBackground, shiftHexHue, shiftRgbHue } from "./props";
 import { pick, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
@@ -54,30 +55,50 @@ interface MandalaParams {
   petalScaleBase: number;
 }
 
-const deriveParams = (seed: number): MandalaParams => {
+const deriveParams = (seed: number, density = 1): MandalaParams => {
   const rand = rngFor(seed);
+  // Slice 22 — density nudges the fold count (denser = more points);
+  // at density 1 the pick is exactly as before.
+  const foldSet =
+    density >= 1.25 ? [8, 10, 12] : density <= 0.75 ? [6, 8] : [6, 8, 10, 12];
   return {
-    folds: pick(rand, [6, 8, 10, 12]),
+    folds: pick(rand, foldSet),
     dir: pick(rand, [1, -1] as const),
     petalScaleBase: 1.08 + rand() * 0.1,
   };
 };
 
-export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
+export const KaleidoMandala: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
-  const params = useMemo(() => deriveParams(seed), [seed]);
+  const params = useMemo(() => deriveParams(seed, density ?? 1), [seed, density]);
   const { folds, dir, petalScaleBase } = params;
+  // Slice 22 — the gold tones shift to accentHue (emerald prompt ->
+  // emerald mandala); no hue -> the proven gold, exactly as before.
+  const g = {
+    highlight: shiftHexHue("#FFF3B0", accentHue),
+    bright: shiftHexHue("#FFD700", accentHue),
+    rich: shiftHexHue("#FFB700", accentHue),
+    deep: shiftHexHue("#C98A1B", accentHue),
+    light: shiftHexHue("#FFE27A", accentHue),
+    mid: shiftHexHue("#FFC21C", accentHue),
+    backRgb: shiftRgbHue("255,183,0", accentHue),
+    coreLightRgb: shiftRgbHue("255,243,176", accentHue),
+    coreBrightRgb: shiftRgbHue("255,215,0", accentHue),
+  };
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
 
   // Whole-turn rotations (seamless): outer +1 turn, core -1 turn (or reversed).
-  const rotOuter = dir * p * 360;
-  const rotCore = -dir * p * 360;
+  // Slice 22 — speed scales whole cycle counts only (loop seam survives).
+  const rotOuter = dir * cycleCount(1, speed) * p * 360;
+  const rotCore = -dir * cycleCount(1, speed) * p * 360;
   // Breathing morph: petals scale (2 cycles), whole mandala breathes (1 cycle).
-  const petalScale = 1 + 0.06 * Math.sin(2 * Math.PI * 2 * p);
-  const breathe = 1 + 0.02 * Math.sin(2 * Math.PI * p);
+  const petalScale = 1 + 0.06 * Math.sin(2 * Math.PI * cycleCount(2, speed) * p);
+  const breathe = 1 + 0.02 * Math.sin(2 * Math.PI * cycleCount(1, speed) * p);
   // Centre glow pulses gently (2 cycles, shallow so the gate never dips).
-  const glowPulse = 0.9 + 0.1 * Math.sin(2 * Math.PI * 2 * p);
+  const glowPulse = 0.9 + 0.1 * Math.sin(2 * Math.PI * cycleCount(2, speed) * p);
 
   const sparkles = Array.from({ length: folds }, (_, i) => {
     const ang = (i * Math.PI * 2) / folds + Math.PI / folds;
@@ -91,7 +112,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: resolveBackground(background, "#000000"), overflow: "hidden" }}>
       {/* LAYER 1 — faint warm back glow behind the mandala (depth only) */}
       <div
         style={{
@@ -102,7 +123,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
           height: 760,
           borderRadius: "50%",
           background:
-            "radial-gradient(circle, rgba(255,183,0,0.12) 0%, rgba(255,183,0,0.04) 45%, rgba(0,0,0,0) 70%)",
+            `radial-gradient(circle, rgba(${g.backRgb},${(0.12 * gs).toFixed(3)}) 0%, rgba(${g.backRgb},${(0.04 * gs).toFixed(3)}) 45%, rgba(0,0,0,0) 70%)`,
           filter: "blur(30px)",
           opacity: glowPulse,
         }}
@@ -116,20 +137,20 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
       >
         <defs>
           <radialGradient id="goldCore" cx="50%" cy="42%" r="65%">
-            <stop offset="0%" stopColor="#FFF3B0" />
-            <stop offset="45%" stopColor="#FFD700" />
-            <stop offset="80%" stopColor="#FFB700" />
-            <stop offset="100%" stopColor="#C98A1B" />
+            <stop offset="0%" stopColor={g.highlight} />
+            <stop offset="45%" stopColor={g.bright} />
+            <stop offset="80%" stopColor={g.rich} />
+            <stop offset="100%" stopColor={g.deep} />
           </radialGradient>
           <linearGradient id="goldPetal" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFE27A" />
-            <stop offset="55%" stopColor="#FFC21C" />
-            <stop offset="100%" stopColor="#C98A1B" />
+            <stop offset="0%" stopColor={g.light} />
+            <stop offset="55%" stopColor={g.mid} />
+            <stop offset="100%" stopColor={g.deep} />
           </linearGradient>
           <radialGradient id="goldDisc" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFB700" stopOpacity="0.12" />
-            <stop offset="60%" stopColor="#FFB700" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#FFB700" stopOpacity="0" />
+            <stop offset="0%" stopColor={g.rich} stopOpacity={(0.12 * gs).toFixed(3)} />
+            <stop offset="60%" stopColor={g.rich} stopOpacity={(0.05 * gs).toFixed(3)} />
+            <stop offset="100%" stopColor={g.rich} stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -138,8 +159,8 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
           {/* Soft gold disc behind the mandala — lifts lit% + lum, warm halo */}
           <circle cx={CX} cy={CY} r={350} fill="url(#goldDisc)" />
           {/* Outer thin circles (static — circles show no rotation) */}
-          <circle cx={CX} cy={CY} r={348} fill="none" stroke="#FFE27A" strokeWidth={2} opacity={0.55} />
-          <circle cx={CX} cy={CY} r={314} fill="none" stroke="#FFB700" strokeWidth={1.5} opacity={0.4} />
+          <circle cx={CX} cy={CY} r={348} fill="none" stroke={g.light} strokeWidth={2} opacity={0.55} />
+          <circle cx={CX} cy={CY} r={314} fill="none" stroke={g.rich} strokeWidth={1.5} opacity={0.4} />
 
           {/* Dot ring at R=314 */}
           {Array.from({ length: folds * 2 + 4 }).map((_, i) => {
@@ -150,7 +171,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
                 cx={CX + 314 * Math.cos(ang)}
                 cy={CY + 314 * Math.sin(ang)}
                 r={i % 2 === 0 ? 5 : 3.5}
-                fill={i % 2 === 0 ? "#FFD700" : "#FFE27A"}
+                fill={i % 2 === 0 ? g.bright : g.light}
                 opacity={0.9}
               />
             );
@@ -167,8 +188,8 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
                   key={`dia-${i}`}
                   d={DIAMOND_PATH}
                   transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((ang * 180) / Math.PI + 90).toFixed(1)})`}
-                  fill={i % 2 === 0 ? "#FFB700" : "#FFD700"}
-                  stroke="#FFE27A"
+                  fill={i % 2 === 0 ? g.rich : g.bright}
+                  stroke={g.light}
                   strokeWidth={1}
                   opacity={0.95}
                 />
@@ -183,7 +204,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
               <polygon
                 key={`spk-${i}`}
                 points={sparklePoints(s.x, s.y, s.s)}
-                fill="#FFF3B0"
+                fill={g.highlight}
                 opacity={tw}
               />
             );
@@ -200,11 +221,11 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
                   key={`petal-${i}`}
                   transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((ang * 180) / Math.PI + 90).toFixed(1)}) scale(${(petalScaleBase * petalScale).toFixed(4)})`}
                 >
-                  <path d={PETAL_PATH} fill="url(#goldPetal)" stroke="#FFE27A" strokeWidth={1.5} />
+                  <path d={PETAL_PATH} fill="url(#goldPetal)" stroke={g.light} strokeWidth={1.5} />
                   {/* Petal inner vein */}
                   <path
                     d="M 0 -78 L 0 26"
-                    stroke="#FFF3B0"
+                    stroke={g.highlight}
                     strokeWidth={2}
                     opacity={0.7}
                     fill="none"
@@ -223,21 +244,21 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
                 cx={CX + 126 * Math.cos(ang)}
                 cy={CY + 126 * Math.sin(ang)}
                 r={7}
-                fill="#FFD700"
-                stroke="#FFF3B0"
+                fill={g.bright}
+                stroke={g.highlight}
                 strokeWidth={1}
               />
             );
           })}
-          <circle cx={CX} cy={CY} r={126} fill="none" stroke="#FFB700" strokeWidth={1.5} opacity={0.5} />
+          <circle cx={CX} cy={CY} r={126} fill="none" stroke={g.rich} strokeWidth={1.5} opacity={0.5} />
           {/* Annulus bands — fill the gaps, lift lit% */}
-          <circle cx={CX} cy={CY} r={170} fill="none" stroke="#FFB700" strokeWidth={8} opacity={0.45} />
-          <circle cx={CX} cy={CY} r={60} fill="none" stroke="#FFD700" strokeWidth={5} opacity={0.5} />
+          <circle cx={CX} cy={CY} r={170} fill="none" stroke={g.rich} strokeWidth={8} opacity={0.45} />
+          <circle cx={CX} cy={CY} r={60} fill="none" stroke={g.bright} strokeWidth={5} opacity={0.5} />
 
           {/* CORE — N-point star, counter-rotates */}
           <g transform={`rotate(${rotCore.toFixed(2)} ${CX} ${CY})`}>
-            <polygon points={starPoints(folds, 92, 36)} fill="url(#goldCore)" stroke="#FFF3B0" strokeWidth={2} />
-            <polygon points={starPoints(folds, 50, 20)} fill="#C98A1B" stroke="#FFD700" strokeWidth={1.5} />
+            <polygon points={starPoints(folds, 92, 36)} fill="url(#goldCore)" stroke={g.highlight} strokeWidth={2} />
+            <polygon points={starPoints(folds, 50, 20)} fill={g.deep} stroke={g.bright} strokeWidth={1.5} />
           </g>
 
           {/* Bright centre dot — the only strong glow source */}
@@ -247,7 +268,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
             cy={CY}
             r={11}
             fill="none"
-            stroke="#FFD700"
+            stroke={g.bright}
             strokeWidth={2}
             opacity={0.8}
           />
@@ -264,7 +285,7 @@ export const KaleidoMandala: React.FC<TemplateProps> = ({ seed }) => {
           height: 120,
           borderRadius: "50%",
           background:
-            "radial-gradient(circle, rgba(255,243,176,0.55) 0%, rgba(255,215,0,0.18) 45%, rgba(0,0,0,0) 70%)",
+            `radial-gradient(circle, rgba(${g.coreLightRgb},${(0.55 * gs).toFixed(3)}) 0%, rgba(${g.coreBrightRgb},${(0.18 * gs).toFixed(3)}) 45%, rgba(0,0,0,0) 70%)`,
           filter: "blur(6px)",
           opacity: glowPulse,
           pointerEvents: "none",

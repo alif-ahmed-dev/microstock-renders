@@ -8,17 +8,20 @@
 
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { cycleCount, glowScale, pickPaletteByHue, resolveBackground } from "./props";
 import { pick, range, rangeInt, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
 interface RipplePalette {
+  /** Dominant hue of the first hue — Slice 22: accentHue picks the nearest set. */
+  hue: number;
   hues: string[]; // "r,g,b" pairs, one per source (cycled)
   core: string;
 }
 
 const PALETTES: RipplePalette[] = [
-  { hues: ["0,229,192", "0,216,255"], core: "#C8FFF4" },
-  { hues: ["0,180,255", "120,120,255"], core: "#D8E8FF" },
+  { hue: 165, hues: ["0,229,192", "0,216,255"], core: "#C8FFF4" },
+  { hue: 200, hues: ["0,180,255", "120,120,255"], core: "#D8E8FF" },
 ];
 
 type Source = { x: number; y: number; hue: string; offset: number };
@@ -33,9 +36,15 @@ interface RippleParams {
   palette: RipplePalette;
 }
 
-const deriveParams = (seed: number, density = 1): RippleParams => {
+const deriveParams = (seed: number, density = 1, accentHue?: number, speed?: number): RippleParams => {
   const rand = rngFor(seed);
-  const palette = pick(rand, PALETTES);
+  // The pick always runs so the rand stream (and the geometry) is
+  // identical to before; accentHue only chooses between proven sets.
+  const pickedPalette = pick(rand, PALETTES);
+  const palette =
+    accentHue !== undefined
+      ? pickPaletteByHue(PALETTES, accentHue)
+      : pickedPalette;
   const sourceCount = rangeInt(rand, 1, 3);
   const sources: Source[] = [];
   // Sources spread horizontally with a minimum separation.
@@ -56,12 +65,14 @@ const deriveParams = (seed: number, density = 1): RippleParams => {
     x: 120 + rand() * 1040,
     y: 90 + rand() * 540,
     r: 1.5 + rand() * 2.5,
-    k: 1 + Math.floor(rand() * 2),
+    k: cycleCount(1 + Math.floor(rand() * 2), speed),
     phase: rand() * Math.PI * 2,
   }));
   return {
     sources,
-    ringsPerSource: rangeInt(rand, 6, 10),
+    // Slice 22 — the ring count IS the whole-cycle count: one
+    // expansion per ring per loop, so speed scales it directly.
+    ringsPerSource: cycleCount(rangeInt(rand, 6, 10), speed),
     maxR: rangeInt(rand, 560, 720),
     minR: 40,
     sparks,
@@ -69,22 +80,24 @@ const deriveParams = (seed: number, density = 1): RippleParams => {
   };
 };
 
-export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
+export const RippleRings: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const params = useMemo(
-    () => deriveParams(seed, density ?? 1),
-    [seed, density],
+    () => deriveParams(seed, density ?? 1, accentHue, speed),
+    [seed, density, accentHue, speed],
   );
   const { sources, ringsPerSource, maxR, minR, sparks, palette } = params;
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
 
   // Back glow blobs drift in whole-cycle circles (the moving background).
   const blobX = Math.cos(2 * Math.PI * p) * 70;
   const blobY = Math.sin(2 * Math.PI * p) * 46;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000000", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: resolveBackground(background, "#000000"), overflow: "hidden" }}>
       {/* LAYER 1 — drifting back glow (moving background, low + soft) */}
       <div
         style={{
@@ -94,7 +107,7 @@ export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
           width: 560,
           height: 420,
           borderRadius: "50%",
-          background: `radial-gradient(circle, rgba(${palette.hues[0]},0.26) 0%, rgba(${palette.hues[0]},0.08) 50%, rgba(0,0,0,0) 70%)`,
+          background: `radial-gradient(circle, rgba(${palette.hues[0]},${(0.26 * gs).toFixed(3)}) 0%, rgba(${palette.hues[0]},${(0.08 * gs).toFixed(3)}) 50%, rgba(0,0,0,0) 70%)`,
           filter: "blur(24px)",
         }}
       />
@@ -106,7 +119,7 @@ export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
           width: 520,
           height: 400,
           borderRadius: "50%",
-          background: `radial-gradient(circle, rgba(${palette.hues[1 % palette.hues.length]},0.26) 0%, rgba(${palette.hues[1 % palette.hues.length]},0.08) 50%, rgba(0,0,0,0) 70%)`,
+          background: `radial-gradient(circle, rgba(${palette.hues[1 % palette.hues.length]},${(0.26 * gs).toFixed(3)}) 0%, rgba(${palette.hues[1 % palette.hues.length]},${(0.08 * gs).toFixed(3)}) 50%, rgba(0,0,0,0) 70%)`,
           filter: "blur(24px)",
         }}
       />
@@ -148,7 +161,7 @@ export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
                   border: `${w.toFixed(1)}px solid rgba(${s.hue},1)`,
                   filter: "blur(1px)",
                   opacity: op,
-                  boxShadow: `0 0 10px 2px rgba(${s.hue},0.55)`,
+                  boxShadow: `0 0 10px 2px rgba(${s.hue},${(0.55 * gs).toFixed(3)})`,
                 }}
               />
             </div>
@@ -171,7 +184,7 @@ export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
               borderRadius: "50%",
               backgroundColor: palette.core,
               opacity: tw * 0.85,
-              boxShadow: `0 0 6px 2px rgba(${palette.hues[0]},0.8)`,
+              boxShadow: `0 0 6px 2px rgba(${palette.hues[0]},${(0.8 * gs).toFixed(3)})`,
             }}
           />
         );
@@ -193,7 +206,7 @@ export const RippleRings: React.FC<TemplateProps> = ({ seed, density }) => {
                 borderRadius: "50%",
                 background:
                   "radial-gradient(circle, #FFFFFF 0%, #C8FFF4 45%, rgba(0,229,192,0.9) 100%)",
-                boxShadow: `0 0 36px 12px rgba(${s.hue},0.85), 0 0 70px 22px rgba(${s.hue},0.30)`,
+                boxShadow: `0 0 36px 12px rgba(${s.hue},${(0.85 * gs).toFixed(3)}), 0 0 70px 22px rgba(${s.hue},${(0.3 * gs).toFixed(3)})`,
               }}
             />
             <div

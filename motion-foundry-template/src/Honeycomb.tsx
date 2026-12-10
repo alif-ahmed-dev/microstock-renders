@@ -8,6 +8,7 @@
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { clamp, glowBlob, ramp, vignette } from "./seed47";
+import { cycleCount, glowScale, resolveBackground } from "./props";
 import { pick, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
@@ -33,17 +34,32 @@ interface HoneyParams {
   hexes: Hex[];
 }
 
-const deriveParams = (seed: number): HoneyParams => {
+const deriveParams = (seed: number, density = 1, accentHue?: number, speed?: number): HoneyParams => {
   const rand = rngFor(seed);
-  const cell = pick(rand, [44, 52, 60]);
+  // Slice 22 — density scales the cell size (denser = smaller cells =
+  // more hexes); at density 1 the pick is exactly as before.
+  const cell = Math.max(
+    36,
+    Math.min(72, Math.round(pick(rand, [44, 52, 60]) / density)),
+  );
   const origin = pick(rand, [
     { x: 640, y: 360 },
     { x: 480, y: 300 },
     { x: 800, y: 420 },
     { x: 640, y: 250 },
   ]);
-  const expansions = pick(rand, [2, 3, 4]);
-  const cyan = rand() > 0.5;
+  // Slice 22 — speed scales whole cycle counts only (loop seam survives).
+  const expansions = cycleCount(pick(rand, [2, 3, 4]), speed);
+  // The roll always runs so the rand stream (and the geometry) is
+  // identical to before; accentHue only chooses between the two proven
+  // variants (teal ~160, cyan ~187).
+  const cyanRoll = rand();
+  const hueDist = (a: number, b: number) =>
+    Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  const cyan =
+    accentHue !== undefined
+      ? hueDist(accentHue, 187) < hueDist(accentHue, 160)
+      : cyanRoll > 0.5;
   const DX = Math.sqrt(3) * cell;
   const DY = 1.5 * cell;
   const hexes: Hex[] = [];
@@ -59,11 +75,18 @@ const deriveParams = (seed: number): HoneyParams => {
   return { cell, originX: origin.x, originY: origin.y, expansions, cyan, hexes };
 };
 
-export const Honeycomb: React.FC<TemplateProps> = ({ seed }) => {
+export const Honeycomb: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
-  const params = useMemo(() => deriveParams(seed), [seed]);
+  const params = useMemo(
+    () => deriveParams(seed, density ?? 1, accentHue, speed),
+    [seed, density, accentHue, speed],
+  );
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
+  // Slice 22 — the prompt's background wins over the template's own.
+  const bg = resolveBackground(background, BG);
   const { cell, expansions, cyan, hexes } = params;
 
   // Pulse front: whole expansions per loop, max radius ~740.
@@ -74,9 +97,9 @@ export const Honeycomb: React.FC<TemplateProps> = ({ seed }) => {
   const darkStroke = cyan ? "#00B8D8" : "#00C8A0";
 
   return (
-    <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
-      <div style={glowBlob(400, 130, 500, 440, `rgba(${litCol},0.20)`, 1, 90)} />
-      <div style={glowBlob(820, 400, 380, 300, `rgba(${litCol},0.14)`, 1, 70)} />
+    <AbsoluteFill style={{ backgroundColor: bg, overflow: "hidden" }}>
+      <div style={glowBlob(400, 130, 500, 440, `rgba(${litCol},${(0.2 * gs).toFixed(3)})`, 1, 90)} />
+      <div style={glowBlob(820, 400, 380, 300, `rgba(${litCol},${(0.14 * gs).toFixed(3)})`, 1, 70)} />
 
       <svg width={1280} height={720} style={{ position: "absolute", left: 0, top: 0 }}>
         {hexes.map((h, i) => {
@@ -102,7 +125,7 @@ export const Honeycomb: React.FC<TemplateProps> = ({ seed }) => {
               opacity={0.35 + 0.65 * edge * (0.45 + 0.55 * lit)}
               style={
                 lit > 0.7
-                  ? { filter: `drop-shadow(0 0 8px rgba(${litCol},0.8))` }
+                  ? { filter: `drop-shadow(0 0 8px rgba(${litCol},${(0.8 * gs).toFixed(3)}))` }
                   : undefined
               }
             />
@@ -110,7 +133,7 @@ export const Honeycomb: React.FC<TemplateProps> = ({ seed }) => {
         })}
       </svg>
 
-      <div style={vignette(BG)} />
+      <div style={vignette(bg)} />
     </AbsoluteFill>
   );
 };

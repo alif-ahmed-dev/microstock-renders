@@ -10,11 +10,14 @@
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { GRAIN, MASK_X } from "./loop47";
+import { cycleCount, glowScale, pickPaletteByHue, resolveBackground } from "./props";
 import { pick, range, rangeInt, rngFor } from "./seed";
 import type { TemplateProps } from "./types";
 
 interface AuroraPalette {
   name: string;
+  /** Dominant hue of the ribbon glow — Slice 22: accentHue picks the nearest set. */
+  hue: number;
   sky: string;
   glowA: string; // "r,g,b" first glow blob
   glowB: string;
@@ -27,6 +30,7 @@ interface AuroraPalette {
 const PALETTES: AuroraPalette[] = [
   {
     name: "green",
+    hue: 150,
     sky: "linear-gradient(180deg, #01140a 0%, #034d24 42%, #012a3a 78%, #001a12 100%)",
     glowA: "0,255,150",
     glowB: "0,229,192",
@@ -41,6 +45,7 @@ const PALETTES: AuroraPalette[] = [
   },
   {
     name: "purple-pink",
+    hue: 320,
     sky: "linear-gradient(180deg, #16002b 0%, #4d0066 40%, #2b0047 75%, #12001f 100%)",
     glowA: "255,46,166",
     glowB: "166,77,255",
@@ -55,6 +60,7 @@ const PALETTES: AuroraPalette[] = [
   },
   {
     name: "blue-teal",
+    hue: 190,
     sky: "linear-gradient(180deg, #001233 0%, #003a6e 42%, #005a66 78%, #001a33 100%)",
     glowA: "0,213,255",
     glowB: "0,255,179",
@@ -69,6 +75,7 @@ const PALETTES: AuroraPalette[] = [
   },
   {
     name: "gold-amber",
+    hue: 45,
     sky: "linear-gradient(180deg, #1a0f00 0%, #5c3600 42%, #3d2200 78%, #140a00 100%)",
     glowA: "255,194,26",
     glowB: "255,138,0",
@@ -83,6 +90,7 @@ const PALETTES: AuroraPalette[] = [
   },
   {
     name: "blue-violet",
+    hue: 260,
     sky: "linear-gradient(180deg, #05001f 0%, #220066 42%, #0a1a66 78%, #000a2e 100%)",
     glowA: "122,77,255",
     glowB: "0,229,255",
@@ -108,9 +116,15 @@ interface AuroraParams {
   coreY: number;
 }
 
-const deriveParams = (seed: number, density = 1): AuroraParams => {
+const deriveParams = (seed: number, density = 1, accentHue?: number, speed?: number): AuroraParams => {
   const rand = rngFor(seed);
-  const palette = pick(rand, PALETTES);
+  // The pick always runs so the rand stream (and the geometry) is
+  // identical to before; accentHue only chooses between proven sets.
+  const pickedPalette = pick(rand, PALETTES);
+  const palette =
+    accentHue !== undefined
+      ? pickPaletteByHue(PALETTES, accentHue)
+      : pickedPalette;
   const starCount = Math.max(
     40,
     Math.min(110, Math.round(rangeInt(rand, 50, 90) * density)),
@@ -120,7 +134,7 @@ const deriveParams = (seed: number, density = 1): AuroraParams => {
     y: rand() * 400,
     r: 1 + rand() * 2.2,
     ph: rand() * Math.PI * 2,
-    k: 1 + Math.floor(rand() * 2),
+    k: cycleCount(1 + Math.floor(rand() * 2), speed),
   }));
   const ribCount = rangeInt(rand, 3, 5);
   const ribs: Rib[] = Array.from({ length: ribCount }, (_, i) => ({
@@ -129,7 +143,7 @@ const deriveParams = (seed: number, density = 1): AuroraParams => {
     h: rangeInt(rand, 150, 260),
     grad: palette.ribs[i % palette.ribs.length],
     op: 0.7 + rand() * 0.15,
-    sp: pick(rand, [1, 2]),
+    sp: cycleCount(pick(rand, [1, 2]), speed),
     ph: rand() * Math.PI * 2,
     dx: range(rand, 80, 140) * (rand() > 0.5 ? 1 : -1),
   }));
@@ -142,20 +156,22 @@ const deriveParams = (seed: number, density = 1): AuroraParams => {
   };
 };
 
-export const AuroraCurtains: React.FC<TemplateProps> = ({ seed, density }) => {
+export const AuroraCurtains: React.FC<TemplateProps> = ({ seed, density, speed, accentHue, background, glow }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const params = useMemo(
-    () => deriveParams(seed, density ?? 1),
-    [seed, density],
+    () => deriveParams(seed, density ?? 1, accentHue, speed),
+    [seed, density, accentHue, speed],
   );
   const { palette, stars, ribs, coreX, coreY } = params;
+  // Slice 22 — glow strength: 1 at the studio default (0.45).
+  const gs = glowScale(glow);
 
   return (
-    <AbsoluteFill style={{ background: palette.sky, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: 180 + Math.cos(2 * Math.PI * p) * 70, top: 60 + Math.sin(2 * Math.PI * p) * 36, width: 900, height: 560, borderRadius: "50%", background: `radial-gradient(circle, rgba(${palette.glowA},0.42) 0%, rgba(${palette.glowB},0.16) 50%, rgba(0,0,0,0) 70%)`, filter: "blur(55px)" }} />
-      <div style={{ position: "absolute", left: 700 - Math.cos(2 * Math.PI * p) * 70, top: 330 - Math.sin(2 * Math.PI * p) * 36, width: 560, height: 380, borderRadius: "50%", background: `radial-gradient(circle, rgba(${palette.glowB},0.4) 0%, rgba(${palette.glowA},0.14) 55%, rgba(0,0,0,0) 70%)`, filter: "blur(50px)" }} />
+    <AbsoluteFill style={{ background: resolveBackground(background, palette.sky), overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 180 + Math.cos(2 * Math.PI * p) * 70, top: 60 + Math.sin(2 * Math.PI * p) * 36, width: 900, height: 560, borderRadius: "50%", background: `radial-gradient(circle, rgba(${palette.glowA},${(0.42 * gs).toFixed(3)}) 0%, rgba(${palette.glowB},${(0.16 * gs).toFixed(3)}) 50%, rgba(0,0,0,0) 70%)`, filter: "blur(55px)" }} />
+      <div style={{ position: "absolute", left: 700 - Math.cos(2 * Math.PI * p) * 70, top: 330 - Math.sin(2 * Math.PI * p) * 36, width: 560, height: 380, borderRadius: "50%", background: `radial-gradient(circle, rgba(${palette.glowB},${(0.4 * gs).toFixed(3)}) 0%, rgba(${palette.glowA},${(0.14 * gs).toFixed(3)}) 55%, rgba(0,0,0,0) 70%)`, filter: "blur(50px)" }} />
       {stars.map((s, i) => (
         <div key={i} style={{ position: "absolute", left: s.x, top: s.y, width: s.r * 2, height: s.r * 2, borderRadius: "50%", background: palette.star, opacity: 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(2 * Math.PI * s.k * p + s.ph)), boxShadow: `0 0 6px rgba(${palette.starGlow},0.9)` }} />
       ))}
@@ -171,7 +187,7 @@ export const AuroraCurtains: React.FC<TemplateProps> = ({ seed, density }) => {
         );
       })}
       {/* Hero core glow, centre */}
-      <div style={{ position: "absolute", left: coreX + Math.sin(2 * Math.PI * p) * 60, top: coreY, width: 240, height: 120, borderRadius: "50%", background: `radial-gradient(ellipse, rgba(255,255,255,0.95) 0%, rgba(${palette.core},0.55) 40%, rgba(${palette.core},0) 70%)`, filter: "blur(10px)", opacity: 0.85 + 0.15 * Math.sin(2 * Math.PI * 2 * p) }} />
+      <div style={{ position: "absolute", left: coreX + Math.sin(2 * Math.PI * p) * 60, top: coreY, width: 240, height: 120, borderRadius: "50%", background: `radial-gradient(ellipse, rgba(255,255,255,0.95) 0%, rgba(${palette.core},${(0.55 * gs).toFixed(3)}) 40%, rgba(${palette.core},0) 70%)`, filter: "blur(10px)", opacity: 0.85 + 0.15 * Math.sin(2 * Math.PI * 2 * p) }} />
       <div style={{ position: "absolute", inset: 0, backgroundImage: GRAIN, opacity: 0.09, mixBlendMode: "overlay" }} />
     </AbsoluteFill>
   );
