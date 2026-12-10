@@ -3,15 +3,20 @@
 # Dispatch contract (bound by Slice 4: functions/api/jobs/dispatch.ts
 # and functions/_lib/github.ts — RENDER_WORKFLOW_FILE = 'render.yml',
 # RENDER_WORKFLOW_REF = 'main'). Inputs are strings:
-#   template: one of the 10 template ids (see src/templates.ts)
+#   template: one of the 10 template ids (see src/templates.ts), or
+#     'generated' (Slice 14: the Generated composition, overwritten per
+#     generation by POST /api/jobs/generated before the validate run)
 #   prompt:   original prompt (record only; not used by the render)
 #   props:    JSON object of TemplateProps overrides (default '{}')
 #   seed:     integer as string (authoritative seed, wins over props.seed)
-#   target:   'preview' (720p 10s) or 'final' (4K 20s, true CBR 25 Mbps)
+#   target:   'preview' (720p 10s), 'final' (4K 20s, true CBR 25 Mbps),
+#     or 'validate' (Slice 14: tsc + 3 still frames + QC gates for a
+#     generated composition — no video is rendered)
 #
-# Artifact name: render-<template>-<seed>. The SaaS artifact endpoint
-# prefers `render-<jobId>` and falls back to the first `render-*`
-# artifact of the run, so this naming is part of the contract.
+# Artifact name: render-<template>-<seed> (preview/final), or
+# validate-generated-<seed> (validate). The SaaS artifact endpoint
+# prefers `render-<jobId>` and falls back to the first `render-*` or
+# `validate-*` artifact of the run, so this naming is part of the contract.
 #
 # PROJECT_DIR env: repo root by default ('.'). The render test copies
 # this workflow into the microstock-renders repo with
@@ -24,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       template:
-        description: "Template id (one of the 10 niche templates)"
+        description: "Template id (one of the 10 niche templates, or 'generated')"
         required: true
         type: string
       prompt:
@@ -43,12 +48,13 @@ on:
         type: string
         default: "0"
       target:
-        description: "preview (720p 10s) or final (4K 20s)"
+        description: "preview (720p 10s), final (4K 20s), or validate (generated comp QC)"
         required: false
         type: choice
         options:
           - preview
           - final
+          - validate
         default: preview
 
 env:
@@ -88,11 +94,12 @@ jobs:
             starfield) COMP_ID=Starfield ;;
             kaleido-mandala) COMP_ID=KaleidoMandala ;;
             neon-lines) COMP_ID=NeonLines ;;
+            generated) COMP_ID=Generated ;;
             *) echo "unknown template: $TEMPLATE" >&2; exit 1 ;;
           esac
           export COMP_ID
           case "$TARGET" in
-            preview|final) ;;
+            preview|final|validate) ;;
             *) echo "unknown target: $TARGET" >&2; exit 1 ;;
           esac
           node -e '
@@ -114,6 +121,44 @@ jobs:
       - name: Install dependencies
         working-directory: ${{ env.PROJECT_DIR }}
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Validate generated composition (tsc + 3 frames + QC gates)
+        if: inputs.target == 'validate'
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          COMP_ID: ${{ env.COMP_ID }}
+          PROPS_JSON: ${{ env.PROPS_JSON }}
+        run: |
+          set -euo pipefail
+          # Slice 14: a generated composition must prove itself before any
+          # preview is shown. Typecheck first, then render 3 still frames
+          # (start / middle / last), then run the QC gates (luminance,
+          # lit %, saturation, loop seam) — the exact Dec 9 gates.
+          # Any failure fails this step, so the run conclusion is 'failure'
+          # and the SaaS falls back to the nearest proven template.
+          npx tsc --noEmit
+          mkdir -p out
+          for F in 0 300 599; do
+            npx remotion still "$COMP_ID" "out/frame-$F.png" \
+              --props="$PROPS_JSON" --frame="$F" \
+              --gl=swiftshader --chrome-mode=chrome-for-testing \
+              --chromium-flags='{"enable-unsafe-swiftshader":true}' \
+              --concurrency=1
+          done
+          pip install -q numpy pillow
+          python3 scripts/qc_validate.py out/frame-0.png out/frame-300.png out/frame-599.png
+
+      - name: Upload validation artifact
+        if: inputs.target == 'validate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: validate-generated-${{ env.SEED }}
+          path: |
+            ${{ env.PROJECT_DIR }}/out/frame-0.png
+            ${{ env.PROJECT_DIR }}/out/frame-300.png
+            ${{ env.PROJECT_DIR }}/out/frame-599.png
+            ${{ env.PROJECT_DIR }}/out/validation.json
+          if-no-files-found: error
 
       - name: Render preview (720p 10s)
         if: inputs.target == 'preview'
@@ -168,6 +213,7 @@ jobs:
             -of default=noprint_wrappers=1 "out/$OUT_FILE"
 
       - name: Upload artifact
+        if: inputs.target != 'validate'
         uses: actions/upload-artifact@v4
         with:
           name: render-${{ inputs.template }}-${{ env.SEED }}
