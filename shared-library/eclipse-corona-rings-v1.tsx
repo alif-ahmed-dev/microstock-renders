@@ -5,7 +5,7 @@
 //
 // SHIPPED DEFAULT: "Eclipse Corona" v1 — the first library mold
 // (golden eclipse corona rings pulsing on black). A dark disc eclipses
-// the centre; 24 corona rays breathe outward and sparks orbit it.
+// the centre; 36 corona rays breathe outward and sparks orbit it.
 // Every motion is a pure function of p = frame / 600 with whole cycle
 // counts only, so the 10 s loop is seamless. Hues: gold/amber on
 // near-black (2 hues). No title text; the disc is the single hero.
@@ -27,8 +27,8 @@ const H = 720;
 const CX = W / 2;
 const CY = H / 2;
 const DISC_R = 150;
-const RAY_COUNT = 24;
-const SPARK_COUNT = 42;
+const RAY_COUNT = 36;
+const SPARK_COUNT = 70;
 
 export const Generated: React.FC<TemplateProps> = ({ seed }) => {
   const frame = useCurrentFrame();
@@ -41,8 +41,8 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
     const angle = (i / RAY_COUNT) * 360;
     const phase = (i / RAY_COUNT) * Math.PI * 2;
     const len = 150 + 90 * (0.5 + 0.5 * Math.sin(cycle + phase));
-    const width = 2 + rng() * 2;
-    return { angle, len, width, opacity: 0.55 + 0.35 * Math.sin(cycle * 2 + phase) };
+    const width = 3 + rng() * 3;
+    return { angle, len, width, opacity: 0.75 + 0.25 * Math.sin(cycle * 2 + phase) };
   });
 
   // Orbiting sparks: integer orbits per loop (1–3) so the loop is seamless.
@@ -55,7 +55,7 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
     return {
       x: CX + Math.cos(angle) * orbit,
       y: CY + Math.sin(angle) * orbit * 0.62,
-      s: 2 + rng() * 4,
+      s: 3 + rng() * 5,
       opacity: twinkle,
     };
   });
@@ -64,12 +64,12 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
   const dust = Array.from({ length: 60 }, (_, i) => {
     const x = rng() * W;
     const y = rng() * H;
-    const twinkle = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(cycle + i * 1.7));
+    const twinkle = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(cycle + i * 1.7));
     return { x, y, opacity: twinkle };
   });
 
   const discScale = 1 + 0.02 * Math.sin(cycle);
-  const poolOpacity = 0.5 + 0.2 * Math.sin(cycle);
+  const poolOpacity = 0.75 + 0.2 * Math.sin(cycle);
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#050510' }}>
@@ -83,7 +83,7 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
           height: 680,
           borderRadius: '50%',
           background:
-            'radial-gradient(circle, rgba(245,185,66,0.28) 0%, rgba(245,185,66,0.08) 45%, rgba(245,185,66,0) 70%)',
+            'radial-gradient(circle, rgba(245,185,66,0.5) 0%, rgba(245,185,66,0.18) 45%, rgba(245,185,66,0) 70%)',
           opacity: poolOpacity,
         }}
       />
@@ -124,7 +124,7 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
               width: r.width,
               height: r.len,
               background:
-                'linear-gradient(to bottom, rgba(245,185,66,0.9), rgba(255,140,26,0.25) 70%, rgba(255,140,26,0))',
+                'linear-gradient(to bottom, rgba(245,185,66,1), rgba(255,140,26,0.4) 70%, rgba(255,140,26,0))',
               borderRadius: 2,
               opacity: Math.max(0.15, r.opacity),
             }}
@@ -142,7 +142,7 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
             width: s.s,
             height: s.s,
             borderRadius: '50%',
-            backgroundColor: '#ffd97a',
+            backgroundColor: '#ffe9a8',
             opacity: s.opacity,
           }}
         />
@@ -157,8 +157,8 @@ export const Generated: React.FC<TemplateProps> = ({ seed }) => {
           height: DISC_R * 2,
           borderRadius: '50%',
           backgroundColor: '#02020a',
-          border: '2px solid rgba(245,185,66,0.95)',
-          boxShadow: '0 0 46px rgba(245,185,66,0.45)',
+          border: '3px solid rgba(245,185,66,1)',
+          boxShadow: '0 0 46px rgba(245,185,66,0.6)',
           transform: `scale(${discScale})`,
         }}
       />
