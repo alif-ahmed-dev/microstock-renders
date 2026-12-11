@@ -5,6 +5,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
+  useCurrentScale,
 } from "remotion";
 import { GRAIN, TAU, W, H, hsl, mulberry32 } from "./shared";
 
@@ -85,19 +86,25 @@ const CanvasStage: React.FC<{
   const ref = useRef<HTMLCanvasElement | null>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
+  const scale = useCurrentScale();
+  const isVector = cw >= W;
+  const factor = isVector ? scale : Math.min(scale, 2);
   useEffect(() => {
     const handle = delayRender();
     const canvas = ref.current;
     const ctx = canvas ? canvas.getContext("2d") : null;
-    if (ctx) drawRef.current(ctx, frame / durationInFrames);
+    if (ctx) {
+      if (isVector) ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      drawRef.current(ctx, frame / durationInFrames);
+    }
     continueRender(handle);
-  }, [frame, durationInFrames]);
+  }, [frame, durationInFrames, scale, isVector]);
   return (
     <BgStage p={p} bg={bg} glowA={glowA} glowB={glowB}>
       <canvas
         ref={ref}
-        width={cw}
-        height={ch}
+        width={cw * factor}
+        height={ch * factor}
         style={{ position: "absolute", inset: 0, width: W, height: H }}
       />
     </BgStage>
