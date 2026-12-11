@@ -1,0 +1,69 @@
+name: render-dec11-remake11
+
+# Dec 11 batch: REMAKE of 11 weak previews (720p, 60fps, 10s).
+# Matrix = 4 groups in parallel; each job renders its compositions
+# sequentially and uploads one artifact per group.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: fractal
+            ids: "F01V2 F02V2 F03V2"
+          - group: flow
+            ids: "FL01V2 FL02V2 FL06V2"
+          - group: opdecoliq
+            ids: "OP05V2 DC05V2 LQ03V2"
+          - group: halftone-seigaiha
+            ids: "HT02V2 SG02V2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-dec11-50
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: remotion-dec11-50
+        run: npx tsc --noEmit
+
+      - name: Render remakes (${{ matrix.group }})
+        working-directory: remotion-dec11-50
+        run: |
+          mkdir -p out
+          for ID in ${{ matrix.ids }}; do
+            echo "=== $ID ==="
+            START=$(date +%s)
+            npx remotion render "$ID" "out/$ID-720p.mp4" --crf=20
+            echo "$ID took $(( $(date +%s) - START ))s"
+          done
+          ls -lh out/
+
+      - name: Verify outputs
+        working-directory: remotion-dec11-50
+        run: |
+          for f in out/*.mp4; do
+            echo "--- $f"
+            ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 "$f"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previews-dec11-remake-${{ matrix.group }}
+          path: remotion-dec11-50/out/*.mp4
+          if-no-files-found: error
+          retention-days: 7
