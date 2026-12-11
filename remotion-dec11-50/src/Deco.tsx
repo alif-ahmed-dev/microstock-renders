@@ -5,6 +5,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
+  useCurrentScale,
 } from "remotion";
 import { TAU, W, H, hsl, mulberry32 } from "./shared";
 
@@ -47,15 +48,19 @@ const CanvasArt: React.FC<{ draw: Draw; bg: string }> = ({ draw, bg }) => {
   const { durationInFrames } = useVideoConfig();
   const ref = useRef<HTMLCanvasElement>(null);
   const p = frame / durationInFrames;
+  const scale = useCurrentScale();
   useEffect(() => {
     const handle = delayRender();
     const ctx = ref.current?.getContext("2d");
-    if (ctx) draw(ctx, p);
+    if (ctx) {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      draw(ctx, p);
+    }
     continueRender(handle);
-  }, [frame, p, draw]);
+  }, [frame, p, draw, scale]);
   return (
     <AbsoluteFill style={{ background: bg, overflow: "hidden" }}>
-      <canvas ref={ref} width={W} height={H} style={{ width: W, height: H }} />
+      <canvas ref={ref} width={W * scale} height={H * scale} style={{ width: W, height: H }} />
     </AbsoluteFill>
   );
 };
