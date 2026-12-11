@@ -88,10 +88,10 @@ const OP05_JEWELS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 const drawOP05V2: Draw = (ctx, p) => {
   bgGrad(ctx, p, 252, 318, 15, 22);
-  const stripeW = 56;
+  const stripeW = 48;
   const subs = 8; // fold sub-bands per stripe
   const subW = stripeW / subs;
-  const stripes = 26; // x0 from -112 to 1344: covers warp + wave swing
+  const stripes = 30; // x0 from -112 to 1344: covers warp + wave swing
   const cols = stripes * subs + 1;
   const y0 = -42;
   const yStep = 12;
@@ -102,14 +102,14 @@ const drawOP05V2: Draw = (ctx, p) => {
     {
       x: 640 + Math.cos(TAU * p) * 370,
       y: 360 + Math.sin(TAU * p) * 205,
-      sigma: 218 + 14 * Math.sin(TAU * 2 * p),
-      strength: 0.62,
+      sigma: 172 + 12 * Math.sin(TAU * 2 * p),
+      strength: 0.95,
     },
     {
       x: 640 - Math.cos(TAU * p) * 370,
       y: 360 - Math.sin(TAU * p) * 205,
-      sigma: 196 - 14 * Math.sin(TAU * 2 * p),
-      strength: 0.52,
+      sigma: 156 - 12 * Math.sin(TAU * 2 * p),
+      strength: 0.82,
     },
   ];
 
@@ -162,7 +162,7 @@ const drawOP05V2: Draw = (ctx, p) => {
       ctx.fillStyle = hsl(
         hue + hueBreathe + 6 * fold,
         sat,
-        baseL - 16 + 33 * fold,
+        baseL - 23 + 46 * fold,
       );
       ctx.beginPath();
       traceCol(s * subs + b, false);
