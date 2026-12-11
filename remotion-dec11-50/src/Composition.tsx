@@ -7,6 +7,10 @@ import { OP01, OP02, OP03, OP04, OP05, OP06 } from "./OpArt";
 import { DC01, DC02, DC03, DC04, DC05, DC06 } from "./Deco";
 import { SG01, SG02, SG03, SG04, SG05, SG06 } from "./Seigaiha";
 import { HT01, HT02, HT03, HT04, HT05 } from "./Halftone";
+import { F01V2, F02V2, F03V2 } from "./RemakeFractal";
+import { FL01V2, FL02V2, FL06V2 } from "./RemakeFlow";
+import { OP05V2, DC05V2, LQ03V2 } from "./RemakeOpDecoLiquid";
+import { HT02V2, SG02V2 } from "./RemakeHalftoneSeigaiha";
 
 const C = (id: string, component: React.FC) => (
   <Composition key={id} id={id} component={component} durationInFrames={600} fps={60} width={1280} height={720} />
@@ -64,5 +68,16 @@ export const PreviewCompositions = () => (
     {C("HT03", HT03)}
     {C("HT04", HT04)}
     {C("HT05", HT05)}
+    {C("F01V2", F01V2)}
+    {C("F02V2", F02V2)}
+    {C("F03V2", F03V2)}
+    {C("FL01V2", FL01V2)}
+    {C("FL02V2", FL02V2)}
+    {C("FL06V2", FL06V2)}
+    {C("OP05V2", OP05V2)}
+    {C("DC05V2", DC05V2)}
+    {C("LQ03V2", LQ03V2)}
+    {C("HT02V2", HT02V2)}
+    {C("SG02V2", SG02V2)}
   </>
 );
