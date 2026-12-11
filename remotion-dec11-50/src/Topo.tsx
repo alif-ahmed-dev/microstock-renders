@@ -5,6 +5,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
+  useCurrentScale,
 } from "remotion";
 import { GRAIN, TAU, mulberry32 } from "./shared";
 
@@ -63,6 +64,10 @@ const TopoCanvas: FC<{ field: HeightField; ramp: Ramp; label: string }> = ({
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const ref = useRef<HTMLCanvasElement>(null);
+  const scale = useCurrentScale();
+  const factor = Math.min(scale, 2);
+  const CW2 = CW * factor;
+  const CH2 = CH * factor;
   // One delay handle per frame; drawing is synchronous in the effect,
   // then the handle is released so capture happens after the paint.
   const handle = useMemo(() => delayRender(label), [label, frame]);
@@ -72,14 +77,14 @@ const TopoCanvas: FC<{ field: HeightField; ramp: Ramp; label: string }> = ({
     if (canvas) {
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        const img = ctx.createImageData(CW, CH);
+        const img = ctx.createImageData(CW2, CH2);
         const data = img.data;
         const out: Out = [0, -1, 0];
         let i = 0;
-        for (let y = 0; y < CH; y++) {
-          const v = y / CH - 0.5;
-          for (let x = 0; x < CW; x++) {
-            const u = (x / CW - 0.5) * (CW / CH);
+        for (let y = 0; y < CH2; y++) {
+          const v = y / CH2 - 0.5;
+          for (let x = 0; x < CW2; x++) {
+            const u = (x / CW2 - 0.5) * (CW2 / CH2);
             out[1] = -1;
             out[2] = 0;
             field(u, v, p, out);
@@ -111,14 +116,14 @@ const TopoCanvas: FC<{ field: HeightField; ramp: Ramp; label: string }> = ({
       }
     }
     continueRender(handle);
-  }, [field, handle, p, ramp]);
+  }, [field, handle, p, ramp, CW2, CH2]);
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", background: "#0a1030" }}>
       <canvas
         ref={ref}
-        width={CW}
-        height={CH}
+        width={CW2}
+        height={CH2}
         style={{ width: "100%", height: "100%", display: "block" }}
       />
       <div
