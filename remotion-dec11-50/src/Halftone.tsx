@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig, useCurrentScale } from "remotion";
 import { GRAIN, H, TAU, W, hsl, mulberry32 } from "./shared";
 
 /**
@@ -95,12 +95,14 @@ function makeHT(cfg: HTConfig): React.FC {
     const { durationInFrames } = useVideoConfig();
     const p = frame / durationInFrames;
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const scale = useCurrentScale();
 
     useEffect(() => {
       const handle = delayRender();
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (ctx) {
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
         drawBackground(ctx, p, cfg);
         const hueDrift = 18 * Math.sin(TAU * p);
 
@@ -132,11 +134,11 @@ function makeHT(cfg: HTConfig): React.FC {
         drawSheen(ctx, p);
       }
       continueRender(handle);
-    }, [frame, p]);
+    }, [frame, p, scale]);
 
     return (
       <AbsoluteFill style={{ background: hsl(cfg.bg[0], 88, 19), overflow: "hidden" }}>
-        <canvas ref={canvasRef} width={W} height={H} style={{ width: W, height: H }} />
+        <canvas ref={canvasRef} width={W * scale} height={H * scale} style={{ width: W, height: H }} />
         <div
           style={{
             position: "absolute",
