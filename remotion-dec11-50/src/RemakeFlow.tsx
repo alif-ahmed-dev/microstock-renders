@@ -5,6 +5,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
+  useCurrentScale,
 } from "remotion";
 import { GRAIN, TAU, W, H, field, hsl, mulberry32 } from "./shared";
 
@@ -48,13 +49,17 @@ const RemakeStage: React.FC<{
   const ref = useRef<HTMLCanvasElement | null>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
+  const scale = useCurrentScale();
   useEffect(() => {
     const handle = delayRender();
     const canvas = ref.current;
     const ctx = canvas ? canvas.getContext("2d") : null;
-    if (ctx) drawRef.current(ctx, frame / durationInFrames);
+    if (ctx) {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      drawRef.current(ctx, frame / durationInFrames);
+    }
     continueRender(handle);
-  }, [frame, durationInFrames]);
+  }, [frame, durationInFrames, scale]);
   const blob = (
     left: number,
     top: number,
@@ -98,8 +103,8 @@ const RemakeStage: React.FC<{
       />
       <canvas
         ref={ref}
-        width={W}
-        height={H}
+        width={W * scale}
+        height={H * scale}
         style={{ position: "absolute", inset: 0, width: W, height: H }}
       />
       <div
