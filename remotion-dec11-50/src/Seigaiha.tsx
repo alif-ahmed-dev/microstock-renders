@@ -106,7 +106,11 @@ function drawSeigaiha(
   // Painter order: upright domes top row first (lower rows overlap them);
   // inverted domes bottom row first (upper rows overlap them).
   const order: number[] = [];
-  for (let j = -3; j < rows; j++) order.push(j);
+  // Cover the full vertical travel: the field shifts by 2*flowY rows over
+  // the loop, so draw that many extra rows beyond both edges or the top
+  // (or bottom) of the frame empties out near p=1 and the seam breaks.
+  const extra = Math.ceil(Math.abs(cfg.flowY) * 2) + 3;
+  for (let j = -extra; j < rows + extra; j++) order.push(j);
   if (cfg.flip) order.reverse();
 
   for (const j of order) {
