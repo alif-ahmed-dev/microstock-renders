@@ -255,12 +255,12 @@ function drawMandelV2(ctx: CanvasRenderingContext2D, p: number) {
   const data = img.data;
   const zoomPhase = 0.5 - 0.5 * Math.cos(TAU * p); // 0 -> 1 -> 0
   const width = Math.exp(
-    Math.log(0.06) + (Math.log(0.02) - Math.log(0.06)) * zoomPhase,
+    Math.log(0.045) + (Math.log(0.015) - Math.log(0.045)) * zoomPhase,
   );
   const halfW = width / 2;
   const halfH = halfW * (ch / cw);
-  const centreX = -0.7496 + 0.0015 * Math.cos(TAU * p);
-  const centreY = 0.1318 + 0.0015 * Math.sin(TAU * p);
+  const centreX = -0.7435 + 0.0012 * Math.cos(TAU * p);
+  const centreY = 0.1285 + 0.0012 * Math.sin(TAU * p);
   const rot = 0.1 * Math.sin(TAU * p);
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
@@ -296,11 +296,11 @@ function drawMandelV2(ctx: CanvasRenderingContext2D, p: number) {
       const o = (y * cw + x) * 4;
       if (i >= MAX) {
         // Patterned plum/violet interior — never flat, never black.
-        const t = trapA * 2.4 + trapB * 0.9 + (trapIdx % 7) * 0.045;
+        const t = trapA * 5.2 + trapB * 2.1 + (trapIdx % 7) * 0.09;
         paintBand(data, o, MANDEL_V2_INTERIOR, t, 0.82 + 0.5 * Math.exp(-trapA * 3), 30);
       } else {
         const nu = i + 1 - Math.log2(Math.max(1e-9, Math.log(Math.sqrt(r2))));
-        const t = nu * 0.036 + trapA * 0.3 - trapB * 0.18;
+        const t = nu * 0.085 + trapA * 0.55 - trapB * 0.3;
         paintBand(data, o, MANDEL_V2_PALETTE, t, 0.92 + 0.38 * Math.exp(-trapA * 2), 32);
       }
     }
