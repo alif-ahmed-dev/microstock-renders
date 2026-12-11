@@ -112,14 +112,14 @@ function drawSeigaiha(
   for (const j of order) {
     const cy = j * dy + flowY;
     const shear = cfg.shear ? (mod(j, 2) === 0 ? dx * p : -dx * p) : 0;
-    const sway = cfg.rowWave * Math.sin(TAU * p + j * 0.62);
+    const sway = cfg.rowWave * Math.sin(TAU * p + mod(j, cfg.palettePeriod) * 0.62);
     const offset = mod(j, 2) * (dx / 2);
 
     const isAccent = mod(j, cfg.accentEvery) === 2;
     const rowHue = isAccent
       ? cfg.accentHue
       : cfg.hueBase + mod(j, cfg.palettePeriod) * cfg.hueStep;
-    const hueDrift = 13 * Math.sin(TAU * p + j * 0.55);
+    const hueDrift = 13 * Math.sin(TAU * p + mod(j, cfg.palettePeriod) * 0.55);
 
     for (let i = -2; i < cols; i++) {
       const cx = i * dx + offset + flowX + shear + sway;
@@ -128,7 +128,7 @@ function drawSeigaiha(
         const pulse =
           ring === 0
             ? 1
-            : 1 + cfg.ringPulse * Math.sin(TAU * 2 * p - j * 0.85 - ring * 0.6);
+            : 1 + cfg.ringPulse * Math.sin(TAU * 2 * p - mod(j, cfg.palettePeriod) * 0.85 - ring * 0.6);
         const rr = R * frac * pulse;
         const hue = rowHue + hueDrift + ring * 9;
         const light = cfg.lightBase + ring * cfg.lightStep;
@@ -216,7 +216,7 @@ function makeSG(cfg: SGConfig, rotated = false): React.FC {
 /** SG01 — Large filled scales flowing downward through teal→violet row bands, coral accent rows. */
 export const SG01 = makeSG({
   R: 118, rings: 4, mode: "filled", flip: false,
-  flowX: 0, flowY: 1, shear: false, breathe: 0, ringPulse: 0, rowWave: 5,
+  flowX: 0, flowY: 7, shear: false, breathe: 0, ringPulse: 0, rowWave: 5,
   hueBase: 168, hueStep: 16, palettePeriod: 7, accentEvery: 7, accentHue: 10,
   lightBase: 30, lightStep: 8, bg: [222, 186, 258], seed: 0.4,
 });
@@ -232,7 +232,7 @@ export const SG02 = makeSG({
 /** SG03 — Inverted (downward) domes in magenta→coral→amber rows, diagonal down-right flow, cyan accents. */
 export const SG03 = makeSG({
   R: 92, rings: 4, mode: "filled", flip: true,
-  flowX: 1, flowY: 1, shear: false, breathe: 0, ringPulse: 0, rowWave: 0,
+  flowX: 1, flowY: 6, shear: false, breathe: 0, ringPulse: 0, rowWave: 0,
   hueBase: 285, hueStep: 24, palettePeriod: 6, accentEvery: 6, accentHue: 190,
   lightBase: 32, lightStep: 9, bg: [262, 318, 205], seed: 2.9,
 });
@@ -257,7 +257,7 @@ export const SG05 = makeSG({
 export const SG06 = makeSG(
   {
     R: 100, rings: 4, mode: "filled", flip: false,
-    flowX: 0, flowY: 1, shear: false, breathe: 0, ringPulse: 0.04, rowWave: 6,
+    flowX: 0, flowY: 7, shear: false, breathe: 0, ringPulse: 0.04, rowWave: 6,
     hueBase: 150, hueStep: 18, palettePeriod: 7, accentEvery: 7, accentHue: 14,
     lightBase: 29, lightStep: 8, bg: [215, 172, 262], seed: 0.9,
   },
