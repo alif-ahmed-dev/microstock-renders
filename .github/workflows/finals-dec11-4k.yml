@@ -1,0 +1,92 @@
+name: finals-dec11-4k
+
+# Dec 11 batch 4K finals: approved 50 (39 originals + 11 V2 remakes).
+# One job per clip: render 10s at --scale=3 (1280x720 comp -> 3840x2160,
+# canvas backing stores are scale-aware) -> concat x2 = 20.000s ->
+# true CBR 25 Mbps + embedded metadata -> ffprobe verify -> artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma comp IDs to render (empty = all 50)"
+        required: false
+        default: ""
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os
+          ALL=[{"comp": "F01V2", "file": "f01v2-julia-lace-4k.mp4", "base": "f01v2-julia-lace-4k"}, {"comp": "F02V2", "file": "f02v2-mandelbrot-4k.mp4", "base": "f02v2-mandelbrot-4k"}, {"comp": "F03V2", "file": "f03v2-apollonian-4k.mp4", "base": "f03v2-apollonian-4k"}, {"comp": "F04", "file": "f04-koch-island-4k.mp4", "base": "f04-koch-island-4k"}, {"comp": "F05", "file": "f05-sierpinski-zoom-4k.mp4", "base": "f05-sierpinski-zoom-4k"}, {"comp": "F06", "file": "f06-square-spiral-4k.mp4", "base": "f06-square-spiral-4k"}, {"comp": "F07", "file": "f07-coral-trees-4k.mp4", "base": "f07-coral-trees-4k"}, {"comp": "FL01V2", "file": "fl01v2-braided-river-4k.mp4", "base": "fl01v2-braided-river-4k"}, {"comp": "FL02V2", "file": "fl02v2-twin-vortices-4k.mp4", "base": "fl02v2-twin-vortices-4k"}, {"comp": "FL03", "file": "fl03-vertical-falls-4k.mp4", "base": "fl03-vertical-falls-4k"}, {"comp": "FL04", "file": "fl04-radial-fountain-4k.mp4", "base": "fl04-radial-fountain-4k"}, {"comp": "FL05", "file": "fl05-twin-sink-spiral-4k.mp4", "base": "fl05-twin-sink-spiral-4k"}, {"comp": "FL06V2", "file": "fl06v2-woven-lattice-4k.mp4", "base": "fl06v2-woven-lattice-4k"}, {"comp": "FL07", "file": "fl07-contour-rings-4k.mp4", "base": "fl07-contour-rings-4k"}, {"comp": "LQ01", "file": "lq01-marble-vortex-4k.mp4", "base": "lq01-marble-vortex-4k"}, {"comp": "LQ02", "file": "lq02-ribbon-currents-4k.mp4", "base": "lq02-ribbon-currents-4k"}, {"comp": "LQ03V2", "file": "lq03v2-droplet-reef-4k.mp4", "base": "lq03v2-droplet-reef-4k"}, {"comp": "LQ04", "file": "lq04-lava-columns-4k.mp4", "base": "lq04-lava-columns-4k"}, {"comp": "LQ05", "file": "lq05-ripple-moire-4k.mp4", "base": "lq05-ripple-moire-4k"}, {"comp": "LQ06", "file": "lq06-braided-weave-4k.mp4", "base": "lq06-braided-weave-4k"}, {"comp": "LQ07", "file": "lq07-three-arm-swirl-4k.mp4", "base": "lq07-three-arm-swirl-4k"}, {"comp": "TP01", "file": "tp01-twin-peaks-4k.mp4", "base": "tp01-twin-peaks-4k"}, {"comp": "TP02", "file": "tp02-canyon-river-4k.mp4", "base": "tp02-canyon-river-4k"}, {"comp": "TP03", "file": "tp03-archipelago-4k.mp4", "base": "tp03-archipelago-4k"}, {"comp": "TP04", "file": "tp04-wave-terrain-4k.mp4", "base": "tp04-wave-terrain-4k"}, {"comp": "TP05", "file": "tp05-caldera-crater-4k.mp4", "base": "tp05-caldera-crater-4k"}, {"comp": "TP06", "file": "tp06-terraced-ramp-4k.mp4", "base": "tp06-terraced-ramp-4k"}, {"comp": "OP01", "file": "op01-twin-moire-rings-4k.mp4", "base": "op01-twin-moire-rings-4k"}, {"comp": "OP02", "file": "op02-warped-checker-4k.mp4", "base": "op02-warped-checker-4k"}, {"comp": "OP03", "file": "op03-contour-bulge-4k.mp4", "base": "op03-contour-bulge-4k"}, {"comp": "OP04", "file": "op04-edge-ray-moire-4k.mp4", "base": "op04-edge-ray-moire-4k"}, {"comp": "OP05V2", "file": "op05v2-pleated-riley-4k.mp4", "base": "op05v2-pleated-riley-4k"}, {"comp": "OP06", "file": "op06-diamond-lattice-4k.mp4", "base": "op06-diamond-lattice-4k"}, {"comp": "DC01", "file": "dc01-scallop-fan-4k.mp4", "base": "dc01-scallop-fan-4k"}, {"comp": "DC02", "file": "dc02-arch-colonnade-4k.mp4", "base": "dc02-arch-colonnade-4k"}, {"comp": "DC03", "file": "dc03-horizon-fan-4k.mp4", "base": "dc03-horizon-fan-4k"}, {"comp": "DC04", "file": "dc04-tapestry-bands-4k.mp4", "base": "dc04-tapestry-bands-4k"}, {"comp": "DC05V2", "file": "dc05v2-fan-medallion-4k.mp4", "base": "dc05v2-fan-medallion-4k"}, {"comp": "DC06", "file": "dc06-stepped-skyline-4k.mp4", "base": "dc06-stepped-skyline-4k"}, {"comp": "SG01", "file": "sg01-seigaiha-flow-4k.mp4", "base": "sg01-seigaiha-flow-4k"}, {"comp": "SG02V2", "file": "sg02v2-seigaiha-side-4k.mp4", "base": "sg02v2-seigaiha-side-4k"}, {"comp": "SG03", "file": "sg03-inverted-scales-4k.mp4", "base": "sg03-inverted-scales-4k"}, {"comp": "SG04", "file": "sg04-breathing-scales-4k.mp4", "base": "sg04-breathing-scales-4k"}, {"comp": "SG05", "file": "sg05-shear-seigaiha-4k.mp4", "base": "sg05-shear-seigaiha-4k"}, {"comp": "SG06", "file": "sg06-sideways-scales-4k.mp4", "base": "sg06-sideways-scales-4k"}, {"comp": "HT01", "file": "ht01-ellipse-dots-4k.mp4", "base": "ht01-ellipse-dots-4k"}, {"comp": "HT02V2", "file": "ht02v2-bold-plaid-4k.mp4", "base": "ht02v2-bold-plaid-4k"}, {"comp": "HT03", "file": "ht03-spiral-dots-4k.mp4", "base": "ht03-spiral-dots-4k"}, {"comp": "HT04", "file": "ht04-interference-4k.mp4", "base": "ht04-interference-4k"}, {"comp": "HT05", "file": "ht05-chevron-dots-4k.mp4", "base": "ht05-chevron-dots-4k"}]
+          only=[s.strip() for s in os.environ.get("ONLY","").split(",") if s.strip()]
+          sel=[x for x in ALL if not only or x["comp"] in only]
+          assert sel, "no comps selected"
+          assert len(sel)==len(only) if only else True, f"unknown comps in {only}"
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("matrix="+json.dumps({"include":sel})+"\n")
+          print("selected", [x["comp"] for x in sel])
+          PYEOF
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install deps
+        working-directory: remotion-dec11-50
+        run: npm ci
+      - name: Typecheck
+        working-directory: remotion-dec11-50
+        run: npx tsc --noEmit
+      - name: Render 4K 10s (${{ matrix.comp }})
+        working-directory: remotion-dec11-50
+        run: |
+          mkdir -p out
+          START=$(date +%s)
+          npx remotion render ${{ matrix.comp }} out/${{ matrix.base }}-10s-4k.mp4 --scale=3
+          echo "Render took $(( $(date +%s) - START )) seconds"
+          ls -lh out/
+      - name: Concat x2 + CBR 25 Mbps + metadata
+        working-directory: remotion-dec11-50
+        run: |
+          START=$(date +%s)
+          python3 encode_final.py --meta finals-metadata.json --input out/${{ matrix.base }}-10s-4k.mp4 --output out/${{ matrix.file }}
+          echo "Encode took $(( $(date +%s) - START )) seconds"
+      - name: Verify final
+        working-directory: remotion-dec11-50
+        run: |
+          ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format_tags=title,description,keywords -of default=nw=1 out/${{ matrix.file }}
+          python3 - <<'PYEOF'
+          import json, subprocess
+          f="out/${{ matrix.file }}"
+          d=json.loads(subprocess.check_output(["ffprobe","-v","quiet","-print_format","json","-show_format","-show_streams",f]))
+          st=d["streams"][0]; fmt=d["format"]; tags=fmt.get("tags",{})
+          assert abs(float(fmt["duration"])-20.0)<0.05, fmt["duration"]
+          assert st["width"]==3840 and st["height"]==2160, st
+          assert st["r_frame_rate"] in ("60/1","60000/1000"), st["r_frame_rate"]
+          br=int(fmt["bit_rate"]); assert 23000000 < br < 27000000, br
+          assert tags.get("title") and tags.get("description") and tags.get("keywords"), tags
+          print("FINAL OK", f, fmt["duration"], br, tags["title"])
+          PYEOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-dec11-${{ matrix.comp }}
+          path: remotion-dec11-50/out/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 7
