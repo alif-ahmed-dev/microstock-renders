@@ -1,0 +1,81 @@
+name: render-dec11-50
+
+# Dec 11 batch: 50 NEW-niche previews (720p, 60fps, 10s).
+# Matrix = 8 niches in parallel; each job renders its compositions
+# sequentially and uploads one artifact per niche.
+
+on:
+  workflow_dispatch:
+    inputs:
+      niche:
+        description: "Niche to render (all = every niche)"
+        required: false
+        default: "all"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          ALL='[{"niche":"fractal","ids":"F01 F02 F03 F04 F05 F06 F07"},{"niche":"flow","ids":"FL01 FL02 FL03 FL04 FL05 FL06 FL07"},{"niche":"liquid","ids":"LQ01 LQ02 LQ03 LQ04 LQ05 LQ06 LQ07"},{"niche":"topo","ids":"TP01 TP02 TP03 TP04 TP05 TP06"},{"niche":"opart","ids":"OP01 OP02 OP03 OP04 OP05 OP06"},{"niche":"deco","ids":"DC01 DC02 DC03 DC04 DC05 DC06"},{"niche":"seigaiha","ids":"SG01 SG02 SG03 SG04 SG05 SG06"},{"niche":"halftone","ids":"HT01 HT02 HT03 HT04 HT05"}]'
+          if [ "${{ inputs.niche }}" = "all" ] || [ -z "${{ inputs.niche }}" ]; then
+            echo "matrix={\"include\":$ALL}" >> "$GITHUB_OUTPUT"
+          else
+            SEL=$(echo "$ALL" | python3 -c "import json,sys; d=json.load(sys.stdin); print(json.dumps({'include':[x for x in d if x['niche']=='${{ inputs.niche }}']}))")
+            echo "matrix=$SEL" >> "$GITHUB_OUTPUT"
+          fi
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install deps
+        working-directory: remotion-dec11-50
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: remotion-dec11-50
+        run: npx tsc --noEmit
+
+      - name: Render previews (${{ matrix.niche }})
+        working-directory: remotion-dec11-50
+        run: |
+          mkdir -p out
+          for ID in ${{ matrix.ids }}; do
+            echo "=== $ID ==="
+            START=$(date +%s)
+            npx remotion render "$ID" "out/$ID-720p.mp4" --crf=20
+            echo "$ID took $(( $(date +%s) - START ))s"
+          done
+          ls -lh out/
+
+      - name: Verify outputs
+        working-directory: remotion-dec11-50
+        run: |
+          for f in out/*.mp4; do
+            echo "--- $f"
+            ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name -show_entries format=duration,size -of default=nw=1 "$f"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previews-dec11-${{ matrix.niche }}
+          path: remotion-dec11-50/out/*.mp4
+          if-no-files-found: error
+          retention-days: 7
