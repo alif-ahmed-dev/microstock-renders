@@ -5,6 +5,7 @@ import {
   delayRender,
   useCurrentFrame,
   useVideoConfig,
+  useCurrentScale,
 } from "remotion";
 import { GRAIN, TAU, W, H, hsl, mulberry32 } from "./shared";
 
@@ -49,15 +50,19 @@ const CanvasArt: React.FC<{ draw: Draw; bg: string }> = ({ draw, bg }) => {
   const { durationInFrames } = useVideoConfig();
   const ref = useRef<HTMLCanvasElement>(null);
   const p = frame / durationInFrames;
+  const scale = useCurrentScale();
   useEffect(() => {
     const handle = delayRender();
     const ctx = ref.current?.getContext("2d");
-    if (ctx) draw(ctx, p);
+    if (ctx) {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      draw(ctx, p);
+    }
     continueRender(handle);
-  }, [frame, p, draw]);
+  }, [frame, p, draw, scale]);
   return (
     <AbsoluteFill style={{ background: bg, overflow: "hidden" }}>
-      <canvas ref={ref} width={W} height={H} style={{ width: W, height: H }} />
+      <canvas ref={ref} width={W * scale} height={H * scale} style={{ width: W, height: H }} />
     </AbsoluteFill>
   );
 };
@@ -449,6 +454,10 @@ const LiquidCanvas: React.FC<{ field: Field; label: string }> = ({ field, label 
   const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
   const ref = useRef<HTMLCanvasElement>(null);
+  const scale = useCurrentScale();
+  const factor = Math.min(scale, 2);
+  const CW2 = CW * factor;
+  const CH2 = CH * factor;
   const handle = useMemo(() => delayRender(label), [label, frame]);
 
   useEffect(() => {
@@ -456,14 +465,14 @@ const LiquidCanvas: React.FC<{ field: Field; label: string }> = ({ field, label 
     if (canvas) {
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        const img = ctx.createImageData(CW, CH);
+        const img = ctx.createImageData(CW2, CH2);
         const data = img.data;
         const out: Out = [300, 96, 44];
         let i = 0;
-        for (let y = 0; y < CH; y++) {
-          const v = y / CH - 0.5;
-          for (let x = 0; x < CW; x++) {
-            const u = (x / CW - 0.5) * (CW / CH);
+        for (let y = 0; y < CH2; y++) {
+          const v = y / CH2 - 0.5;
+          for (let x = 0; x < CW2; x++) {
+            const u = (x / CW2 - 0.5) * (CW2 / CH2);
             field(u, v, p, out);
             hslBytes(out[0], out[1], out[2], data, i);
             i += 4;
@@ -473,14 +482,14 @@ const LiquidCanvas: React.FC<{ field: Field; label: string }> = ({ field, label 
       }
     }
     continueRender(handle);
-  }, [field, handle, p]);
+  }, [field, handle, p, CW2, CH2]);
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", background: "#2b0730" }}>
       <canvas
         ref={ref}
-        width={CW}
-        height={CH}
+        width={CW2}
+        height={CH2}
         style={{ width: "100%", height: "100%", display: "block" }}
       />
       <div
