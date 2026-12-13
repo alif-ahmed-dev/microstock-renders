@@ -84,7 +84,8 @@ const drawAttractor: DrawFn = (ctx, p) => {
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   let x = 0.1, y = 0.1;
-  const N = 95000;
+  const N = 48000;
+  const buckets: Array<Array<[number, number]>> = Array.from({ length: 24 }, () => []);
   for (let i = 0; i < N; i++) {
     const nx = Math.sin(a * y) + cc * Math.cos(a * x);
     const ny = Math.sin(b * x) + d * Math.cos(b * y);
@@ -92,10 +93,15 @@ const drawAttractor: DrawFn = (ctx, p) => {
     if (i < 60) continue;
     const sx = CX + x * (SAFE_R / 2.15) * 1.32;
     const sy = CY + y * (SAFE_R / 2.15);
-    const hue = 262 + ((x + y) / 4) * 130 + p * 0; // violet -> cyan/magenta by position
-    ctx.fillStyle = hsl(hue, 98, 64, 0.5);
-    ctx.fillRect(sx, sy, 2.9, 2.9);
+    const hue = 262 + ((x + y) / 4) * 130;
+    const bi = Math.min(23, Math.max(0, Math.floor(((hue % 360) + 360) % 360 / 15)));
+    buckets[bi].push([sx, sy]);
   }
+  buckets.forEach((pts, bi) => {
+    if (!pts.length) return;
+    ctx.fillStyle = hsl(bi * 15 + 7, 98, 64, 0.5);
+    for (const [sx, sy] of pts) ctx.fillRect(sx, sy, 3.1, 3.1);
+  });
   ctx.restore();
 };
 
@@ -130,7 +136,7 @@ const drawPhyllotaxis: DrawFn = (ctx, p) => {
 
 /* -------- Boids (black): true flock sim, loop-corrected ------------- */
 const BOID_N = 195, BOID_STEPS = 600;
-const boidTrack = (() => {
+const makeBoidTrack = () => {
   const rnd = mulberry32(7703);
   const pos = Array.from({ length: BOID_N }, () => ({
     x: rnd() * W, y: rnd() * H,
@@ -180,12 +186,15 @@ const boidTrack = (() => {
     corr[i * 2 + 1] = wrapD(first[i * 2 + 1] - last[i * 2 + 1], H);
   }
   return { frames, corr };
-})();
+};
+let boidTrackCache: ReturnType<typeof makeBoidTrack> | null = null;
+const getBoidTrack = () => (boidTrackCache ??= makeBoidTrack());
 
 const drawBoids: DrawFn = (ctx, p) => {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
   const f = Math.min(BOID_STEPS - 1, Math.floor(p * BOID_STEPS));
+  const boidTrack = getBoidTrack();
   const cur = boidTrack.frames[f], nxt = boidTrack.frames[f + 1];
   const wrapD = (d: number, m: number) => ((d + m / 2) % m + m) % m - m / 2;
   ctx.save();
