@@ -156,9 +156,7 @@ export const Stage: React.FC<{ draw: DrawFn; variant?: number }> = ({ draw, vari
       ctx.translate(CX, CY);
       ctx.scale(v.sx * v.scale, v.sy * v.scale);
       ctx.translate(-CX, -CY);
-      if (v.hue) ctx.filter = `hue-rotate(${v.hue}deg) saturate(1.07)`;
       drawRef.current(ctx, fract(p * v.laps + v.phase));
-      ctx.filter = "none";
     }
     continueRender(handle);
   }, [frame, durationInFrames, scale, variant]);
@@ -168,7 +166,14 @@ export const Stage: React.FC<{ draw: DrawFn; variant?: number }> = ({ draw, vari
         ref={ref}
         width={W * scale}
         height={H * scale}
-        style={{ position: "absolute", inset: 0, width: W, height: H }}
+        style={{
+          position: "absolute", inset: 0, width: W, height: H,
+          // CSS filter on the element: compositor applies once per frame,
+          // far cheaper than ctx.filter per draw op at 4K.
+          filter: VARIANTS[variant % VARIANTS.length].hue
+            ? `hue-rotate(${VARIANTS[variant % VARIANTS.length].hue}deg) saturate(1.07)`
+            : undefined,
+        }}
       />
     </AbsoluteFill>
   );
