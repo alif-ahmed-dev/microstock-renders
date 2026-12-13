@@ -92,7 +92,7 @@ const mapDots = (() => {
   return dots;
 })();
 const drawWorldMap: DrawFn = (ctx, p) => {
-  bgGrad(ctx, [[0, hsl(222, 92, 15)], [0.6, hsl(248, 90, 19)], [1, hsl(284, 88, 23)]]);
+  bgGrad(ctx, [[0, hsl(222, 92, 24)], [0.6, hsl(248, 90, 28)], [1, hsl(284, 88, 32)]]);
   // graticule
   ctx.strokeStyle = hsl(196, 90, 64, 0.15);
   ctx.lineWidth = 1.3;
