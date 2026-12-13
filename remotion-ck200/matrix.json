@@ -1,0 +1,1402 @@
+[
+ {
+  "comp": "VoronoiV1",
+  "file": "ck01-voronoi-v1.mp4",
+  "base": "ck01-voronoi-v1",
+  "niche": "Voronoi",
+  "variant": 1
+ },
+ {
+  "comp": "VoronoiV2",
+  "file": "ck01-voronoi-v2.mp4",
+  "base": "ck01-voronoi-v2",
+  "niche": "Voronoi",
+  "variant": 2
+ },
+ {
+  "comp": "VoronoiV3",
+  "file": "ck01-voronoi-v3.mp4",
+  "base": "ck01-voronoi-v3",
+  "niche": "Voronoi",
+  "variant": 3
+ },
+ {
+  "comp": "VoronoiV4",
+  "file": "ck01-voronoi-v4.mp4",
+  "base": "ck01-voronoi-v4",
+  "niche": "Voronoi",
+  "variant": 4
+ },
+ {
+  "comp": "VoronoiV5",
+  "file": "ck01-voronoi-v5.mp4",
+  "base": "ck01-voronoi-v5",
+  "niche": "Voronoi",
+  "variant": 5
+ },
+ {
+  "comp": "MoireV1",
+  "file": "ck02-moire-v1.mp4",
+  "base": "ck02-moire-v1",
+  "niche": "Moire",
+  "variant": 1
+ },
+ {
+  "comp": "MoireV2",
+  "file": "ck02-moire-v2.mp4",
+  "base": "ck02-moire-v2",
+  "niche": "Moire",
+  "variant": 2
+ },
+ {
+  "comp": "MoireV3",
+  "file": "ck02-moire-v3.mp4",
+  "base": "ck02-moire-v3",
+  "niche": "Moire",
+  "variant": 3
+ },
+ {
+  "comp": "MoireV4",
+  "file": "ck02-moire-v4.mp4",
+  "base": "ck02-moire-v4",
+  "niche": "Moire",
+  "variant": 4
+ },
+ {
+  "comp": "MoireV5",
+  "file": "ck02-moire-v5.mp4",
+  "base": "ck02-moire-v5",
+  "niche": "Moire",
+  "variant": 5
+ },
+ {
+  "comp": "ReactionDiffusionV1",
+  "file": "ck03-reaction-v1.mp4",
+  "base": "ck03-reaction-v1",
+  "niche": "ReactionDiffusion",
+  "variant": 1
+ },
+ {
+  "comp": "ReactionDiffusionV2",
+  "file": "ck03-reaction-v2.mp4",
+  "base": "ck03-reaction-v2",
+  "niche": "ReactionDiffusion",
+  "variant": 2
+ },
+ {
+  "comp": "ReactionDiffusionV3",
+  "file": "ck03-reaction-v3.mp4",
+  "base": "ck03-reaction-v3",
+  "niche": "ReactionDiffusion",
+  "variant": 3
+ },
+ {
+  "comp": "ReactionDiffusionV4",
+  "file": "ck03-reaction-v4.mp4",
+  "base": "ck03-reaction-v4",
+  "niche": "ReactionDiffusion",
+  "variant": 4
+ },
+ {
+  "comp": "ReactionDiffusionV5",
+  "file": "ck03-reaction-v5.mp4",
+  "base": "ck03-reaction-v5",
+  "niche": "ReactionDiffusion",
+  "variant": 5
+ },
+ {
+  "comp": "ChladniV1",
+  "file": "ck04-chladni-v1.mp4",
+  "base": "ck04-chladni-v1",
+  "niche": "Chladni",
+  "variant": 1
+ },
+ {
+  "comp": "ChladniV2",
+  "file": "ck04-chladni-v2.mp4",
+  "base": "ck04-chladni-v2",
+  "niche": "Chladni",
+  "variant": 2
+ },
+ {
+  "comp": "ChladniV3",
+  "file": "ck04-chladni-v3.mp4",
+  "base": "ck04-chladni-v3",
+  "niche": "Chladni",
+  "variant": 3
+ },
+ {
+  "comp": "ChladniV4",
+  "file": "ck04-chladni-v4.mp4",
+  "base": "ck04-chladni-v4",
+  "niche": "Chladni",
+  "variant": 4
+ },
+ {
+  "comp": "ChladniV5",
+  "file": "ck04-chladni-v5.mp4",
+  "base": "ck04-chladni-v5",
+  "niche": "Chladni",
+  "variant": 5
+ },
+ {
+  "comp": "MagneticV1",
+  "file": "ck05-magnetic-v1.mp4",
+  "base": "ck05-magnetic-v1",
+  "niche": "Magnetic",
+  "variant": 1
+ },
+ {
+  "comp": "MagneticV2",
+  "file": "ck05-magnetic-v2.mp4",
+  "base": "ck05-magnetic-v2",
+  "niche": "Magnetic",
+  "variant": 2
+ },
+ {
+  "comp": "MagneticV3",
+  "file": "ck05-magnetic-v3.mp4",
+  "base": "ck05-magnetic-v3",
+  "niche": "Magnetic",
+  "variant": 3
+ },
+ {
+  "comp": "MagneticV4",
+  "file": "ck05-magnetic-v4.mp4",
+  "base": "ck05-magnetic-v4",
+  "niche": "Magnetic",
+  "variant": 4
+ },
+ {
+  "comp": "MagneticV5",
+  "file": "ck05-magnetic-v5.mp4",
+  "base": "ck05-magnetic-v5",
+  "niche": "Magnetic",
+  "variant": 5
+ },
+ {
+  "comp": "CausticsV1",
+  "file": "ck06-caustics-v1.mp4",
+  "base": "ck06-caustics-v1",
+  "niche": "Caustics",
+  "variant": 1
+ },
+ {
+  "comp": "CausticsV2",
+  "file": "ck06-caustics-v2.mp4",
+  "base": "ck06-caustics-v2",
+  "niche": "Caustics",
+  "variant": 2
+ },
+ {
+  "comp": "CausticsV3",
+  "file": "ck06-caustics-v3.mp4",
+  "base": "ck06-caustics-v3",
+  "niche": "Caustics",
+  "variant": 3
+ },
+ {
+  "comp": "CausticsV4",
+  "file": "ck06-caustics-v4.mp4",
+  "base": "ck06-caustics-v4",
+  "niche": "Caustics",
+  "variant": 4
+ },
+ {
+  "comp": "CausticsV5",
+  "file": "ck06-caustics-v5.mp4",
+  "base": "ck06-caustics-v5",
+  "niche": "Caustics",
+  "variant": 5
+ },
+ {
+  "comp": "HarmonographV1",
+  "file": "ck07-harmonograph-v1.mp4",
+  "base": "ck07-harmonograph-v1",
+  "niche": "Harmonograph",
+  "variant": 1
+ },
+ {
+  "comp": "HarmonographV2",
+  "file": "ck07-harmonograph-v2.mp4",
+  "base": "ck07-harmonograph-v2",
+  "niche": "Harmonograph",
+  "variant": 2
+ },
+ {
+  "comp": "HarmonographV3",
+  "file": "ck07-harmonograph-v3.mp4",
+  "base": "ck07-harmonograph-v3",
+  "niche": "Harmonograph",
+  "variant": 3
+ },
+ {
+  "comp": "HarmonographV4",
+  "file": "ck07-harmonograph-v4.mp4",
+  "base": "ck07-harmonograph-v4",
+  "niche": "Harmonograph",
+  "variant": 4
+ },
+ {
+  "comp": "HarmonographV5",
+  "file": "ck07-harmonograph-v5.mp4",
+  "base": "ck07-harmonograph-v5",
+  "niche": "Harmonograph",
+  "variant": 5
+ },
+ {
+  "comp": "AttractorV1",
+  "file": "ck08-attractor-v1.mp4",
+  "base": "ck08-attractor-v1",
+  "niche": "Attractor",
+  "variant": 1
+ },
+ {
+  "comp": "AttractorV2",
+  "file": "ck08-attractor-v2.mp4",
+  "base": "ck08-attractor-v2",
+  "niche": "Attractor",
+  "variant": 2
+ },
+ {
+  "comp": "AttractorV3",
+  "file": "ck08-attractor-v3.mp4",
+  "base": "ck08-attractor-v3",
+  "niche": "Attractor",
+  "variant": 3
+ },
+ {
+  "comp": "AttractorV4",
+  "file": "ck08-attractor-v4.mp4",
+  "base": "ck08-attractor-v4",
+  "niche": "Attractor",
+  "variant": 4
+ },
+ {
+  "comp": "AttractorV5",
+  "file": "ck08-attractor-v5.mp4",
+  "base": "ck08-attractor-v5",
+  "niche": "Attractor",
+  "variant": 5
+ },
+ {
+  "comp": "PhyllotaxisV1",
+  "file": "ck09-phyllotaxis-v1.mp4",
+  "base": "ck09-phyllotaxis-v1",
+  "niche": "Phyllotaxis",
+  "variant": 1
+ },
+ {
+  "comp": "PhyllotaxisV2",
+  "file": "ck09-phyllotaxis-v2.mp4",
+  "base": "ck09-phyllotaxis-v2",
+  "niche": "Phyllotaxis",
+  "variant": 2
+ },
+ {
+  "comp": "PhyllotaxisV3",
+  "file": "ck09-phyllotaxis-v3.mp4",
+  "base": "ck09-phyllotaxis-v3",
+  "niche": "Phyllotaxis",
+  "variant": 3
+ },
+ {
+  "comp": "PhyllotaxisV4",
+  "file": "ck09-phyllotaxis-v4.mp4",
+  "base": "ck09-phyllotaxis-v4",
+  "niche": "Phyllotaxis",
+  "variant": 4
+ },
+ {
+  "comp": "PhyllotaxisV5",
+  "file": "ck09-phyllotaxis-v5.mp4",
+  "base": "ck09-phyllotaxis-v5",
+  "niche": "Phyllotaxis",
+  "variant": 5
+ },
+ {
+  "comp": "BoidsV1",
+  "file": "ck10-boids-v1.mp4",
+  "base": "ck10-boids-v1",
+  "niche": "Boids",
+  "variant": 1
+ },
+ {
+  "comp": "BoidsV2",
+  "file": "ck10-boids-v2.mp4",
+  "base": "ck10-boids-v2",
+  "niche": "Boids",
+  "variant": 2
+ },
+ {
+  "comp": "BoidsV3",
+  "file": "ck10-boids-v3.mp4",
+  "base": "ck10-boids-v3",
+  "niche": "Boids",
+  "variant": 3
+ },
+ {
+  "comp": "BoidsV4",
+  "file": "ck10-boids-v4.mp4",
+  "base": "ck10-boids-v4",
+  "niche": "Boids",
+  "variant": 4
+ },
+ {
+  "comp": "BoidsV5",
+  "file": "ck10-boids-v5.mp4",
+  "base": "ck10-boids-v5",
+  "niche": "Boids",
+  "variant": 5
+ },
+ {
+  "comp": "CirclePackingV1",
+  "file": "ck11-circles-v1.mp4",
+  "base": "ck11-circles-v1",
+  "niche": "CirclePacking",
+  "variant": 1
+ },
+ {
+  "comp": "CirclePackingV2",
+  "file": "ck11-circles-v2.mp4",
+  "base": "ck11-circles-v2",
+  "niche": "CirclePacking",
+  "variant": 2
+ },
+ {
+  "comp": "CirclePackingV3",
+  "file": "ck11-circles-v3.mp4",
+  "base": "ck11-circles-v3",
+  "niche": "CirclePacking",
+  "variant": 3
+ },
+ {
+  "comp": "CirclePackingV4",
+  "file": "ck11-circles-v4.mp4",
+  "base": "ck11-circles-v4",
+  "niche": "CirclePacking",
+  "variant": 4
+ },
+ {
+  "comp": "CirclePackingV5",
+  "file": "ck11-circles-v5.mp4",
+  "base": "ck11-circles-v5",
+  "niche": "CirclePacking",
+  "variant": 5
+ },
+ {
+  "comp": "PenroseV1",
+  "file": "ck12-penrose-v1.mp4",
+  "base": "ck12-penrose-v1",
+  "niche": "Penrose",
+  "variant": 1
+ },
+ {
+  "comp": "PenroseV2",
+  "file": "ck12-penrose-v2.mp4",
+  "base": "ck12-penrose-v2",
+  "niche": "Penrose",
+  "variant": 2
+ },
+ {
+  "comp": "PenroseV3",
+  "file": "ck12-penrose-v3.mp4",
+  "base": "ck12-penrose-v3",
+  "niche": "Penrose",
+  "variant": 3
+ },
+ {
+  "comp": "PenroseV4",
+  "file": "ck12-penrose-v4.mp4",
+  "base": "ck12-penrose-v4",
+  "niche": "Penrose",
+  "variant": 4
+ },
+ {
+  "comp": "PenroseV5",
+  "file": "ck12-penrose-v5.mp4",
+  "base": "ck12-penrose-v5",
+  "niche": "Penrose",
+  "variant": 5
+ },
+ {
+  "comp": "SpirographV1",
+  "file": "ck13-spirograph-v1.mp4",
+  "base": "ck13-spirograph-v1",
+  "niche": "Spirograph",
+  "variant": 1
+ },
+ {
+  "comp": "SpirographV2",
+  "file": "ck13-spirograph-v2.mp4",
+  "base": "ck13-spirograph-v2",
+  "niche": "Spirograph",
+  "variant": 2
+ },
+ {
+  "comp": "SpirographV3",
+  "file": "ck13-spirograph-v3.mp4",
+  "base": "ck13-spirograph-v3",
+  "niche": "Spirograph",
+  "variant": 3
+ },
+ {
+  "comp": "SpirographV4",
+  "file": "ck13-spirograph-v4.mp4",
+  "base": "ck13-spirograph-v4",
+  "niche": "Spirograph",
+  "variant": 4
+ },
+ {
+  "comp": "SpirographV5",
+  "file": "ck13-spirograph-v5.mp4",
+  "base": "ck13-spirograph-v5",
+  "niche": "Spirograph",
+  "variant": 5
+ },
+ {
+  "comp": "FourierV1",
+  "file": "ck14-fourier-v1.mp4",
+  "base": "ck14-fourier-v1",
+  "niche": "Fourier",
+  "variant": 1
+ },
+ {
+  "comp": "FourierV2",
+  "file": "ck14-fourier-v2.mp4",
+  "base": "ck14-fourier-v2",
+  "niche": "Fourier",
+  "variant": 2
+ },
+ {
+  "comp": "FourierV3",
+  "file": "ck14-fourier-v3.mp4",
+  "base": "ck14-fourier-v3",
+  "niche": "Fourier",
+  "variant": 3
+ },
+ {
+  "comp": "FourierV4",
+  "file": "ck14-fourier-v4.mp4",
+  "base": "ck14-fourier-v4",
+  "niche": "Fourier",
+  "variant": 4
+ },
+ {
+  "comp": "FourierV5",
+  "file": "ck14-fourier-v5.mp4",
+  "base": "ck14-fourier-v5",
+  "niche": "Fourier",
+  "variant": 5
+ },
+ {
+  "comp": "LSystemV1",
+  "file": "ck15-lsystem-v1.mp4",
+  "base": "ck15-lsystem-v1",
+  "niche": "LSystem",
+  "variant": 1
+ },
+ {
+  "comp": "LSystemV2",
+  "file": "ck15-lsystem-v2.mp4",
+  "base": "ck15-lsystem-v2",
+  "niche": "LSystem",
+  "variant": 2
+ },
+ {
+  "comp": "LSystemV3",
+  "file": "ck15-lsystem-v3.mp4",
+  "base": "ck15-lsystem-v3",
+  "niche": "LSystem",
+  "variant": 3
+ },
+ {
+  "comp": "LSystemV4",
+  "file": "ck15-lsystem-v4.mp4",
+  "base": "ck15-lsystem-v4",
+  "niche": "LSystem",
+  "variant": 4
+ },
+ {
+  "comp": "LSystemV5",
+  "file": "ck15-lsystem-v5.mp4",
+  "base": "ck15-lsystem-v5",
+  "niche": "LSystem",
+  "variant": 5
+ },
+ {
+  "comp": "DelaunayV1",
+  "file": "ck16-delaunay-v1.mp4",
+  "base": "ck16-delaunay-v1",
+  "niche": "Delaunay",
+  "variant": 1
+ },
+ {
+  "comp": "DelaunayV2",
+  "file": "ck16-delaunay-v2.mp4",
+  "base": "ck16-delaunay-v2",
+  "niche": "Delaunay",
+  "variant": 2
+ },
+ {
+  "comp": "DelaunayV3",
+  "file": "ck16-delaunay-v3.mp4",
+  "base": "ck16-delaunay-v3",
+  "niche": "Delaunay",
+  "variant": 3
+ },
+ {
+  "comp": "DelaunayV4",
+  "file": "ck16-delaunay-v4.mp4",
+  "base": "ck16-delaunay-v4",
+  "niche": "Delaunay",
+  "variant": 4
+ },
+ {
+  "comp": "DelaunayV5",
+  "file": "ck16-delaunay-v5.mp4",
+  "base": "ck16-delaunay-v5",
+  "niche": "Delaunay",
+  "variant": 5
+ },
+ {
+  "comp": "SoapFilmV1",
+  "file": "ck17-soapfilm-v1.mp4",
+  "base": "ck17-soapfilm-v1",
+  "niche": "SoapFilm",
+  "variant": 1
+ },
+ {
+  "comp": "SoapFilmV2",
+  "file": "ck17-soapfilm-v2.mp4",
+  "base": "ck17-soapfilm-v2",
+  "niche": "SoapFilm",
+  "variant": 2
+ },
+ {
+  "comp": "SoapFilmV3",
+  "file": "ck17-soapfilm-v3.mp4",
+  "base": "ck17-soapfilm-v3",
+  "niche": "SoapFilm",
+  "variant": 3
+ },
+ {
+  "comp": "SoapFilmV4",
+  "file": "ck17-soapfilm-v4.mp4",
+  "base": "ck17-soapfilm-v4",
+  "niche": "SoapFilm",
+  "variant": 4
+ },
+ {
+  "comp": "SoapFilmV5",
+  "file": "ck17-soapfilm-v5.mp4",
+  "base": "ck17-soapfilm-v5",
+  "niche": "SoapFilm",
+  "variant": 5
+ },
+ {
+  "comp": "PlasmaV1",
+  "file": "ck18-plasma-v1.mp4",
+  "base": "ck18-plasma-v1",
+  "niche": "Plasma",
+  "variant": 1
+ },
+ {
+  "comp": "PlasmaV2",
+  "file": "ck18-plasma-v2.mp4",
+  "base": "ck18-plasma-v2",
+  "niche": "Plasma",
+  "variant": 2
+ },
+ {
+  "comp": "PlasmaV3",
+  "file": "ck18-plasma-v3.mp4",
+  "base": "ck18-plasma-v3",
+  "niche": "Plasma",
+  "variant": 3
+ },
+ {
+  "comp": "PlasmaV4",
+  "file": "ck18-plasma-v4.mp4",
+  "base": "ck18-plasma-v4",
+  "niche": "Plasma",
+  "variant": 4
+ },
+ {
+  "comp": "PlasmaV5",
+  "file": "ck18-plasma-v5.mp4",
+  "base": "ck18-plasma-v5",
+  "niche": "Plasma",
+  "variant": 5
+ },
+ {
+  "comp": "GravityOrbitsV1",
+  "file": "ck19-orbits-v1.mp4",
+  "base": "ck19-orbits-v1",
+  "niche": "GravityOrbits",
+  "variant": 1
+ },
+ {
+  "comp": "GravityOrbitsV2",
+  "file": "ck19-orbits-v2.mp4",
+  "base": "ck19-orbits-v2",
+  "niche": "GravityOrbits",
+  "variant": 2
+ },
+ {
+  "comp": "GravityOrbitsV3",
+  "file": "ck19-orbits-v3.mp4",
+  "base": "ck19-orbits-v3",
+  "niche": "GravityOrbits",
+  "variant": 3
+ },
+ {
+  "comp": "GravityOrbitsV4",
+  "file": "ck19-orbits-v4.mp4",
+  "base": "ck19-orbits-v4",
+  "niche": "GravityOrbits",
+  "variant": 4
+ },
+ {
+  "comp": "GravityOrbitsV5",
+  "file": "ck19-orbits-v5.mp4",
+  "base": "ck19-orbits-v5",
+  "niche": "GravityOrbits",
+  "variant": 5
+ },
+ {
+  "comp": "SuperformulaV1",
+  "file": "ck20-superformula-v1.mp4",
+  "base": "ck20-superformula-v1",
+  "niche": "Superformula",
+  "variant": 1
+ },
+ {
+  "comp": "SuperformulaV2",
+  "file": "ck20-superformula-v2.mp4",
+  "base": "ck20-superformula-v2",
+  "niche": "Superformula",
+  "variant": 2
+ },
+ {
+  "comp": "SuperformulaV3",
+  "file": "ck20-superformula-v3.mp4",
+  "base": "ck20-superformula-v3",
+  "niche": "Superformula",
+  "variant": 3
+ },
+ {
+  "comp": "SuperformulaV4",
+  "file": "ck20-superformula-v4.mp4",
+  "base": "ck20-superformula-v4",
+  "niche": "Superformula",
+  "variant": 4
+ },
+ {
+  "comp": "SuperformulaV5",
+  "file": "ck20-superformula-v5.mp4",
+  "base": "ck20-superformula-v5",
+  "niche": "Superformula",
+  "variant": 5
+ },
+ {
+  "comp": "AINetworkV1",
+  "file": "ck21-ainetwork-v1.mp4",
+  "base": "ck21-ainetwork-v1",
+  "niche": "AINetwork",
+  "variant": 1
+ },
+ {
+  "comp": "AINetworkV2",
+  "file": "ck21-ainetwork-v2.mp4",
+  "base": "ck21-ainetwork-v2",
+  "niche": "AINetwork",
+  "variant": 2
+ },
+ {
+  "comp": "AINetworkV3",
+  "file": "ck21-ainetwork-v3.mp4",
+  "base": "ck21-ainetwork-v3",
+  "niche": "AINetwork",
+  "variant": 3
+ },
+ {
+  "comp": "AINetworkV4",
+  "file": "ck21-ainetwork-v4.mp4",
+  "base": "ck21-ainetwork-v4",
+  "niche": "AINetwork",
+  "variant": 4
+ },
+ {
+  "comp": "AINetworkV5",
+  "file": "ck21-ainetwork-v5.mp4",
+  "base": "ck21-ainetwork-v5",
+  "niche": "AINetwork",
+  "variant": 5
+ },
+ {
+  "comp": "GlassGelV1",
+  "file": "ck22-glassgel-v1.mp4",
+  "base": "ck22-glassgel-v1",
+  "niche": "GlassGel",
+  "variant": 1
+ },
+ {
+  "comp": "GlassGelV2",
+  "file": "ck22-glassgel-v2.mp4",
+  "base": "ck22-glassgel-v2",
+  "niche": "GlassGel",
+  "variant": 2
+ },
+ {
+  "comp": "GlassGelV3",
+  "file": "ck22-glassgel-v3.mp4",
+  "base": "ck22-glassgel-v3",
+  "niche": "GlassGel",
+  "variant": 3
+ },
+ {
+  "comp": "GlassGelV4",
+  "file": "ck22-glassgel-v4.mp4",
+  "base": "ck22-glassgel-v4",
+  "niche": "GlassGel",
+  "variant": 4
+ },
+ {
+  "comp": "GlassGelV5",
+  "file": "ck22-glassgel-v5.mp4",
+  "base": "ck22-glassgel-v5",
+  "niche": "GlassGel",
+  "variant": 5
+ },
+ {
+  "comp": "FiberOpticV1",
+  "file": "ck23-fiber-v1.mp4",
+  "base": "ck23-fiber-v1",
+  "niche": "FiberOptic",
+  "variant": 1
+ },
+ {
+  "comp": "FiberOpticV2",
+  "file": "ck23-fiber-v2.mp4",
+  "base": "ck23-fiber-v2",
+  "niche": "FiberOptic",
+  "variant": 2
+ },
+ {
+  "comp": "FiberOpticV3",
+  "file": "ck23-fiber-v3.mp4",
+  "base": "ck23-fiber-v3",
+  "niche": "FiberOptic",
+  "variant": 3
+ },
+ {
+  "comp": "FiberOpticV4",
+  "file": "ck23-fiber-v4.mp4",
+  "base": "ck23-fiber-v4",
+  "niche": "FiberOptic",
+  "variant": 4
+ },
+ {
+  "comp": "FiberOpticV5",
+  "file": "ck23-fiber-v5.mp4",
+  "base": "ck23-fiber-v5",
+  "niche": "FiberOptic",
+  "variant": 5
+ },
+ {
+  "comp": "OrbV1",
+  "file": "ck24-orb-v1.mp4",
+  "base": "ck24-orb-v1",
+  "niche": "Orb",
+  "variant": 1
+ },
+ {
+  "comp": "OrbV2",
+  "file": "ck24-orb-v2.mp4",
+  "base": "ck24-orb-v2",
+  "niche": "Orb",
+  "variant": 2
+ },
+ {
+  "comp": "OrbV3",
+  "file": "ck24-orb-v3.mp4",
+  "base": "ck24-orb-v3",
+  "niche": "Orb",
+  "variant": 3
+ },
+ {
+  "comp": "OrbV4",
+  "file": "ck24-orb-v4.mp4",
+  "base": "ck24-orb-v4",
+  "niche": "Orb",
+  "variant": 4
+ },
+ {
+  "comp": "OrbV5",
+  "file": "ck24-orb-v5.mp4",
+  "base": "ck24-orb-v5",
+  "niche": "Orb",
+  "variant": 5
+ },
+ {
+  "comp": "TunnelV1",
+  "file": "ck25-tunnel-v1.mp4",
+  "base": "ck25-tunnel-v1",
+  "niche": "Tunnel",
+  "variant": 1
+ },
+ {
+  "comp": "TunnelV2",
+  "file": "ck25-tunnel-v2.mp4",
+  "base": "ck25-tunnel-v2",
+  "niche": "Tunnel",
+  "variant": 2
+ },
+ {
+  "comp": "TunnelV3",
+  "file": "ck25-tunnel-v3.mp4",
+  "base": "ck25-tunnel-v3",
+  "niche": "Tunnel",
+  "variant": 3
+ },
+ {
+  "comp": "TunnelV4",
+  "file": "ck25-tunnel-v4.mp4",
+  "base": "ck25-tunnel-v4",
+  "niche": "Tunnel",
+  "variant": 4
+ },
+ {
+  "comp": "TunnelV5",
+  "file": "ck25-tunnel-v5.mp4",
+  "base": "ck25-tunnel-v5",
+  "niche": "Tunnel",
+  "variant": 5
+ },
+ {
+  "comp": "DNAV1",
+  "file": "ck26-dna-v1.mp4",
+  "base": "ck26-dna-v1",
+  "niche": "DNA",
+  "variant": 1
+ },
+ {
+  "comp": "DNAV2",
+  "file": "ck26-dna-v2.mp4",
+  "base": "ck26-dna-v2",
+  "niche": "DNA",
+  "variant": 2
+ },
+ {
+  "comp": "DNAV3",
+  "file": "ck26-dna-v3.mp4",
+  "base": "ck26-dna-v3",
+  "niche": "DNA",
+  "variant": 3
+ },
+ {
+  "comp": "DNAV4",
+  "file": "ck26-dna-v4.mp4",
+  "base": "ck26-dna-v4",
+  "niche": "DNA",
+  "variant": 4
+ },
+ {
+  "comp": "DNAV5",
+  "file": "ck26-dna-v5.mp4",
+  "base": "ck26-dna-v5",
+  "niche": "DNA",
+  "variant": 5
+ },
+ {
+  "comp": "RenewableV1",
+  "file": "ck27-renewable-v1.mp4",
+  "base": "ck27-renewable-v1",
+  "niche": "Renewable",
+  "variant": 1
+ },
+ {
+  "comp": "RenewableV2",
+  "file": "ck27-renewable-v2.mp4",
+  "base": "ck27-renewable-v2",
+  "niche": "Renewable",
+  "variant": 2
+ },
+ {
+  "comp": "RenewableV3",
+  "file": "ck27-renewable-v3.mp4",
+  "base": "ck27-renewable-v3",
+  "niche": "Renewable",
+  "variant": 3
+ },
+ {
+  "comp": "RenewableV4",
+  "file": "ck27-renewable-v4.mp4",
+  "base": "ck27-renewable-v4",
+  "niche": "Renewable",
+  "variant": 4
+ },
+ {
+  "comp": "RenewableV5",
+  "file": "ck27-renewable-v5.mp4",
+  "base": "ck27-renewable-v5",
+  "niche": "Renewable",
+  "variant": 5
+ },
+ {
+  "comp": "FinanceV1",
+  "file": "ck28-finance-v1.mp4",
+  "base": "ck28-finance-v1",
+  "niche": "Finance",
+  "variant": 1
+ },
+ {
+  "comp": "FinanceV2",
+  "file": "ck28-finance-v2.mp4",
+  "base": "ck28-finance-v2",
+  "niche": "Finance",
+  "variant": 2
+ },
+ {
+  "comp": "FinanceV3",
+  "file": "ck28-finance-v3.mp4",
+  "base": "ck28-finance-v3",
+  "niche": "Finance",
+  "variant": 3
+ },
+ {
+  "comp": "FinanceV4",
+  "file": "ck28-finance-v4.mp4",
+  "base": "ck28-finance-v4",
+  "niche": "Finance",
+  "variant": 4
+ },
+ {
+  "comp": "FinanceV5",
+  "file": "ck28-finance-v5.mp4",
+  "base": "ck28-finance-v5",
+  "niche": "Finance",
+  "variant": 5
+ },
+ {
+  "comp": "SilkV1",
+  "file": "ck29-silk-v1.mp4",
+  "base": "ck29-silk-v1",
+  "niche": "Silk",
+  "variant": 1
+ },
+ {
+  "comp": "SilkV2",
+  "file": "ck29-silk-v2.mp4",
+  "base": "ck29-silk-v2",
+  "niche": "Silk",
+  "variant": 2
+ },
+ {
+  "comp": "SilkV3",
+  "file": "ck29-silk-v3.mp4",
+  "base": "ck29-silk-v3",
+  "niche": "Silk",
+  "variant": 3
+ },
+ {
+  "comp": "SilkV4",
+  "file": "ck29-silk-v4.mp4",
+  "base": "ck29-silk-v4",
+  "niche": "Silk",
+  "variant": 4
+ },
+ {
+  "comp": "SilkV5",
+  "file": "ck29-silk-v5.mp4",
+  "base": "ck29-silk-v5",
+  "niche": "Silk",
+  "variant": 5
+ },
+ {
+  "comp": "GalaxyV1",
+  "file": "ck30-galaxy-v1.mp4",
+  "base": "ck30-galaxy-v1",
+  "niche": "Galaxy",
+  "variant": 1
+ },
+ {
+  "comp": "GalaxyV2",
+  "file": "ck30-galaxy-v2.mp4",
+  "base": "ck30-galaxy-v2",
+  "niche": "Galaxy",
+  "variant": 2
+ },
+ {
+  "comp": "GalaxyV3",
+  "file": "ck30-galaxy-v3.mp4",
+  "base": "ck30-galaxy-v3",
+  "niche": "Galaxy",
+  "variant": 3
+ },
+ {
+  "comp": "GalaxyV4",
+  "file": "ck30-galaxy-v4.mp4",
+  "base": "ck30-galaxy-v4",
+  "niche": "Galaxy",
+  "variant": 4
+ },
+ {
+  "comp": "GalaxyV5",
+  "file": "ck30-galaxy-v5.mp4",
+  "base": "ck30-galaxy-v5",
+  "niche": "Galaxy",
+  "variant": 5
+ },
+ {
+  "comp": "QuantumV1",
+  "file": "ck31-quantum-v1.mp4",
+  "base": "ck31-quantum-v1",
+  "niche": "Quantum",
+  "variant": 1
+ },
+ {
+  "comp": "QuantumV2",
+  "file": "ck31-quantum-v2.mp4",
+  "base": "ck31-quantum-v2",
+  "niche": "Quantum",
+  "variant": 2
+ },
+ {
+  "comp": "QuantumV3",
+  "file": "ck31-quantum-v3.mp4",
+  "base": "ck31-quantum-v3",
+  "niche": "Quantum",
+  "variant": 3
+ },
+ {
+  "comp": "QuantumV4",
+  "file": "ck31-quantum-v4.mp4",
+  "base": "ck31-quantum-v4",
+  "niche": "Quantum",
+  "variant": 4
+ },
+ {
+  "comp": "QuantumV5",
+  "file": "ck31-quantum-v5.mp4",
+  "base": "ck31-quantum-v5",
+  "niche": "Quantum",
+  "variant": 5
+ },
+ {
+  "comp": "CyberV1",
+  "file": "ck32-cyber-v1.mp4",
+  "base": "ck32-cyber-v1",
+  "niche": "Cyber",
+  "variant": 1
+ },
+ {
+  "comp": "CyberV2",
+  "file": "ck32-cyber-v2.mp4",
+  "base": "ck32-cyber-v2",
+  "niche": "Cyber",
+  "variant": 2
+ },
+ {
+  "comp": "CyberV3",
+  "file": "ck32-cyber-v3.mp4",
+  "base": "ck32-cyber-v3",
+  "niche": "Cyber",
+  "variant": 3
+ },
+ {
+  "comp": "CyberV4",
+  "file": "ck32-cyber-v4.mp4",
+  "base": "ck32-cyber-v4",
+  "niche": "Cyber",
+  "variant": 4
+ },
+ {
+  "comp": "CyberV5",
+  "file": "ck32-cyber-v5.mp4",
+  "base": "ck32-cyber-v5",
+  "niche": "Cyber",
+  "variant": 5
+ },
+ {
+  "comp": "BlockchainV1",
+  "file": "ck33-blockchain-v1.mp4",
+  "base": "ck33-blockchain-v1",
+  "niche": "Blockchain",
+  "variant": 1
+ },
+ {
+  "comp": "BlockchainV2",
+  "file": "ck33-blockchain-v2.mp4",
+  "base": "ck33-blockchain-v2",
+  "niche": "Blockchain",
+  "variant": 2
+ },
+ {
+  "comp": "BlockchainV3",
+  "file": "ck33-blockchain-v3.mp4",
+  "base": "ck33-blockchain-v3",
+  "niche": "Blockchain",
+  "variant": 3
+ },
+ {
+  "comp": "BlockchainV4",
+  "file": "ck33-blockchain-v4.mp4",
+  "base": "ck33-blockchain-v4",
+  "niche": "Blockchain",
+  "variant": 4
+ },
+ {
+  "comp": "BlockchainV5",
+  "file": "ck33-blockchain-v5.mp4",
+  "base": "ck33-blockchain-v5",
+  "niche": "Blockchain",
+  "variant": 5
+ },
+ {
+  "comp": "SmartCityV1",
+  "file": "ck34-smartcity-v1.mp4",
+  "base": "ck34-smartcity-v1",
+  "niche": "SmartCity",
+  "variant": 1
+ },
+ {
+  "comp": "SmartCityV2",
+  "file": "ck34-smartcity-v2.mp4",
+  "base": "ck34-smartcity-v2",
+  "niche": "SmartCity",
+  "variant": 2
+ },
+ {
+  "comp": "SmartCityV3",
+  "file": "ck34-smartcity-v3.mp4",
+  "base": "ck34-smartcity-v3",
+  "niche": "SmartCity",
+  "variant": 3
+ },
+ {
+  "comp": "SmartCityV4",
+  "file": "ck34-smartcity-v4.mp4",
+  "base": "ck34-smartcity-v4",
+  "niche": "SmartCity",
+  "variant": 4
+ },
+ {
+  "comp": "SmartCityV5",
+  "file": "ck34-smartcity-v5.mp4",
+  "base": "ck34-smartcity-v5",
+  "niche": "SmartCity",
+  "variant": 5
+ },
+ {
+  "comp": "ChipV1",
+  "file": "ck35-chip-v1.mp4",
+  "base": "ck35-chip-v1",
+  "niche": "Chip",
+  "variant": 1
+ },
+ {
+  "comp": "ChipV2",
+  "file": "ck35-chip-v2.mp4",
+  "base": "ck35-chip-v2",
+  "niche": "Chip",
+  "variant": 2
+ },
+ {
+  "comp": "ChipV3",
+  "file": "ck35-chip-v3.mp4",
+  "base": "ck35-chip-v3",
+  "niche": "Chip",
+  "variant": 3
+ },
+ {
+  "comp": "ChipV4",
+  "file": "ck35-chip-v4.mp4",
+  "base": "ck35-chip-v4",
+  "niche": "Chip",
+  "variant": 4
+ },
+ {
+  "comp": "ChipV5",
+  "file": "ck35-chip-v5.mp4",
+  "base": "ck35-chip-v5",
+  "niche": "Chip",
+  "variant": 5
+ },
+ {
+  "comp": "NeuralV1",
+  "file": "ck36-neural-v1.mp4",
+  "base": "ck36-neural-v1",
+  "niche": "Neural",
+  "variant": 1
+ },
+ {
+  "comp": "NeuralV2",
+  "file": "ck36-neural-v2.mp4",
+  "base": "ck36-neural-v2",
+  "niche": "Neural",
+  "variant": 2
+ },
+ {
+  "comp": "NeuralV3",
+  "file": "ck36-neural-v3.mp4",
+  "base": "ck36-neural-v3",
+  "niche": "Neural",
+  "variant": 3
+ },
+ {
+  "comp": "NeuralV4",
+  "file": "ck36-neural-v4.mp4",
+  "base": "ck36-neural-v4",
+  "niche": "Neural",
+  "variant": 4
+ },
+ {
+  "comp": "NeuralV5",
+  "file": "ck36-neural-v5.mp4",
+  "base": "ck36-neural-v5",
+  "niche": "Neural",
+  "variant": 5
+ },
+ {
+  "comp": "WorldMapV1",
+  "file": "ck37-worldmap-v1.mp4",
+  "base": "ck37-worldmap-v1",
+  "niche": "WorldMap",
+  "variant": 1
+ },
+ {
+  "comp": "WorldMapV2",
+  "file": "ck37-worldmap-v2.mp4",
+  "base": "ck37-worldmap-v2",
+  "niche": "WorldMap",
+  "variant": 2
+ },
+ {
+  "comp": "WorldMapV3",
+  "file": "ck37-worldmap-v3.mp4",
+  "base": "ck37-worldmap-v3",
+  "niche": "WorldMap",
+  "variant": 3
+ },
+ {
+  "comp": "WorldMapV4",
+  "file": "ck37-worldmap-v4.mp4",
+  "base": "ck37-worldmap-v4",
+  "niche": "WorldMap",
+  "variant": 4
+ },
+ {
+  "comp": "WorldMapV5",
+  "file": "ck37-worldmap-v5.mp4",
+  "base": "ck37-worldmap-v5",
+  "niche": "WorldMap",
+  "variant": 5
+ },
+ {
+  "comp": "DataCenterV1",
+  "file": "ck38-datacenter-v1.mp4",
+  "base": "ck38-datacenter-v1",
+  "niche": "DataCenter",
+  "variant": 1
+ },
+ {
+  "comp": "DataCenterV2",
+  "file": "ck38-datacenter-v2.mp4",
+  "base": "ck38-datacenter-v2",
+  "niche": "DataCenter",
+  "variant": 2
+ },
+ {
+  "comp": "DataCenterV3",
+  "file": "ck38-datacenter-v3.mp4",
+  "base": "ck38-datacenter-v3",
+  "niche": "DataCenter",
+  "variant": 3
+ },
+ {
+  "comp": "DataCenterV4",
+  "file": "ck38-datacenter-v4.mp4",
+  "base": "ck38-datacenter-v4",
+  "niche": "DataCenter",
+  "variant": 4
+ },
+ {
+  "comp": "DataCenterV5",
+  "file": "ck38-datacenter-v5.mp4",
+  "base": "ck38-datacenter-v5",
+  "niche": "DataCenter",
+  "variant": 5
+ },
+ {
+  "comp": "HologramV1",
+  "file": "ck39-hologram-v1.mp4",
+  "base": "ck39-hologram-v1",
+  "niche": "Hologram",
+  "variant": 1
+ },
+ {
+  "comp": "HologramV2",
+  "file": "ck39-hologram-v2.mp4",
+  "base": "ck39-hologram-v2",
+  "niche": "Hologram",
+  "variant": 2
+ },
+ {
+  "comp": "HologramV3",
+  "file": "ck39-hologram-v3.mp4",
+  "base": "ck39-hologram-v3",
+  "niche": "Hologram",
+  "variant": 3
+ },
+ {
+  "comp": "HologramV4",
+  "file": "ck39-hologram-v4.mp4",
+  "base": "ck39-hologram-v4",
+  "niche": "Hologram",
+  "variant": 4
+ },
+ {
+  "comp": "HologramV5",
+  "file": "ck39-hologram-v5.mp4",
+  "base": "ck39-hologram-v5",
+  "niche": "Hologram",
+  "variant": 5
+ },
+ {
+  "comp": "EVV1",
+  "file": "ck40-ev-v1.mp4",
+  "base": "ck40-ev-v1",
+  "niche": "EV",
+  "variant": 1
+ },
+ {
+  "comp": "EVV2",
+  "file": "ck40-ev-v2.mp4",
+  "base": "ck40-ev-v2",
+  "niche": "EV",
+  "variant": 2
+ },
+ {
+  "comp": "EVV3",
+  "file": "ck40-ev-v3.mp4",
+  "base": "ck40-ev-v3",
+  "niche": "EV",
+  "variant": 3
+ },
+ {
+  "comp": "EVV4",
+  "file": "ck40-ev-v4.mp4",
+  "base": "ck40-ev-v4",
+  "niche": "EV",
+  "variant": 4
+ },
+ {
+  "comp": "EVV5",
+  "file": "ck40-ev-v5.mp4",
+  "base": "ck40-ev-v5",
+  "niche": "EV",
+  "variant": 5
+ }
+]
