@@ -138,7 +138,7 @@ export const VARIANTS = [
 ];
 
 /** Full-res canvas stage; draws in useEffect([frame]) with delayRender. */
-export const Stage: React.FC<{ draw: DrawFn; variant?: number }> = ({ draw, variant = 0 }) => {
+export const Stage: React.FC<{ draw: DrawFn; variant?: number; upright?: boolean }> = ({ draw, variant = 0, upright = false }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -154,12 +154,16 @@ export const Stage: React.FC<{ draw: DrawFn; variant?: number }> = ({ draw, vari
       const v = VARIANTS[variant % VARIANTS.length];
       const p = frame / durationInFrames;
       ctx.translate(CX, CY);
-      ctx.scale(v.sx * v.scale, v.sy * v.scale);
+      // Upright (gravity) scenes must never flip Y: V4 mirrors X instead,
+      // V5 keeps mirror X only. Hue/phase/scale/laps still differentiate.
+      const sx = upright && variant % VARIANTS.length === 3 ? -1 : v.sx;
+      const sy = upright ? 1 : v.sy;
+      ctx.scale(sx * v.scale, sy * v.scale);
       ctx.translate(-CX, -CY);
       drawRef.current(ctx, fract(p * v.laps + v.phase));
     }
     continueRender(handle);
-  }, [frame, durationInFrames, scale, variant]);
+  }, [frame, durationInFrames, scale, variant, upright]);
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <canvas
@@ -179,7 +183,7 @@ export const Stage: React.FC<{ draw: DrawFn; variant?: number }> = ({ draw, vari
   );
 };
 
-export const comp = (draw: DrawFn, variant = 0): React.FC => {
-  const C: React.FC = () => <Stage draw={draw} variant={variant} />;
+export const comp = (draw: DrawFn, variant = 0, upright = false): React.FC => {
+  const C: React.FC = () => <Stage draw={draw} variant={variant} upright={upright} />;
   return C;
 };
