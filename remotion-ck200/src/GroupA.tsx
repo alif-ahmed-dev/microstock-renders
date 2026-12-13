@@ -75,7 +75,8 @@ const drawMoire: DrawFn = (ctx, p) => {
     ctx.strokeStyle = col;
     ctx.lineWidth = lw;
     ctx.beginPath();
-    for (let x = -900 + off; x <= 900; x += gap) {
+    for (let k = -64; k <= 64; k++) {
+      const x = off + k * gap;
       ctx.moveTo(x, -620);
       ctx.lineTo(x, 620);
     }
