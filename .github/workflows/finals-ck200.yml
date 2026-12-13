@@ -1,0 +1,105 @@
+name: finals-ck200
+
+# CK200 finals: 40 niches x 5 variants = 200 clips.
+# One job per clip: render 10s at --scale=3 (1280x720 comp -> 3840x2160)
+# -> concat x2 = 20.000s seamless -> true CBR 25 Mbps (nal-hrd=cbr)
+# + embedded title/description/keywords -> ffprobe verify -> artifact.
+# Input only = comma comp IDs (e.g. VoronoiV1,EVV5); empty = all 200.
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Comma comp IDs to render (empty = all 200)"
+        required: false
+        default: ""
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: remotion-ck200/package-lock.json
+      - name: Install deps + typecheck (once)
+        working-directory: remotion-ck200
+        run: |
+          npm ci
+          npx tsc --noEmit
+      - id: set
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os
+          ALL = json.load(open("remotion-ck200/matrix.json"))
+          only = [s.strip() for s in os.environ.get("ONLY", "").split(",") if s.strip()]
+          sel = [x for x in ALL if not only or x["comp"] in only]
+          assert sel, "no comps selected"
+          assert len(sel) == len(only) if only else True, f"unknown comps in {only}"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix=" + json.dumps({"include": sel}) + "\n")
+          print("selected", len(sel), [x["comp"] for x in sel][:12])
+          PYEOF
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: remotion-ck200/package-lock.json
+      - name: Install ffmpeg (if missing)
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Install deps
+        working-directory: remotion-ck200
+        run: npm ci
+      - name: Render 4K 10s (${{ matrix.comp }})
+        working-directory: remotion-ck200
+        run: |
+          mkdir -p out
+          START=$(date +%s)
+          npx remotion render ${{ matrix.comp }} out/${{ matrix.base }}-10s-4k.mp4 --scale=3
+          echo "Render took $(( $(date +%s) - START )) seconds"
+          ls -lh out/
+      - name: Concat x2 + CBR 25 Mbps + metadata
+        working-directory: remotion-ck200
+        run: |
+          START=$(date +%s)
+          python3 encode_final.py --meta finals-metadata.json --input out/${{ matrix.base }}-10s-4k.mp4 --output out/${{ matrix.file }}
+          echo "Encode took $(( $(date +%s) - START )) seconds"
+      - name: Verify final
+        working-directory: remotion-ck200
+        run: |
+          python3 - <<'PYEOF'
+          import json, subprocess
+          f = "out/${{ matrix.file }}"
+          d = json.loads(subprocess.check_output(["ffprobe","-v","quiet","-print_format","json","-show_format","-show_streams",f]))
+          st = d["streams"][0]; fmt = d["format"]; tags = fmt.get("tags", {})
+          assert abs(float(fmt["duration"]) - 20.0) < 0.05, fmt["duration"]
+          assert st["width"] == 3840 and st["height"] == 2160, st
+          assert st["r_frame_rate"] in ("60/1", "60000/1000"), st["r_frame_rate"]
+          assert st["codec_name"] == "h264", st
+          br = int(fmt["bit_rate"]); assert 23000000 < br < 27000000, br
+          assert tags.get("title") and tags.get("description") and tags.get("keywords"), tags
+          print("FINAL OK", f, fmt["duration"], br, tags["title"])
+          PYEOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-ck200-${{ matrix.comp }}
+          path: remotion-ck200/out/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 5
