@@ -84,9 +84,9 @@ const drawMoire: DrawFn = (ctx, p) => {
     ctx.restore();
   };
   const a = TAU * hb(p);
-  grating(a * 0.5, 16, hsl(322, 98, 54, 0.92), 8, 0);
-  grating(-a * 0.5 + 0.42, 16, hsl(42, 100, 52, 0.88), 8, 8);
-  grating(a * 1 + 0.9, 27, hsl(172, 98, 54, 0.55), 4.4, 0);
+  grating(a * 0.5, 16, hsl(322, 100, 52, 1), 9.5, 0);
+  grating(-a * 0.5 + 0.42, 16, hsl(42, 100, 50, 0.96), 9.5, 8);
+  grating(a * 1 + 0.9, 27, hsl(172, 100, 52, 0.72), 5.2, 0);
   // concentric ring moire, centre orbiting on a whole-cycle path
   const ox = CX + Math.cos(a) * 150, oy = CY + Math.sin(a) * 84;
   ctx.save();
