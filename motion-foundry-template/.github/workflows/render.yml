@@ -151,13 +151,13 @@ jobs:
           set -euo pipefail
           # Slice 14: a generated composition must prove itself before any
           # preview is shown. Typecheck first, then render 3 still frames
-          # (start / middle / last), then run the QC gates (luminance,
+          # (every 25 frames + last, Slice 57 flipbook preview), then QC gates (
           # lit %, saturation, loop seam) — the exact Dec 9 gates.
           # Any failure fails this step, so the run conclusion is 'failure'
           # and the SaaS falls back to the nearest proven template.
           npx tsc --noEmit
           mkdir -p out
-          for F in 0 300 599; do
+          for F in $(seq 0 25 575) 599; do
             npx remotion still "$COMP_ID" "out/frame-$F.png" \
               --props="$PROPS_JSON" --frame="$F" \
               --gl=swiftshader --chrome-mode=chrome-for-testing \
@@ -173,9 +173,7 @@ jobs:
         with:
           name: validate-generated-${{ env.SEED }}
           path: |
-            ${{ env.PROJECT_DIR }}/out/frame-0.png
-            ${{ env.PROJECT_DIR }}/out/frame-300.png
-            ${{ env.PROJECT_DIR }}/out/frame-599.png
+            ${{ env.PROJECT_DIR }}/out/frame-*.png
             ${{ env.PROJECT_DIR }}/out/validation.json
           if-no-files-found: error
           retention-days: 7
