@@ -156,9 +156,9 @@ const drawRenewable: DrawFn = (ctx, p) => {
 
 /* -------- Finance: candlesticks + rising glow line + bars ----------- */
 const drawFinance: DrawFn = (ctx, p) => {
-  bgGrad(ctx, [[0, hsl(222, 92, 15)], [0.6, hsl(248, 90, 19)], [1, hsl(282, 88, 23)]]);
+  bgGrad(ctx, [[0, hsl(222, 92, 23)], [0.6, hsl(248, 90, 27)], [1, hsl(282, 88, 31)]]);
   // grid
-  ctx.strokeStyle = hsl(196, 90, 66, 0.16);
+  ctx.strokeStyle = hsl(196, 90, 70, 0.3);
   ctx.lineWidth = 1.4;
   for (let x = 80; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, H - 90); ctx.stroke(); }
   for (let y = 60; y < H - 60; y += 72) { ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(W - 60, y); ctx.stroke(); }
