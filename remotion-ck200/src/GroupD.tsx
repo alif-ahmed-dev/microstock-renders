@@ -132,7 +132,7 @@ const drawPlasma: DrawFn = (ctx, p) => {
 
 /* -------- GravityOrbits: Kepler ellipses + moons, integer periods --- */
 const drawGravity: DrawFn = (ctx, p) => {
-  bgGrad(ctx, [[0, hsl(238, 92, 15)], [0.6, hsl(262, 90, 19)], [1, hsl(296, 88, 22)]]);
+  bgGrad(ctx, [[0, hsl(238, 92, 24)], [0.6, hsl(262, 90, 28)], [1, hsl(296, 88, 31)]]);
   // aligned star grid, twinkling whole-cycle
   const rnd = mulberry32(6121);
   for (let i = 0; i < 190; i++) {
