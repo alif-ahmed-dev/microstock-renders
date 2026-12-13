@@ -46,6 +46,9 @@ def main():
         "-c:v", "libx264", "-preset", "veryfast",
         "-b:v", "25M", "-minrate", "25M", "-maxrate", "25M", "-bufsize", "25M",
         "-x264-params", "nal-hrd=cbr",
+        # Keyframe every 5s incl. frame 600 (concat loop point) so the
+        # loop frame is not a starved mid-GOP P-frame (Moire seam QC).
+        "-g", "300", "-keyint_min", "300", "-sc_threshold", "0",
         "-pix_fmt", "yuv420p", "-r", "60", "-an",
         "-metadata", f"title={title}",
         "-metadata", f"description={desc}",
