@@ -178,7 +178,7 @@ else:
             
             if 'Sheen Color' in b.inputs: b.inputs['Sheen Color'].default_value=(0.65,0.8,1.0,1)
         sphere((1.95, 0, 0.15), 1.08, m)
-        sphere((3.75, 1.8, 1.25), 0.42, m)
+        sphere((3.35, 1.8, 1.05), 0.36, m)
         sphere((0.35, 2.2, -0.85), 0.30, m)
         area((-3, -4, 5), 1400, 5, (1, 0.95, 0.9), look=(1.95, 0, 0.15))
         cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=2.8)
@@ -200,7 +200,7 @@ else:
             area((6, -3, 4.5), 700, 5, (0.85, 0.92, 1))
         else:
             # molten gold: NO spheres, low roughness true metallic
-            mm = brushed(mat('gold', (0.95, 0.58, 0.14), rough=0.10, metal=1.0), scale=(4,4,4), strength=0.10)
+            mm = brushed(mat('gold', (0.95, 0.58, 0.14), rough=0.08, metal=1.0), scale=(2,2,2), strength=0.03)
             area((-5, -4, 5), 2400, 7, (1, 0.88, 0.70))
             strip((0, -6.5, 4.5), (9, 2.2, 1), (1, 0.88, 0.68), 6, rot=(math.radians(55), 0, 0))
             area((5.5, -3, 3.5), 900, 5, (1, 0.92, 0.80))
