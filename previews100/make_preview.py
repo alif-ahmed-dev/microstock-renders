@@ -742,38 +742,40 @@ else:
     elif scene_name == 'goldsteps':
         # BATCH2-2 Gemini: brushed champagne gold steps on limestone, upper-left
         # copy. Rules 7 object-coord grain, 9 wide softboxes rough 0.24.
-        cyclorama((0.40,0.37,0.32), fz=-1.90)  # 2b darker wall, step separation
-        lime=brushed(mat('limestone',(0.52,0.48,0.41),rough=0.85),scale=(9,9,9),strength=0.22,rmin=0.72,rmax=0.95)
-        gold=brushed(mat('champagne',(0.74,0.54,0.28),rough=0.32,metal=1.0),scale=(1.2,36,1.2),strength=0.03,rmin=0.24,rmax=0.38)
+        cyclorama((0.115,0.095,0.075), fz=-1.90)  # 2c deep warm studio: gold separates, no pale wash
+        lime=brushed(mat('limestone',(0.26,0.23,0.19),rough=0.85),scale=(9,9,9),strength=0.22,rmin=0.72,rmax=0.95)
+        gold=brushed(mat('champagne',(0.62,0.38,0.13),rough=0.27,metal=1.0),scale=(1.2,36,1.2),strength=0.05,rmin=0.19,rmax=0.33)
         if 'Anisotropic' in gold.node_tree.nodes['Principled BSDF'].inputs:
             gold.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value=0.75
-        box((1.55,0.25,-1.78),(5.4,3.2,0.24),lime,bev=0.03)
-        box((0.55,0.38,-1.28),(1.85,2.15,0.78),gold,bev=0.045)
-        box((2.05,0.15,-0.86),(1.85,2.15,1.62),gold,bev=0.045)
-        box((3.55,-0.08,-0.44),(1.85,2.15,2.46),gold,bev=0.045)
+        box((1.05,0.25,-1.78),(5.4,3.2,0.24),lime,bev=0.03)
+        box((0.05,0.38,-1.28),(1.85,2.15,0.78),gold,bev=0.06)
+        box((1.55,0.15,-0.86),(1.85,2.15,1.62),gold,bev=0.06)
+        box((3.05,-0.08,-0.44),(1.85,2.15,2.46),gold,bev=0.06)
+        _dc=box((5.6,-3.2,0.4),(0.1,4.5,4.2),mat('darkcard',(0.02,0.018,0.015),rough=0.9),rot=(0,0,math.radians(-18))); _dc.visible_camera=False  # 2c dark reflection band in gold faces
         area((-5,-4,5.4),3000,7,(1,0.93,0.82),look=(2.0,0,-0.7))
         area((6.5,-3.5,3.0),1000,6,(0.95,0.95,0.97),look=(2.0,0,-0.7))
         strip((0.5,-5.0,5.6),(9,2.2,1),(1,0.94,0.84),3.0,rot=(math.radians(48),0,0))
         strip((-4.8,-4.2,2.4),(2.4,5,1),(1,0.92,0.80),2.4,rot=(0,math.radians(48),math.radians(10)))
-        strip((1.8,-7.2,1.4),(11,5.5,1),(0.98,0.90,0.78),1.5,rot=(math.radians(90),0,0))  # big front card: metal sides never reflect black world
+        strip((0.2,-7.2,2.6),(7,2.2,1),(0.98,0.90,0.78),2.2,rot=(math.radians(90),0,0))  # 2c narrower front card = bright/dark bands, not flat wash
         area((0.5,-7.5,1.2),2200,8,(1,0.94,0.86),look=(2.0,0,-0.7))  # front fill kills black side gaps
         area((-6.5,-3.0,6.5),1800,5,(1,0.94,0.84),look=(0.55,0.2,-0.9))  # 2b top-left rim
         cam((-1.7,-14.4,2.0),(0.30,0,-0.55),lens=58,fstop=6.3)  # 2b full base+steps inside frame
     elif scene_name == 'glasscards':
         # BATCH2-3 Gemini: frosted glass UI cards, right 45% copy.
         # Rules 4 rim+interior frost, 10 mid-slate gradient bg (no banding).
-        cyclorama((0.145,0.175,0.225), fz=-2.05)
+        cyclorama((0.055,0.075,0.105), fz=-2.05)  # 2c deep slate, frost pops
         sc.cycles.transmission_bounces=12
         silver=mat('silvertrim',(0.55,0.58,0.62),rough=0.28,metal=1.0)
-        tints=[(0.55,0.78,0.85),(0.62,0.72,0.92),(0.70,0.88,0.82)]
-        cards=[(-2.55,0.55,-0.62,2.5,3.0,-8),(-1.55,0.05,-0.04,2.5,3.0,-8),(-0.55,-0.45,0.54,2.5,3.0,-8)]  # 2b raised levitation
+        tints=[(0.10,0.42,0.55),(0.16,0.30,0.68),(0.12,0.55,0.42)]  # 2c saturated glass tints
+        cards=[(-2.15,0.55,-0.62,2.5,3.0,-8),(-1.15,0.05,-0.04,2.5,3.0,-8),(-0.15,-0.45,0.54,2.5,3.0,-8)]  # 2c shifted right, balanced copy
         for (cx,cy,cz,w,h,tilt),tint in zip(cards,tints):
-            gm=glass('cardglass',tint,rough=0.22,ior=1.48)
+            gm=glass('cardglass',tint,rough=0.34,ior=1.48)  # 2c real frost
             box((cx,cy+0.10,cz),(w+0.10,0.07,h+0.10),silver,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             box((cx,cy,cz),(w,0.16,h),gm,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             # frosted inner panel = interior volume cue (rule 4)
-            box((cx-0.35,cy-0.085,cz+0.55),(w*0.62,0.012,0.065),emit('cardbar',(0.85,0.95,1.0),0.35),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.02)  # 2b ultra-thin frost channel
-            box((cx-0.55,cy-0.085,cz+0.12),(w*0.46,0.012,0.05),emit('cardbar2',(0.75,0.88,0.95),0.28),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.015)
+            box((cx-0.62,cy-0.10,cz+0.92),(0.78,0.02,0.20),emit('cardpill',(0.75,0.92,1.0),0.55),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.09)  # 2c pill, no fake text
+            cyl((cx-0.88,cy-0.10,cz+0.42),0.14,0.02,emit('carddot',(0.65,0.90,1.0),0.5),rot=(math.radians(83),0,math.radians(tilt)))
+            box((cx-0.30,cy-0.10,cz+0.42),(0.85,0.02,0.13),emit('cardbar2',(0.75,0.88,0.95),0.38),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.06)
         area((-5.5,-4.5,5.0),2600,7,(0.94,0.97,1),look=(-1.5,0,0))
         area((5.5,-3.5,2.8),900,6,(0.85,0.92,1),look=(-1.5,0,0))
         strip((-4.6,-4.8,4.2),(5.5,1.8,1),(0.90,0.96,1),3.4,rot=(math.radians(46),0,math.radians(-12)))
@@ -782,9 +784,9 @@ else:
     elif scene_name == 'terracottaarch':
         # BATCH2-4 Gemini: terracotta archway, sand niche, diagonal sun.
         # Rule 2 shadow only from visible arch; left copy space.
-        cyclorama((0.47,0.40,0.32), fz=-2.0)  # 2b contrast for sun shadow
-        terra=brushed(mat('terracotta',(0.23,0.085,0.045),rough=0.78),scale=(70,70,70),strength=0.38,rmin=0.68,rmax=0.82)  # 2b fine mineral grain
-        sand=brushed(mat('sandplaster',(0.62,0.54,0.42),rough=0.95),scale=(16,16,16),strength=0.22,rmin=0.86,rmax=1.0)
+        cyclorama((0.34,0.27,0.20), fz=-2.0)  # 2c deeper sand, arch separates
+        terra=brushed(mat('terracotta',(0.30,0.10,0.045),rough=0.80),scale=(70,70,70),strength=0.55,rmin=0.68,rmax=0.82)  # 2b fine mineral grain
+        sand=brushed(mat('sandplaster',(0.48,0.39,0.28),rough=0.95),scale=(16,16,16),strength=0.22,rmin=0.86,rmax=1.0)
         # niche back panel (sand) + terracotta arch frame: pillars + arch band
         box((2.35,1.35,0.15),(3.7,0.35,4.6),sand,bev=0.03)
         box((0.95,1.05,-0.55),(0.55,0.5,3.1),terra,bev=0.04)
@@ -798,28 +800,29 @@ else:
         me=bpy.data.meshes.new('archframe'); me.from_pydata(verts,[],faces); me.update()
         af=bpy.data.objects.new('archframe',me); sc.collection.objects.link(af); af.data.materials.append(terra)
         box((2.35,0.45,-1.92),(4.1,2.4,0.18),sand,bev=0.03)  # threshold step, anchored
+        box((2.35,0.75,-1.45),(1.15,1.15,0.75),terra,bev=0.04)  # 2c inner plinth catches diagonal shadow, niche not empty
         sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=5.2; sun_d.angle=math.radians(3.5); sun_d.color=(1,0.91,0.78)  # 2b late-afternoon sun
         sun=bpy.data.objects.new('sun',sun_d); sc.collection.objects.link(sun)
-        sun.rotation_euler=(math.radians(55),math.radians(-26),math.radians(-42))  # 2b diagonal arch shadow to lower-left
+        sun.rotation_euler=(math.radians(48),math.radians(28),math.radians(38))  # 2c sun from upper-right: arch shadow falls lower-left into niche
         area((-6,-4.5,4.5),520,7,(1,0.92,0.82),look=(1.6,0.5,-0.3))  # low ambient, shadow contrast
-        cam((-2.6,-13.2,1.6),(0.45,0.4,-0.15),lens=58,fstop=7.1)
+        cam((-2.9,-15.2,1.7),(0.35,0.4,-0.25),lens=58,fstop=7.1)  # 2c top margin, arch not clipped
     elif scene_name == 'silkdrape':
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
-        cyclorama((0.50,0.45,0.38), fz=-2.6)
-        silk=mat('silk',(0.20,0.13,0.085),rough=0.24,**{'Sheen Weight':1.0,'Sheen Roughness':0.35,'Sheen Color':(0.95,0.82,0.64,1),'Anisotropic':0.75,'Anisotropic Rotation':0.25})  # 2b2 sheen only, weave bump = moire
+        cyclorama((0.30,0.24,0.20), fz=-2.6)  # 2c deep backdrop
+        silk=mat('silk',(0.16,0.075,0.055),rough=0.32,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
-            env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # calm UL, folds LR
-            _s=math.sin(x*0.85+y*1.95+0.6); _ridge=math.copysign(abs(_s)**0.62,_s)  # 2b crisp fold crests, diagonal
-            v.co.z += env*(0.72*_ridge+0.20*math.sin(x*2.1-y*1.1+1.8)+0.06*math.sin(x*4.2+y*2.6))
+            env=0.25+0.75/(1+math.exp(-(x*0.45-0.2)*0.7))  # calm left, folds right
+            _s=math.sin(x*1.55+y*0.55+0.7*math.sin(y*0.8)); _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
+            v.co.z += env*(0.62*_ridge+0.14*math.sin(x*3.3+y*0.9+1.8)) - 0.18*y*0.12
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
         area((-6.5,-3.5,4.6),1900,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))
         area((5.5,-3,3.6),1100,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
         strip((0.8,-5.0,5.8),(9.5,2.4,1),(1,0.95,0.88),3.0,rot=(math.radians(50),0,math.radians(-8)))
-        cam((-1.4,-11.6,3.1),(0.55,0.7,-0.65),lens=62,fstop=7.1)
+        cam((-1.2,-11.8,2.2),(0.55,0.7,-0.65),lens=62,fstop=7.1)  # 2c lower camera: folds read as drape
     elif scene_name == 'woodslat':
         # BATCH2-6 Gemini: oak slats over charcoal felt right 60%, plaster left.
         # Rules 1 baseboard, 7 object-coord grain, 10 felt gradient.
@@ -858,11 +861,11 @@ else:
                     k2=(k+1)%np_; faces.append((i*np_+k,j*np_+k,j*np_+k2,i*np_+k2))
             me=bpy.data.meshes.new('ring'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('ring',me); sc.collection.objects.link(o)
-            o.location=(2.28,dy,0.02); o.rotation_euler=(math.radians(-22),0,math.radians(-6))
+            o.location=(2.05,dy,0.10); o.rotation_euler=(math.radians(-14),math.radians(24),math.radians(-8))  # 2c 3/4 view, not speaker front
             o.data.materials.append(mm); return o
-        ring(1.55,0.34,0.26,titan,0.30); ring(1.16,0.28,0.22,silver,0.05); ring(0.80,0.23,0.18,titan,-0.18)
-        cyl((2.28,0.15,-1.72),1.35,0.26,titan)
-        cyl((2.28,0.15,-1.56),1.05,0.10,silver)
+        ring(1.50,0.30,0.30,titan,0.42); ring(1.12,0.26,0.26,silver,0.02); ring(0.76,0.22,0.22,titan,-0.34)  # 2c stepped depths
+        cyl((2.05,0.15,-1.76),0.95,0.18,titan)  # 2c slim base, no trophy
+        cyl((2.05,0.15,-1.64),0.68,0.07,silver)
         area((-5,-4.5,5.0),2800,7,(0.94,0.97,1),look=(2.28,0,0))
         area((6.5,-3.5,2.8),1100,6,(0.85,0.93,1),look=(2.28,0,0))
         strip((-3.4,-4.8,4.4),(6,1.8,1),(0.90,0.96,1),3.2,rot=(math.radians(46),0,math.radians(-12)))
@@ -896,7 +899,7 @@ else:
     elif scene_name == 'prism':
         # BATCH2-9 Gemini: glass prism + clean spectral fan, bright copy UL.
         # Rule 3 fake dispersion (no firefly caustics), 6 crisp bands.
-        cyclorama((0.29,0.32,0.36), fz=-1.80)  # 2b floor contrast for spectrum
+        cyclorama((0.045,0.055,0.070), fz=-1.80)  # 2c dark slate: spectrum + glass pop
         sc.cycles.transmission_bounces=12
         gm=glass('prismglass',(0.92,0.97,0.98),rough=0.02,ior=1.52)
         # triangular prism resting on floor, axis along Y, apex up
@@ -921,26 +924,26 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=4.6  # 2b2 saturated, no white clip
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=6.2  # 2c saturated on dark floor
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
             nt.links.new(transp.outputs[0],mix.inputs[1]); nt.links.new(emis.outputs[0],mix.inputs[2])
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
-            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.85+i*0.10,-0.55+i*0.34,-1.775+i*0.002),
-                                             rotation=(0,0,math.radians(-13-i*4.5)))
-            o=bpy.context.object; o.scale=(4.2,0.56,1); o.data.materials.append(m)
+            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.75+i*0.16,-0.75+i*0.30,-1.775+i*0.002),
+                                             rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
+            o=bpy.context.object; o.scale=(4.6,0.42,1); o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
         # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
         bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial'); tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(1,0.98,0.94,1); emis.inputs['Strength'].default_value=2.4
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(1,0.98,0.94,1); emis.inputs['Strength'].default_value=1.5  # 2c beam not white slab
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); mix=nt.nodes.new('ShaderNodeMixShader')
         nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[1])
         nt.links.new(emis.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs['Surface'])
         # quad beam in XZ plane aimed at prism left face, UV alpha gradient
         import math as _m
-        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.55,0.72); _L,_W=3.9,0.34
+        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.75,0.85); _L,_W=3.4,0.16  # 2c narrow beam ending at prism face
         _verts=[]
         for _u,_v in [(0,-1),(1,-1),(1,1),(0,1)]:
             _px=_c[0]+(_u-0.5)*_L*_d[0]+_v*_W*_n[0]; _pz=_c[1]+(_u-0.5)*_L*_d[1]+_v*_W*_n[1]
