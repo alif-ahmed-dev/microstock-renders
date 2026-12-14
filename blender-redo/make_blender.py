@@ -14,12 +14,12 @@ sc.render.engine = ENGINE  # CYCLES or BLENDER_EEVEE_NEXT
 if ENGINE == 'CYCLES':
     sc.cycles.samples = SAMPLES
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.adaptive_threshold = 0.04
+    sc.cycles.adaptive_threshold = 0.07
     sc.cycles.use_denoising = True
     try: sc.cycles.denoiser = 'OPENIMAGEDENOISE'
     except Exception: pass
     sc.cycles.device = 'CPU'
-    sc.cycles.max_bounces = 6
+    sc.cycles.max_bounces = 5
     sc.cycles.diffuse_bounces = 3
     sc.cycles.glossy_bounces = 4
     sc.cycles.transmission_bounces = 4
