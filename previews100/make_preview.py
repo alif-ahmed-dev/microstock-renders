@@ -202,11 +202,11 @@ else:
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(0.97,0.98,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.13
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.22
         lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.35
         ramp=nt.nodes.new('ShaderNodeValToRGB')
-        stops=[(0.0,(0.62,0.78,0.92,1)),(0.35,(0.72,0.66,0.88,1)),(0.58,(0.90,0.72,0.82,1)),
-               (0.80,(0.92,0.84,0.64,1)),(1.0,(0.62,0.88,0.78,1))]
+        stops=[(0.0,(0.78,0.87,0.94,1)),(0.35,(0.84,0.80,0.92,1)),(0.58,(0.93,0.84,0.88,1)),
+               (0.80,(0.94,0.89,0.76,1)),(1.0,(0.78,0.92,0.86,1))]
         ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0]
         ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = stops[-1]
         for pos,col in stops[1:-1]:
@@ -216,7 +216,7 @@ else:
         nt.links.new(lw.outputs['Facing'], ramp.inputs['Fac'])
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         boost=nt.nodes.new('ShaderNodeMath'); boost.operation='MULTIPLY_ADD'
-        boost.inputs[1].default_value=1.15; boost.inputs[2].default_value=0.02
+        boost.inputs[1].default_value=0.85; boost.inputs[2].default_value=0.02
         clamp=nt.nodes.new('ShaderNodeClamp')
         nt.links.new(fres.outputs['Fac'], boost.inputs[0])
         nt.links.new(boost.outputs[0], clamp.inputs['Value'])
@@ -231,7 +231,7 @@ else:
                              ((1.9,-4.2,7.0),1.0,(1.0,0.96,0.88),4.2),((-2.5,-6.5,-1.5),0.9,(0.75,0.88,0.95),2.6)]:
             bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=24)
             sb=bpy.context.object; sb.data.materials.append(emit('softbox',col,st)); sb.visible_camera=False
-        area((-4,-4.5,3.5),1400,6,(0.92,0.96,1),look=(1.9,0,0.2))
+        area((-4,-4.5,3.5),500,6,(0.92,0.96,1),look=(1.9,0,0.2))
         cam((-0.7,-11.6,1.05),(0.45,0,0.05),lens=62,fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
         # REDO both: metalwave = raking-light titanium crest, dark troughs;
@@ -262,22 +262,22 @@ else:
             # ingot mould: trapezoid block with glowing pool on top
             mould=mat('mould',(0.05,0.045,0.042),rough=0.5,metal=0.85)
             box((1.85,0.15,-1.28),(2.5,1.55,0.62),mould,bev=0.05)
-            box((1.85,0.15,-0.95),(1.95,1.08,0.10),emit('pool',(1.0,0.40,0.05),1.05),bev=0.04)
+            box((1.85,0.15,-0.95),(1.95,1.08,0.10),mat('pool',(0.94,0.46,0.08),rough=0.14,metal=1.0,**{'Emission Color':(1.0,0.38,0.04,1),'Emission Strength':0.85}),bev=0.04)
             goldm=mat('molten',(0.92,0.42,0.06),rough=0.18,metal=1.0,
                       **{'Emission Color':(1.0,0.36,0.04,1),'Emission Strength':0.55})
             cu=bpy.data.curves.new('pour','CURVE'); cu.dimensions='3D'
             cu.bevel_depth=0.085; cu.bevel_resolution=10; cu.use_fill_caps=True
             sp=cu.splines.new('BEZIER')
-            pts=[(0.78,-0.15,1.92),(1.16,-0.10,1.05),(1.58,-0.02,0.05),(1.82,0.08,-0.88)]
+            pts=[(0.82,-0.15,1.62),(1.20,-0.10,0.85),(1.60,-0.02,-0.05),(1.82,0.08,-0.88)]
             sp.bezier_points.add(len(pts)-1)
             for bp,co,r in zip(sp.bezier_points,pts,[1.25,0.95,0.72,0.55]):
                 bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=r
             pob=bpy.data.objects.new('pour',cu); sc.collection.objects.link(pob)
             pob.data.materials.append(goldm)
             # crucible lip cropped by top-left frame edge (source of pour)
-            cyl((0.48,-0.18,2.28),0.85,0.75,mat('crucible',(0.035,0.032,0.030),rough=0.55,metal=0.7),
+            cyl((0.52,-0.18,1.98),0.85,0.75,mat('crucible',(0.035,0.032,0.030),rough=0.55,metal=0.7),
                 rot=(math.radians(24),math.radians(-18),0))
-            cyl((0.61,-0.34,2.06),0.62,0.10,emit('crucibleglow',(1.0,0.44,0.07),1.5),
+            cyl((0.65,-0.34,1.76),0.62,0.10,emit('crucibleglow',(1.0,0.44,0.07),1.5),
                 rot=(math.radians(24),math.radians(-18),0))
             for loc,r in [((2.35,-0.35,-0.72),0.075),((1.45,-0.45,-0.66),0.055),((2.05,-0.55,-0.45),0.045)]:
                 sphere(loc,r,goldm,scale=(1,1,1.3))
