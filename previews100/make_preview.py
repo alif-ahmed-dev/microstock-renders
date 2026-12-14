@@ -810,7 +810,7 @@ else:
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
-        silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
+        silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.25  # 2c8 sheen zigzag line,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)  # 2c7 comment must not swallow code
         for v in drape.data.vertices:
@@ -924,15 +924,15 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=1.35  # 2c4 overlapping bands stack to white above this  # 2c saturated on dark floor
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=2.4  # 2c8 with wider band spacing, colour survives AgX  # 2c saturated on dark floor
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
             nt.links.new(transp.outputs[0],mix.inputs[1]); nt.links.new(emis.outputs[0],mix.inputs[2])
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
-            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.75+i*0.30,-1.775+i*0.002),
+            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.95+i*0.42,  # 2c8 bands separated, no white stack-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
-            o=bpy.context.object; o.scale=(3.7,0.30,1)  # 2c4 narrower bands, less overlap; o.data.materials.append(m)  # 2c crisper bands
+            o=bpy.context.object; o.scale=(3.7,0.26,1); o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
         # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
         bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
@@ -952,8 +952,8 @@ else:
         _uv=_me.uv_layers.new(name='UV')
         for _loop,_uvc in zip(_me.loops,[(0,0),(1,0),(1,1),(0,1)]): _uv.data[_loop.index].uv=_uvc
         bo=bpy.data.objects.new('beam',_me); sc.collection.objects.link(bo); bo.data.materials.append(bm); bo.visible_shadow=False
-        area((-5,-4.5,5.4),2600,7,(1,0.97,0.93),look=(0.8,0,-0.6))
-        area((6,-3.5,3.0),800,6,(0.94,0.96,1),look=(0.8,0,-0.6))
+        area((-5,-4.5,5.4),1300,7,(1,0.97,0.93),look=(0.8,0,-0.6))  # 2c8 half light, spectrum not washed
+        area((6,-3.5,3.0),400,6,(0.94,0.96,1),look=(0.8,0,-0.6))
         strip((-3.6,-4.6,4.8),(6,1.8,1),(1,0.98,0.95),3.4,rot=(math.radians(46),0,math.radians(-10)))
         cam((-1.4,-10.8,1.9),(0.55,0,-0.55),lens=58,fstop=7.1)
     elif scene_name == 'ceramictile':
