@@ -200,7 +200,7 @@ else:
             area((6, -3, 4.5), 700, 5, (0.85, 0.92, 1))
         else:
             # molten gold: NO spheres, low roughness true metallic
-            mm = brushed(mat('gold', (0.95, 0.58, 0.14), rough=0.08, metal=1.0), scale=(2,2,2), strength=0.03)
+            mm = mat('gold', (0.98, 0.60, 0.15), rough=0.07, metal=1.0)
             area((-5, -4, 5), 2400, 7, (1, 0.88, 0.70))
             strip((0, -6.5, 4.5), (9, 2.2, 1), (1, 0.88, 0.68), 6, rot=(math.radians(55), 0, 0))
             area((5.5, -3, 3.5), 900, 5, (1, 0.92, 0.80))
