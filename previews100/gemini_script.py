@@ -241,7 +241,7 @@ def add_area_light(col, name, size_x, size_y, energy, kelvin, loc_xyz, target_xy
     ldata.size = size_x
     ldata.size_y = size_y
     ldata.energy = energy
-    ldata.color = kelvin_to_rgba(kelvin)
+    ldata.color = kelvin_to_rgba(kelvin)[:3]  # FIX: light color is RGB, kelvin helper returns RGBA
     if spread_deg is not None and hasattr(ldata, "spread"):
         ldata.spread = math.radians(spread_deg)
     lobj = bpy.data.objects.new(name=name, object_data=ldata)
