@@ -1,0 +1,37 @@
+name: gate4-motion
+on:
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [chip, chrome, silk]
+        chunk: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          pip install -q imageio-ffmpeg && sudo cp $(python3 -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())') /usr/local/bin/ffmpeg
+          nproc
+      - name: render chunk
+        run: |
+          set -euo pipefail
+          START=$(( ${{ matrix.chunk }} * 50 + 1 )); END=$(( START + 49 ))
+          mkdir -p out/frames
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python gate4/make_gate4.py -- ${{ matrix.scene }} out/frames $START $END gate4 2>&1 | grep -E "FRAME|DONE" | tail -5
+          ls out/frames | wc -l
+          ffmpeg -y -framerate 30 -start_number $START -i out/frames/f%04d.png -frames:v 50 -c:v libx264 -pix_fmt yuv420p -crf 16 -preset medium out/${{ matrix.scene }}-seg${{ matrix.chunk }}.mp4 2>&1 | tail -2
+          cp out/frames/f$(printf %04d $START).png out/${{ matrix.scene }}-seg${{ matrix.chunk }}-first.png
+          cp out/frames/f$(printf %04d $END).png out/${{ matrix.scene }}-seg${{ matrix.chunk }}-last.png
+          rm -rf out/frames
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gate4-${{ matrix.scene }}-${{ matrix.chunk }}
+          path: out/
+          retention-days: 7
