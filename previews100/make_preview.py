@@ -1120,20 +1120,20 @@ else:
             for p in me.polygons: p.use_smooth=True
             o.data.materials.append(material); return o
         if scene_name=='riverstones':
-            cyclorama((0.46,0.42,0.36),fz=-1.95)
+            cyclorama((0.40,0.36,0.30),fz=-1.95)
             sand=brushed(mat('sand',(0.48,0.42,0.33),rough=0.9),scale=(60,60,60),strength=0.3,rmin=0.82,rmax=0.98)
             box((2.0,0.3,-1.88),(5.4,3.0,0.14),sand,bev=0.05)
-            cols=[(0.30,0.28,0.25),(0.38,0.34,0.28),(0.25,0.26,0.27),(0.44,0.39,0.32)]
+            cols=[(0.20,0.18,0.15),(0.30,0.25,0.19),(0.16,0.18,0.20),(0.36,0.30,0.23)]
             z=-1.81
             for i,(r,sx,sy,sz,dx) in enumerate([(0.95,1.25,0.95,0.42,0),(0.78,1.2,0.9,0.40,0.10),(0.60,1.15,0.88,0.38,-0.06),(0.42,1.1,0.85,0.36,0.05)]):
                 m=brushed(mat('stone',cols[i],rough=0.55),scale=(14,14,14),strength=0.22,rmin=0.45,rmax=0.68)
                 sphere((2.0+dx,0.3,z+r*sz),r,m,scale=(sx,sy,sz)); z+=2*r*sz*0.82
             lights(); cam((-2.0,-12.0,1.5),(0.35,0,-0.45),lens=58,fstop=6.3)
         elif scene_name=='pitcher':
-            cyclorama((0.52,0.48,0.42),fz=-1.95)
+            cyclorama((0.44,0.40,0.34),fz=-1.95)
             linen=brushed(mat('linen',(0.50,0.45,0.37),rough=0.88),scale=(80,80,80),strength=0.3,rmin=0.8,rmax=0.96)
             box((2.0,0.3,-1.86),(5.4,3.0,0.18),linen,bev=0.04)
-            cer=brushed(mat('ceramic',(0.56,0.52,0.46),rough=0.52,**{'Coat Weight':0.25,'Coat Roughness':0.3}),scale=(30,30,30),strength=0.06,rmin=0.45,rmax=0.6)
+            cer=brushed(mat('ceramic',(0.50,0.44,0.36),rough=0.52,**{'Coat Weight':0.25,'Coat Roughness':0.3}),scale=(30,30,30),strength=0.06,rmin=0.45,rmax=0.6)
             lathe(1.65,0.35,-1.77,[(0.01,0),(0.52,0),(0.68,0.25),(0.72,0.9),(0.58,1.7),(0.42,2.15),(0.40,2.45),(0.48,2.55),(0.44,2.62)],cer)
             # handle: bezier tube on right side
             cu=bpy.data.curves.new('handle','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.075; cu.bevel_resolution=6
@@ -1145,7 +1145,7 @@ else:
             lights(); cam((-2.0,-12.0,1.6),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='perforated':
             cyclorama((0.42,0.44,0.46),fz=-2.0)
-            steel=brushed(mat('steel',(0.46,0.48,0.50),rough=0.26,metal=1.0),scale=(2,70,2),strength=0.05,rmin=0.2,rmax=0.34)
+            steel=brushed(mat('steel',(0.34,0.36,0.38),rough=0.26,metal=1.0),scale=(2,70,2),strength=0.05,rmin=0.2,rmax=0.34)
             dark=mat('hole',(0.015,0.018,0.02),rough=0.6,metal=0.4)
             sheet=box((2.05,0.55,-0.35),(3.5,0.12,3.3),steel,rot=(0,0,math.radians(-7)),bev=0.03)
             # hole discs on front face, following sheet tilt
@@ -1155,29 +1155,29 @@ else:
                     lx=-1.35+ix*0.45; lz=-1.35+iz*0.45
                     x=2.05+lx*ca-lz*sa; zz=-0.35+lx*sa+lz*ca
                     cyl((x,0.47,zz),0.125,0.05,dark,rot=(math.radians(90),0,0),verts=36)
-                    bpy.ops.mesh.primitive_torus_add(major_radius=0.125,minor_radius=0.018,major_segments=36,minor_segments=10,location=(x,0.44,zz),rotation=(0,0,0))
+                    bpy.ops.mesh.primitive_torus_add(major_radius=0.125,minor_radius=0.018,major_segments=36,minor_segments=10,location=(x,0.44,zz),rotation=(math.radians(90),0,0))
                     bpy.context.object.data.materials.append(steel)
             lights(e1=2600); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='folders':
             cyclorama((0.48,0.44,0.38),fz=-1.95)
-            cols=[(0.48,0.33,0.19),(0.72,0.68,0.60),(0.42,0.28,0.16),(0.66,0.61,0.53)]
+            cols=[(0.40,0.25,0.13),(0.66,0.61,0.52),(0.34,0.20,0.10),(0.60,0.54,0.45)]
             z=-1.95
             for i in range(4):
                 m=brushed(mat('paper',cols[i],rough=0.82),scale=(70,70,70),strength=0.16,rmin=0.74,rmax=0.92)
                 box((2.0+0.09*i,0.3,z+0.21),(3.6,2.5,0.42),m,rot=(0,0,math.radians(-4+2.5*i)),bev=0.035)
-                box((3.35+0.09*i,-0.55,z+0.45),(0.85,0.5,0.10),m,rot=(0,0,math.radians(-4+2.5*i)),bev=0.03)
+                box((3.3+0.09*i,-0.72,z+0.48),(1.0,0.65,0.14),m,rot=(0,0,math.radians(-4+2.5*i)),bev=0.03)
                 z+=0.44
             lights(); cam((-2.1,-12.2,2.0),(0.35,0,-0.6),lens=58,fstop=6.3)
         elif scene_name=='toggle':
             cyclorama((0.20,0.22,0.24),fz=-2.0)
             plate=brushed(mat('gunmetal',(0.10,0.11,0.12),rough=0.38,metal=0.9),scale=(2,50,2),strength=0.05,rmin=0.3,rmax=0.46)
-            alu=brushed(mat('alu',(0.52,0.54,0.56),rough=0.3,metal=1.0),scale=(40,40,40),strength=0.05,rmin=0.22,rmax=0.38)
+            alu=brushed(mat('alu',(0.38,0.40,0.42),rough=0.3,metal=1.0),scale=(40,40,40),strength=0.05,rmin=0.22,rmax=0.38)
             box((2.05,0.55,-0.35),(3.4,0.28,3.2),plate,rot=(0,0,math.radians(-5)),bev=0.06)
             # knurled dial left-of-plate centre, axis toward camera
             cyl((1.45,0.28,0.15),0.72,0.42,alu,rot=(math.radians(90),0,0),verts=64)
             for i in range(28):
                 a=i/28*math.tau
-                box((1.45+0.74*math.cos(a),0.28,0.15+0.74*math.sin(a)),(0.09,0.44,0.09),alu,rot=(0,-a,0))
+                box((1.45+0.73*math.cos(a),0.28,0.15+0.73*math.sin(a)),(0.055,0.44,0.055),alu,rot=(0,-a,0))
             cyl((1.45,0.04,0.15),0.16,0.1,plate,rot=(math.radians(90),0,0),verts=40)
             box((1.45,-0.02,0.62),(0.07,0.06,0.34),mat('mark',(0.75,0.55,0.2),rough=0.4,metal=0.6))
             # toggle: bezel + lever tilted up + tip
@@ -1188,9 +1188,9 @@ else:
                 cyl((sx,0.38,sz),0.09,0.08,alu,rot=(math.radians(90),0,0),verts=28)
             lights(e1=2400); cam((-2.0,-12.2,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='rattan':
-            cyclorama((0.54,0.49,0.41),fz=-2.0)
-            cane=brushed(mat('cane',(0.52,0.38,0.22),rough=0.55),scale=(8,40,8),strength=0.12,rmin=0.46,rmax=0.64)
-            cane2=brushed(mat('cane2',(0.44,0.31,0.17),rough=0.58),scale=(40,8,8),strength=0.12,rmin=0.5,rmax=0.67)
+            cyclorama((0.46,0.42,0.35),fz=-2.0)
+            cane=brushed(mat('cane',(0.40,0.26,0.13),rough=0.55),scale=(8,40,8),strength=0.12,rmin=0.46,rmax=0.64)
+            cane2=brushed(mat('cane2',(0.32,0.20,0.09),rough=0.58),scale=(40,8,8),strength=0.12,rmin=0.5,rmax=0.67)
             frame=mat('frame',(0.30,0.20,0.11),rough=0.6)
             cx,cy,cz=2.05,0.55,-0.3
             box((cx-1.72,cy,cz),(0.14,0.16,3.5),frame,bev=0.03); box((cx+1.72,cy,cz),(0.14,0.16,3.5),frame,bev=0.03)
@@ -1246,7 +1246,7 @@ else:
             # valve body + stem + wheel facing camera
             sphere((2.35,0.45,0.62),0.42,brass,scale=(1,0.9,1))
             cyl((2.35,0.12,0.62),0.13,0.55,brass,rot=(math.radians(90),0,0),verts=32)
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.72,minor_radius=0.085,major_segments=72,minor_segments=20,location=(2.35,-0.18,0.62))
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.72,minor_radius=0.085,major_segments=72,minor_segments=20,location=(2.35,-0.18,0.62),rotation=(math.radians(90),0,0))
             w=bpy.context.object; bpy.ops.object.shade_smooth(); w.data.materials.append(brass)
             for a in (0,60,120):
                 cyl((2.35,-0.18,0.62),0.055,1.36,brass,rot=(0,math.radians(90-a),0),verts=20)
@@ -1254,7 +1254,7 @@ else:
             lights(); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='pastcubes':
             cyclorama((0.50,0.49,0.46),fz=-1.95)
-            cols=[(0.38,0.46,0.36),(0.58,0.42,0.40),(0.60,0.52,0.38),(0.44,0.50,0.52),(0.52,0.44,0.34)]
+            cols=[(0.26,0.38,0.26),(0.50,0.32,0.30),(0.52,0.42,0.26),(0.30,0.40,0.44),(0.44,0.35,0.24)]
             specs=[(1.15,0.45,1.15),(2.45,0.5,1.3),(3.55,0.35,1.0),(1.85,0.1,0.95),(3.0,-0.05,0.8)]
             for i,(x,y,s) in enumerate(specs):
                 z=-1.95+s/2+(s if i==3 else 0)
