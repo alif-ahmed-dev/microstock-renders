@@ -43,7 +43,7 @@ def main():
 
     run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "concat.txt",
-        "-c:v", "libx264", "-preset", "veryfast",
+        "-c:v", "libx264", "-preset", "medium",
         "-b:v", "25M", "-minrate", "25M", "-maxrate", "25M", "-bufsize", "25M",
         "-x264-params", "nal-hrd=cbr",
         # Keyframe every 5s incl. frame 600 (concat loop point) so the
