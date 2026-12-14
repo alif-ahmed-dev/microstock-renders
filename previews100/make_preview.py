@@ -322,7 +322,7 @@ else:
         bladem = mat('blade',(0.035,0.038,0.045),rough=0.34,metal=0.85)
         for i in range(9):
             a=i/9*math.tau
-            box((cx+0.78*math.cos(a),-0.80,cz+0.78*math.sin(a)),(1.05,0.03,0.62),bladem,rot=(0,-a+0.62,0))
+            box((cx+0.70*math.cos(a),-0.80,cz+0.70*math.sin(a)),(1.35,0.03,0.90),bladem,rot=(0,-a+0.62,0))
         # NO solid front glass (read as dark dome + eye reflections). Iris open:
         # inner barrel rings + coated rim highlight only.
         for rr,yy in [(1.24,-0.94),(1.10,-0.90)]:
