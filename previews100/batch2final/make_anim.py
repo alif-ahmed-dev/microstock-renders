@@ -1070,7 +1070,7 @@ sc.frame_start,sc.frame_end,sc.render.fps=START,END,30
 sc.render.resolution_x=RESX; sc.render.resolution_y=int(RESX*9/16); sc.render.resolution_percentage=100
 sc.cycles.samples=SAMPLES
 sc.cycles.use_adaptive_sampling=True
-sc.cycles.adaptive_threshold=0.080 if RESX<=1280 else 0.045
+sc.cycles.adaptive_threshold=0.080 if RESX<=1280 else 0.060
 sc.cycles.adaptive_min_samples=4 if RESX<=1280 else 12
 sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=4; sc.cycles.transparent_max_bounces=6
