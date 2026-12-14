@@ -718,41 +718,30 @@ else:
         cam((-3.2,-16.2,1.9),(0.15,0.5,-0.30),lens=56,fstop=7.1)  # wider: whole stair + rail ends + margin
 
     elif scene_name == 'flutedpedestal':
-        # BATCH2-1 Gemini: frosted fluted glass podium + sage partition, ivory
-        # floor, left 45% copy. Rules 1 anchored base, 3 samples, 8 hero ~45%.
+        # BATCH2b-1 Gemini fix: low-wide plinth (not tall drum, differ from
+        # Batch1 plinth), rectangular chamfered sage screen, luminous flutes.
         cyclorama((0.52,0.50,0.44), fz=-1.95)
         sc.cycles.transmission_bounces=12
-        frost=glass('frostsage',(0.28,0.44,0.37),rough=0.30,ior=1.48)
-        frost2=glass('frostclear',(0.90,0.96,0.94),rough=0.34,ior=1.48)
+        frost=glass('frostsage',(0.30,0.46,0.39),rough=0.20,ior=1.46)
+        frost2=glass('frostclear',(0.94,0.98,0.96),rough=0.14,ior=1.46)
         cream=brushed(mat('ivorytrav',(0.58,0.54,0.46),rough=0.72),scale=(10,10,10),strength=0.18,rmin=0.6,rmax=0.85)
-        # sage arch partition behind hero (extruded profile, grounded on floor)
-        prof=[(-1.35,-1.95),(1.35,-1.95),(1.35,0.35)]
-        for i in range(1,24):
-            a=i/24*math.pi; prof.append((1.35*math.cos(a),0.35+1.35*math.sin(a)))
-        prof.append((-1.35,0.35))
-        verts=[(2.15+x,1.55,z) for x,z in prof]+[(2.15+x,1.75,z) for x,z in prof]
-        n=len(prof); faces=[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]
-        for i in range(n):
-            j=(i+1)%n; faces.append((i,j,j+n,i+n))
-        me=bpy.data.meshes.new('sagearch'); me.from_pydata(verts,[],faces); me.update()
-        arch=bpy.data.objects.new('sagearch',me); sc.collection.objects.link(arch)
-        arch.data.materials.append(frost)
-        # fluted pedestal: frosted core + vertical ribs + stone top/base discs
-        cyl((2.15,0,-1.86),1.02,0.18,cream)
-        cyl((2.15,0,-0.62),0.72,2.32,frost2)
-        for i in range(36):
-            a=i/36*math.tau
-            cyl((2.15+0.74*math.cos(a),0.74*math.sin(a),-0.62),0.055,2.32,frost2,verts=20)
-        cyl((2.15,0,0.62),0.94,0.16,cream)
-        area((-5,-4.5,5.2),3200,7,(1,0.95,0.88),look=(2.15,0,-0.5))
-        area((2.15,3.4,1.6),650,5,(0.88,0.97,0.92),look=(2.15,0,-0.6))  # backlight through flutes, no black ribs
-        area((6.5,-3.5,2.6),900,6,(0.92,0.97,1),look=(2.15,0,-0.5))
-        strip((-3.2,-4.6,4.4),(5.5,1.6,1),(1,0.96,0.90),3.2,rot=(math.radians(46),0,math.radians(-10)))  # wide softbox, rule 5/9
-        cam((-2.0,-12.6,1.5),(0.30,0,-0.25),lens=58,fstop=6.3)
+        box((2.55,1.65,-0.25),(2.9,0.18,3.3),frost,bev=0.16)  # rectangular screen, grounded, off-centre
+        cyl((2.15,0,-1.86),1.18,0.18,cream)
+        cyl((2.15,0,-0.95),0.88,1.65,frost2)
+        for i in range(40):
+            a=i/40*math.tau
+            cyl((2.15+0.90*math.cos(a),0.90*math.sin(a),-0.95),0.06,1.65,frost2,verts=20)
+        cyl((2.15,0,-0.05),1.08,0.16,cream)
+        strip((2.15,2.7,-0.6),(3.4,2.2,1),(1,0.92,0.80),2.6,rot=(math.radians(90),0,0))  # warm bounce behind flutes
+        area((-5,-4.5,5.2),3200,7,(1,0.95,0.88),look=(2.15,0,-0.7))
+        area((2.15,3.4,1.6),900,5,(1,0.94,0.84),look=(2.15,0,-0.8))
+        area((6.5,-3.5,2.6),900,6,(0.92,0.97,1),look=(2.15,0,-0.7))
+        strip((-3.2,-4.6,4.4),(5.5,1.6,1),(1,0.96,0.90),3.2,rot=(math.radians(46),0,math.radians(-10)))
+        cam((-2.0,-13.8,1.4),(0.30,0,-0.35),lens=58,fstop=6.3)  # >=10% top margin
     elif scene_name == 'goldsteps':
         # BATCH2-2 Gemini: brushed champagne gold steps on limestone, upper-left
         # copy. Rules 7 object-coord grain, 9 wide softboxes rough 0.24.
-        cyclorama((0.50,0.46,0.40), fz=-1.90)
+        cyclorama((0.40,0.37,0.32), fz=-1.90)  # 2b darker wall, step separation
         lime=brushed(mat('limestone',(0.52,0.48,0.41),rough=0.85),scale=(9,9,9),strength=0.22,rmin=0.72,rmax=0.95)
         gold=brushed(mat('champagne',(0.74,0.54,0.28),rough=0.32,metal=1.0),scale=(1.2,36,1.2),strength=0.03,rmin=0.24,rmax=0.38)
         if 'Anisotropic' in gold.node_tree.nodes['Principled BSDF'].inputs:
@@ -767,7 +756,8 @@ else:
         strip((-4.8,-4.2,2.4),(2.4,5,1),(1,0.92,0.80),2.4,rot=(0,math.radians(48),math.radians(10)))
         strip((1.8,-7.2,1.4),(11,5.5,1),(0.98,0.90,0.78),1.5,rot=(math.radians(90),0,0))  # big front card: metal sides never reflect black world
         area((0.5,-7.5,1.2),2200,8,(1,0.94,0.86),look=(2.0,0,-0.7))  # front fill kills black side gaps
-        cam((-1.7,-12.8,1.9),(0.55,0,-0.55),lens=58,fstop=6.3)
+        area((-6.5,-3.0,6.5),1800,5,(1,0.94,0.84),look=(0.55,0.2,-0.9))  # 2b top-left rim
+        cam((-1.7,-14.4,2.0),(0.30,0,-0.55),lens=58,fstop=6.3)  # 2b full base+steps inside frame
     elif scene_name == 'glasscards':
         # BATCH2-3 Gemini: frosted glass UI cards, right 45% copy.
         # Rules 4 rim+interior frost, 10 mid-slate gradient bg (no banding).
@@ -775,23 +765,24 @@ else:
         sc.cycles.transmission_bounces=12
         silver=mat('silvertrim',(0.55,0.58,0.62),rough=0.28,metal=1.0)
         tints=[(0.55,0.78,0.85),(0.62,0.72,0.92),(0.70,0.88,0.82)]
-        cards=[(-2.55,0.55,-0.80,2.5,3.0,-8),(-1.55,0.05,-0.22,2.5,3.0,-8),(-0.55,-0.45,0.36,2.5,3.0,-8)]
+        cards=[(-2.55,0.55,-0.62,2.5,3.0,-8),(-1.55,0.05,-0.04,2.5,3.0,-8),(-0.55,-0.45,0.54,2.5,3.0,-8)]  # 2b raised levitation
         for (cx,cy,cz,w,h,tilt),tint in zip(cards,tints):
             gm=glass('cardglass',tint,rough=0.22,ior=1.48)
             box((cx,cy+0.10,cz),(w+0.10,0.07,h+0.10),silver,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             box((cx,cy,cz),(w,0.16,h),gm,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             # frosted inner panel = interior volume cue (rule 4)
-            box((cx-0.35,cy-0.10,cz+0.55),(w*0.62,0.03,0.16),emit('cardbar',(0.85,0.95,1.0),0.55),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.05)
-            box((cx-0.55,cy-0.10,cz+0.12),(w*0.46,0.03,0.12),emit('cardbar2',(0.75,0.88,0.95),0.40),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.04)
+            box((cx-0.35,cy-0.085,cz+0.55),(w*0.62,0.012,0.065),emit('cardbar',(0.85,0.95,1.0),0.35),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.02)  # 2b ultra-thin frost channel
+            box((cx-0.55,cy-0.085,cz+0.12),(w*0.46,0.012,0.05),emit('cardbar2',(0.75,0.88,0.95),0.28),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.015)
         area((-5.5,-4.5,5.0),2600,7,(0.94,0.97,1),look=(-1.5,0,0))
         area((5.5,-3.5,2.8),900,6,(0.85,0.92,1),look=(-1.5,0,0))
         strip((-4.6,-4.8,4.2),(5.5,1.8,1),(0.90,0.96,1),3.4,rot=(math.radians(46),0,math.radians(-12)))
+        area((-1.5,-5.5,-1.6),800,6,(0.90,0.96,1),look=(-1.5,0,0.1))  # 2b under-front fill, airy shadow
         cam((1.9,-12.8,1.6),(-0.55,0,-0.05),lens=58,fstop=6.3)
     elif scene_name == 'terracottaarch':
         # BATCH2-4 Gemini: terracotta archway, sand niche, diagonal sun.
         # Rule 2 shadow only from visible arch; left copy space.
-        cyclorama((0.55,0.47,0.38), fz=-2.0)
-        terra=brushed(mat('terracotta',(0.27,0.105,0.06),rough=0.92),scale=(14,14,14),strength=0.30,rmin=0.82,rmax=0.98)
+        cyclorama((0.47,0.40,0.32), fz=-2.0)  # 2b contrast for sun shadow
+        terra=brushed(mat('terracotta',(0.23,0.085,0.045),rough=0.78),scale=(70,70,70),strength=0.38,rmin=0.68,rmax=0.82)  # 2b fine mineral grain
         sand=brushed(mat('sandplaster',(0.62,0.54,0.42),rough=0.95),scale=(16,16,16),strength=0.22,rmin=0.86,rmax=1.0)
         # niche back panel (sand) + terracotta arch frame: pillars + arch band
         box((2.35,1.35,0.15),(3.7,0.35,4.6),sand,bev=0.03)
@@ -806,22 +797,23 @@ else:
         me=bpy.data.meshes.new('archframe'); me.from_pydata(verts,[],faces); me.update()
         af=bpy.data.objects.new('archframe',me); sc.collection.objects.link(af); af.data.materials.append(terra)
         box((2.35,0.45,-1.92),(4.1,2.4,0.18),sand,bev=0.03)  # threshold step, anchored
-        sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=3.6; sun_d.angle=math.radians(1.6); sun_d.color=(1,0.86,0.70)
+        sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=5.2; sun_d.angle=math.radians(3.5); sun_d.color=(1,0.91,0.78)  # 2b late-afternoon sun
         sun=bpy.data.objects.new('sun',sun_d); sc.collection.objects.link(sun)
-        sun.rotation_euler=(math.radians(48),math.radians(14),math.radians(-38))
-        area((-6,-4.5,4.5),1100,7,(1,0.92,0.82),look=(1.6,0.5,-0.3))
+        sun.rotation_euler=(math.radians(55),math.radians(-26),math.radians(-42))  # 2b diagonal arch shadow to lower-left
+        area((-6,-4.5,4.5),520,7,(1,0.92,0.82),look=(1.6,0.5,-0.3))  # low ambient, shadow contrast
         cam((-2.6,-13.2,1.6),(0.45,0.4,-0.15),lens=58,fstop=7.1)
     elif scene_name == 'silkdrape':
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.50,0.45,0.38), fz=-2.6)
-        silk=mat('silk',(0.17,0.105,0.065),rough=0.40,**{'Sheen Weight':0.85,'Sheen Roughness':0.42,'Sheen Color':(0.95,0.82,0.64,1)})
+        silk=brushed(mat('silk',(0.20,0.13,0.085),rough=0.24,**{'Sheen Weight':1.0,'Sheen Roughness':0.35,'Sheen Color':(0.95,0.82,0.64,1),'Anisotropic':0.75,'Anisotropic Rotation':0.25}),scale=(220,220,220),strength=0.06,rmin=0.17,rmax=0.30)  # 2b satin sheen+micro-weave
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
             env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # calm UL, folds LR
-            v.co.z += env*(0.78*math.sin(x*0.70+y*1.55+0.6)+0.24*math.sin(x*1.7-y*0.9+1.8)+0.08*math.sin(x*3.6+y*2.2))
+            _s=math.sin(x*0.85+y*1.95+0.6); _ridge=math.copysign(abs(_s)**0.62,_s)  # 2b crisp fold crests, diagonal
+            v.co.z += env*(0.72*_ridge+0.20*math.sin(x*2.1-y*1.1+1.8)+0.06*math.sin(x*4.2+y*2.6))
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
         area((-6.5,-3.5,4.6),1900,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))
         area((5.5,-3,3.6),1100,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
@@ -835,33 +827,46 @@ else:
         felt=brushed(mat('charcoalfelt',(0.035,0.035,0.038),rough=0.98),scale=(40,40,40),strength=0.12,rmin=0.92,rmax=1.0)
         box((-3.1,1.25,0.35),(5.6,0.35,5.3),plaster)          # left copy wall
         box((2.75,1.30,0.35),(6.3,0.30,5.3),felt)             # charcoal backing
-        oaks=[brushed(mat('oak%d'%i,c,rough=0.58),scale=(26,1.2,1.2),strength=0.10,rmin=0.48,rmax=0.68)
-              for i,c in enumerate([(0.15,0.085,0.04),(0.18,0.105,0.05),(0.13,0.07,0.035)])]
+        oaks=[brushed(mat('oak%d'%i,c,rough=0.58),scale=(30+i*7,1.2,0.8),strength=0.14,rmin=0.46,rmax=0.70)
+              for i,c in enumerate([(0.15,0.085,0.04),(0.185,0.11,0.052),(0.125,0.068,0.033),(0.165,0.095,0.046),(0.14,0.078,0.038)])]  # 2b per-slat grain/tone +-6%
         for i in range(17):
-            box((0.05+i*0.345,1.02,0.35),(0.235,0.22,5.05),oaks[i%3],bev=0.012)
+            box((0.05+i*0.345,1.02,0.28),(0.235,0.22,4.9),oaks[i%5],bev=0.012)
+        box((0.35,1.02,2.86),(11.8,0.85,0.30),plaster,bev=0.02)  # 2b ceiling soffit, intentional top termination
+        box((2.75,0.60,2.68),(6.1,0.05,0.045),emit('coveled',(1,0.82,0.58),3.2))  # 2b warm cove LED strip
         box((0.55,0.85,-1.95),(11.6,0.75,0.22),plaster,bev=0.02)  # baseboard/plinth, slats grounded
         area((5.5,-3.2,5.2),2400,6,(1,0.90,0.78),look=(2.6,1.0,0.2))  # cove grazing
         area((-6,-4,3.6),1300,7,(1,0.95,0.90),look=(-1.5,0.8,0.2))
         strip((2.8,-4.4,5.6),(7,1.4,1),(1,0.92,0.80),2.8,rot=(math.radians(52),0,0))
-        cam((-0.7,-13.4,1.15),(0.35,0.9,0.10),lens=60,fstop=8.0)
+        cam((-0.7,-14.3,1.15),(0.35,0.9,0.05),lens=60,fstop=8.0)  # 2b soffit+baseboard in frame
     elif scene_name == 'precisionrings':
-        # BATCH2-7 Gemini: concentric anodized rings macro, left copy.
-        # Rules 1 rings rest on surface, 9 soft gradient softboxes.
+        # BATCH2b-7 Gemini fix: CNC chamfered rectangular ring profiles,
+        # right-third, left 45% copy, dark-titanium vs silver contrast.
         cyclorama((0.16,0.185,0.22), fz=-1.85)
-        titan=brushed(mat('titanium',(0.20,0.21,0.24),rough=0.30,metal=1.0),scale=(30,30,30),strength=0.03,rmin=0.22,rmax=0.36)
-        silver=brushed(mat('silver',(0.62,0.65,0.68),rough=0.28,metal=1.0),scale=(30,30,30),strength=0.03,rmin=0.20,rmax=0.34)
-        for R,tube,mm,dy in [(1.55,0.17,titan,0.30),(1.18,0.14,silver,0.05),(0.82,0.11,titan,-0.18)]:
-            bpy.ops.mesh.primitive_torus_add(major_radius=R,minor_radius=tube,major_segments=160,minor_segments=32,
-                                             location=(2.05,dy,0.02),rotation=(math.radians(68),0,math.radians(-6)))
-            o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(mm)
-        # machined base puck grounds the assembly
-        cyl((2.05,0.15,-1.72),1.35,0.26,titan)
-        cyl((2.05,0.15,-1.56),1.05,0.10,silver)
-        area((-5,-4.5,5.0),2800,7,(0.94,0.97,1),look=(2.05,0,0))
-        area((6.5,-3.5,2.8),1100,6,(0.85,0.93,1),look=(2.05,0,0))
+        titan=brushed(mat('titanium',(0.10,0.11,0.13),rough=0.30,metal=1.0),scale=(30,30,30),strength=0.03,rmin=0.22,rmax=0.36)
+        silver=brushed(mat('silver',(0.76,0.78,0.80),rough=0.24,metal=1.0),scale=(30,30,30),strength=0.03,rmin=0.17,rmax=0.30)
+        def ring(R,w,h,mm,dy):
+            ch=0.045; prof=[(-w/2+ch,-h/2),(w/2-ch,-h/2),(w/2,-h/2+ch),(w/2,h/2-ch),(w/2-ch,h/2),(-w/2+ch,h/2),(-w/2,h/2-ch),(-w/2,-h/2+ch)]
+            seg=160; verts=[]; faces=[]
+            for i in range(seg):
+                a=i/seg*math.tau
+                for dr,dyy in prof: verts.append(((R+dr)*math.cos(a),dyy,(R+dr)*math.sin(a)))
+            np_=len(prof)
+            for i in range(seg):
+                j=(i+1)%seg
+                for k in range(np_):
+                    k2=(k+1)%np_; faces.append((i*np_+k,j*np_+k,j*np_+k2,i*np_+k2))
+            me=bpy.data.meshes.new('ring'); me.from_pydata(verts,[],faces); me.update()
+            o=bpy.data.objects.new('ring',me); sc.collection.objects.link(o)
+            o.location=(2.55,dy,0.02); o.rotation_euler=(math.radians(-22),0,math.radians(-6))
+            o.data.materials.append(mm); return o
+        ring(1.55,0.34,0.26,titan,0.30); ring(1.16,0.28,0.22,silver,0.05); ring(0.80,0.23,0.18,titan,-0.18)
+        cyl((2.55,0.15,-1.72),1.35,0.26,titan)
+        cyl((2.55,0.15,-1.56),1.05,0.10,silver)
+        area((-5,-4.5,5.0),2800,7,(0.94,0.97,1),look=(2.55,0,0))
+        area((6.5,-3.5,2.8),1100,6,(0.85,0.93,1),look=(2.55,0,0))
         strip((-3.4,-4.8,4.4),(6,1.8,1),(0.90,0.96,1),3.2,rot=(math.radians(46),0,math.radians(-12)))
         strip((6.2,-4.2,3.4),(2.2,5,1),(0.70,0.88,1.0),2.2,rot=(0,math.radians(-50),math.radians(-10)))
-        cam((-2.2,-12.2,1.7),(0.40,0,-0.15),lens=60,fstop=6.3)
+        cam((-2.2,-12.2,1.7),(0.15,0,-0.15),lens=60,fstop=4.0)  # right-third, left copy
     elif scene_name == 'balancesculpture':
         # BATCH2-8 Gemini: limestone sphere in brass cradle on travertine block.
         # Rule 1 exact tangent contacts (computed), 8 hero ~45%.
@@ -890,7 +895,7 @@ else:
     elif scene_name == 'prism':
         # BATCH2-9 Gemini: glass prism + clean spectral fan, bright copy UL.
         # Rule 3 fake dispersion (no firefly caustics), 6 crisp bands.
-        cyclorama((0.40,0.43,0.47), fz=-1.80)
+        cyclorama((0.29,0.32,0.36), fz=-1.80)  # 2b floor contrast for spectrum
         sc.cycles.transmission_bounces=12
         gm=glass('prismglass',(0.92,0.97,0.98),rough=0.02,ior=1.52)
         # triangular prism resting on floor, axis along Y, apex up
@@ -915,7 +920,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=6.5
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=8.8  # 2b +35% dispersion
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
@@ -923,11 +928,17 @@ else:
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
             bpy.ops.mesh.primitive_plane_add(size=1,location=(2.85+i*0.10,-0.55+i*0.34,-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-13-i*4.5)))
-            o=bpy.context.object; o.scale=(4.2,0.46,1); o.data.materials.append(m)
+            o=bpy.context.object; o.scale=(4.2,0.56,1); o.data.materials.append(m)
             o.visible_shadow=False
-        # incoming beam: soft white translucent slab from upper-left
-        beam=emit('beam',(1,0.98,0.94),1.6)
-        box((-1.55,-0.1,0.55),(3.4,0.55,0.30),beam,rot=(0,math.radians(24),0),bev=0.10)
+        # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
+        bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
+        out=nt.nodes.new('ShaderNodeOutputMaterial'); tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(1,0.98,0.94,1); emis.inputs['Strength'].default_value=2.4
+        transp=nt.nodes.new('ShaderNodeBsdfTransparent'); mix=nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[1])
+        nt.links.new(emis.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs['Surface'])
+        bpy.ops.mesh.primitive_plane_add(size=1,location=(-1.65,-0.55,0.62),rotation=(math.radians(90),0,math.radians(24)))
+        bo=bpy.context.object; bo.scale=(3.7,0.62,1); bo.data.materials.append(bm); bo.visible_shadow=False
         area((-5,-4.5,5.4),2600,7,(1,0.97,0.93),look=(0.8,0,-0.6))
         area((6,-3.5,3.0),800,6,(0.94,0.96,1),look=(0.8,0,-0.6))
         strip((-3.6,-4.6,4.8),(6,1.8,1),(1,0.98,0.95),3.4,rot=(math.radians(46),0,math.radians(-10)))
@@ -937,14 +948,14 @@ else:
         # bands. Rules 2 controlled parallel bands, 7 individual beveled tiles.
         cyclorama((0.60,0.59,0.56), fz=-2.05)
         grout=mat('grout',(0.42,0.42,0.41),rough=0.92)
-        glazes=[mat('glaze%d'%i,c,rough=0.16) for i,c in enumerate([(0.78,0.77,0.74),(0.75,0.75,0.72),(0.80,0.79,0.76)])]
-        box((2.55,1.30,0.55),(6.4,0.30,5.1),grout)  # grout backing, right hero
+        glazes=[mat('glaze%d'%i,c,rough=0.14,**{'Coat Weight':0.6,'Coat Roughness':0.18}) for i,c in enumerate([(0.78,0.77,0.74),(0.74,0.74,0.71),(0.81,0.80,0.77),(0.76,0.76,0.73),(0.79,0.78,0.75),(0.73,0.73,0.70)])]  # 2b glaze variation+clearcoat
+        box((3.1,1.30,0.55),(8.2,0.30,5.1),grout)  # 2b backing past right edge  # grout backing, right hero
         for r in range(5):
-            for c in range(6):
-                box((0.05+c*1.02,1.10,-1.15+r*0.98),(0.94,0.14,0.90),glazes[(r+c)%3],bev=0.035)
+            for c in range(7):
+                box((0.05+c*1.02,1.10,-1.15+r*0.98),(0.94,0.14,0.90),glazes[(r*2+c)%6],rot=(0,0,math.radians(((r*7+c*3)%5-2)*0.1)),bev=0.035)  # 2b micro tilt/glaze
         # ledge step lower-left, clean for product/text
-        box((0.9,0.15,-1.72),(7.6,2.5,0.34),glazes[0],bev=0.03)
-        box((0.9,-0.55,-2.02),(7.6,1.1,0.28),grout,bev=0.02)
+        box((1.9,0.15,-1.72),(10.6,2.5,0.34),glazes[0],bev=0.03)  # 2b ledge seamless past right border
+        box((1.9,-0.55,-2.02),(10.6,1.1,0.28),grout,bev=0.02)
         # window louver blockers off-frame upper-left -> parallel soft bands
         blockm=mat('blocker',(0.2,0.2,0.2),rough=0.9)
         for i in range(4):
