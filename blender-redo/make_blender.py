@@ -171,7 +171,7 @@ def float_anim(obj, base_z, amp, phase=0.0, rot_speed=0.0):
 
 # ============ 1 GLASS / GEL ============
 if scene_name == 'glass':
-    backdrop((0.04,0.0,0.24),(0.32,0.01,0.38),(0.0,0.26,0.44), floor_color=(0.02,0.01,0.06))
+    backdrop((0.62,0.52,0.50),(0.85,0.74,0.70),(0.55,0.68,0.75), floor_color=(0.55,0.48,0.46), floor_rough=0.12)
     bpy.ops.object.metaball_add(type='BALL', location=(-1.15,0,0.05))
     mb = bpy.context.object; mb.data.resolution = 0.07; mb.data.render_resolution = 0.05
     mb.data.materials.append(glass_mat('gelpink',(1.0,0.5,0.85),0.02))
@@ -217,17 +217,17 @@ elif scene_name == 'silk':
     if 'Sheen Color' in bsdf.inputs: bsdf.inputs['Sheen Color'].default_value = (1.0,0.7,0.6,1)
     fres = nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value = 1.35
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.08,0.004,0.09,1)
-    ramp.color_ramp.elements[1].position=1.0; ramp.color_ramp.elements[1].color=(0.98,0.45,0.38,1)
-    el=ramp.color_ramp.elements.new(0.45); el.color=(0.40,0.02,0.20,1)
-    el2=ramp.color_ramp.elements.new(0.75); el2.color=(0.88,0.18,0.28,1)
+    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.35,0.16,0.10,1)
+    ramp.color_ramp.elements[1].position=1.0; ramp.color_ramp.elements[1].color=(1.0,0.82,0.62,1)
+    el=ramp.color_ramp.elements.new(0.45); el.color=(0.78,0.42,0.30,1)
+    el2=ramp.color_ramp.elements.new(0.75); el2.color=(0.95,0.62,0.45,1)
     nt.links.new(fres.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs['Base Color'])
     tex = nt.nodes.new('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value=260; tex.inputs['Detail'].default_value=2
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.12; bump.inputs['Distance'].default_value=0.02
     nt.links.new(tex.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs[0], bsdf.inputs['Normal'])
     cloth.data.materials.append(m)
     bpy.ops.mesh.primitive_plane_add(size=40,location=(0,3.5,-2.4))
-    bpy.context.object.data.materials.append(gradient_bg('bd',(0.04,0.003,0.08),(0.15,0.015,0.19),(0.025,0.008,0.11)))
+    bpy.context.object.data.materials.append(gradient_bg('bd',(0.72,0.60,0.50),(0.90,0.80,0.68),(0.62,0.50,0.42)))
     area((-5,-4,5),1300,7,(1,0.88,0.8)); area((5.5,-3,3.5),650,5,(0.65,0.85,1))
     point((0,-4,2.5),70,(1,0.75,0.65)); point((-6,1,1),90,(1,0.4,0.55))
     add_cam((0,-8.4,3.1),(0,0.35,0.1),lens=55,fstop=5.6)
@@ -311,7 +311,7 @@ elif scene_name == 'chip':
 
 # ============ 4 LIQUID METAL ============
 elif scene_name == 'liquidmetal':
-    backdrop((0.0,0.07,0.14),(0.0,0.18,0.26),(0.05,0.02,0.22), floor_color=(0.005,0.02,0.03), floor_rough=0.06)
+    backdrop((0.45,0.62,0.78),(0.75,0.86,0.95),(0.58,0.72,0.88), floor_color=(0.42,0.55,0.68), floor_rough=0.08)
     chrome = mat('chrome',(0.72,0.86,1.0),rough=0.10,metal=0.92)
     bpy.ops.object.metaball_add(type='BALL', location=(0,0,0.1))
     mb = bpy.context.object; mb.data.resolution = 0.06; mb.data.render_resolution = 0.045
@@ -384,7 +384,7 @@ elif scene_name == 'crystal':
 
 # ============ 6 GEL BLOBS ============
 elif scene_name == 'gelblobs':
-    backdrop((0.05,0.0,0.15),(0.18,0.01,0.20),(0.01,0.09,0.22), floor_color=(0.03,0.01,0.07), floor_rough=0.07)
+    backdrop((0.88,0.72,0.58),(0.96,0.84,0.70),(0.82,0.64,0.52), floor_color=(0.72,0.56,0.44), floor_rough=0.1)
     def gel(name,color):
         kw = {'Coat Weight':1.0,'Coat Roughness':0.08,'Subsurface Weight':0.22}
         m = mat(name,color,rough=0.14,**kw)
@@ -393,9 +393,9 @@ elif scene_name == 'gelblobs':
         if 'Specular IOR Level' in bsdf.inputs: bsdf.inputs['Specular IOR Level'].default_value = 0.8
         return m
     blobs=[]
-    specs=[((-1.65,0,0.1),0.92,(0.55,0.015,0.14)),((0.15,-0.25,0.42),1.05,(0.38,0.02,0.55)),
-           ((1.8,0.05,0.05),0.85,(0.22,0.02,0.58)),((-2.7,-0.5,-0.8),0.48,(0.45,0.01,0.30)),
-           ((2.8,-0.45,-0.75),0.52,(0.30,0.02,0.62)),((-0.15,0.65,1.45),0.4,(0.60,0.04,0.32))]
+    specs=[((-1.65,0,0.1),0.92,(0.62,0.10,0.12)),((0.15,-0.25,0.42),1.05,(0.72,0.28,0.06)),
+           ((1.8,0.05,0.05),0.85,(0.55,0.06,0.24)),((-2.7,-0.5,-0.8),0.48,(0.80,0.42,0.10)),
+           ((2.8,-0.45,-0.75),0.52,(0.68,0.16,0.08)),((-0.15,0.65,1.45),0.4,(0.85,0.50,0.28))]
     for i,(loc,r,c) in enumerate(specs):
         b = sphere(f'blob{i}',loc,r,gel(f'gel{i}',c))
         # glossy highlight dot cap: small white-ish sphere embedded top-left
@@ -452,7 +452,7 @@ elif scene_name == 'chrome':
 
 # ============ 8 SOAP BUBBLE ============
 elif scene_name == 'bubble':
-    backdrop((0.0,0.02,0.12),(0.03,0.0,0.26),(0.0,0.12,0.24), floor_color=(0.005,0.01,0.05), floor_rough=0.06)
+    backdrop((0.55,0.78,0.82),(0.80,0.93,0.94),(0.62,0.85,0.88), floor_color=(0.48,0.70,0.74), floor_rough=0.08)
     def bubble_mat(name, hue_shift=0.0):
         m = bpy.data.materials.new(name); m.use_nodes=True
         nt = m.node_tree; nt.nodes.clear()
