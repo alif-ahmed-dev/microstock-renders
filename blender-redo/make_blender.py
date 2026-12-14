@@ -345,8 +345,8 @@ elif scene_name == 'liquidmetal':
 
 # ============ 5 CRYSTAL ============
 elif scene_name == 'crystal':
-    backdrop((0.015,0.0,0.09),(0.06,0.0,0.22),(0.0,0.07,0.22), floor_color=(0.01,0.005,0.05), floor_rough=0.08, fz=-1.6)
-    cols = [(0.62,0.35,1.0),(0.35,0.75,1.0),(0.85,0.4,1.0),(0.3,0.95,0.9),(0.55,0.45,1.0),(0.95,0.55,0.95),(0.4,0.6,1.0)]
+    backdrop((0.01,0.05,0.06),(0.02,0.12,0.13),(0.04,0.08,0.10), floor_color=(0.01,0.04,0.045), floor_rough=0.08, fz=-1.6)
+    cols = [(0.55,0.95,0.90),(0.35,0.85,0.95),(0.70,1.0,0.85),(0.25,0.90,0.80),(0.60,0.95,0.75),(0.85,1.0,0.90),(0.40,0.80,0.95)]
     group = bpy.data.objects.new('grp', None); sc.collection.objects.link(group)
     specs = [(0,0,2.7,0.55,0,0),(-1.1,0.25,1.95,0.42,0.26,0.14),(1.1,0.2,2.15,0.46,-0.28,-0.1),
              (-2.0,0.5,1.35,0.34,0.48,0.28),(2.0,0.55,1.5,0.36,-0.48,0.18),(-0.58,-0.35,1.15,0.3,0.16,-0.32),
@@ -414,7 +414,7 @@ elif scene_name == 'gelblobs':
 
 # ============ 7 CHROME TORUS KNOT ============
 elif scene_name == 'chrome':
-    backdrop((0.015,0.0,0.10),(0.06,0.0,0.20),(0.0,0.05,0.16), floor_color=(0.008,0.005,0.04), floor_rough=0.05, fz=-1.9)
+    backdrop((0.10,0.06,0.03),(0.22,0.13,0.06),(0.08,0.05,0.04), floor_color=(0.06,0.04,0.02), floor_rough=0.05, fz=-1.9)
     # torus knot as bevelled curve
     cu = bpy.data.curves.new('knot','CURVE'); cu.dimensions='3D'
     cu.bevel_depth = 0.42; cu.bevel_resolution = 10; cu.resolution_u = 4
