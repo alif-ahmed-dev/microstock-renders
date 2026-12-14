@@ -1302,25 +1302,25 @@ else:
             for bp,co in zip(sp.points,pts): bp.co=(*co,1)
             o=bpy.data.objects.new('tube',cu); sc.collection.objects.link(o); o.data.materials.append(material); return o
         if scene_name=='steppingslabs':
-            cyclorama((0.16,0.15,0.13),fz=-1.95)
-            box((2.0,0.35,-1.90),(5.8,3.4,0.10),mat('pale_ground',(0.34,0.31,0.26),rough=0.92),bev=0.04)
+            cyclorama((0.10,0.11,0.10),fz=-1.95)
+            box((2.0,0.35,-1.90),(5.8,3.4,0.10),brushed(mat('gravel',(0.07,0.075,0.07),rough=0.95),scale=(90,90,90),strength=0.6,rmin=0.85,rmax=1.0),bev=0.04)
             slate=brushed(mat('slate',(0.045,0.060,0.075),rough=0.72),scale=(14,14,14),strength=0.30,rmin=0.62,rmax=0.86)
             sand=brushed(mat('sandstone',(0.34,0.21,0.11),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
             sand2=brushed(mat('sandstone2',(0.42,0.28,0.16),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
-            for (cx,cy,rx,ry,m,seed) in [(0.95,0.80,0.95,0.68,slate,3),(2.35,-0.05,1.05,0.75,sand,7),(3.70,0.85,0.85,0.62,sand2,11)]:
+            for (cx,cy,rx,ry,m,seed,top) in [(0.95,0.80,0.95,0.68,slate,3,-1.48),(2.35,-0.05,1.05,0.75,sand,7,-1.30),(3.70,0.85,0.85,0.62,sand2,11,-1.42)]:
                 rng=random.Random(seed); seg=56; verts=[]; faces=[]
-                for zz in (-1.85,-1.66):
+                for zz in (-1.85,top):
                     for i in range(seg):
                         a=i/seg*math.tau; w=1+0.07*math.sin(a*3+seed)+0.04*math.sin(a*5+seed*2)
                         verts.append((cx+rx*w*math.cos(a),cy+ry*w*math.sin(a),zz))
-                verts.append((cx,cy,-1.66))
+                verts.append((cx,cy,top+0.06))
                 for i in range(seg):
                     k=(i+1)%seg; faces.append((i,k,k+seg,i+seg)); faces.append((seg+i,seg+k,2*seg))
                 me=bpy.data.meshes.new('slab'); me.from_pydata(verts,[],faces); me.update()
                 o=bpy.data.objects.new('slab',me); sc.collection.objects.link(o)
                 for pp in me.polygons: pp.use_smooth=True
                 o.data.materials.append(m)
-            lights(); cam((-2.0,-12.0,2.3),(0.35,0,-0.7),lens=58,fstop=6.3)
+            lights(); cam((-1.4,-10.5,2.6),(0.5,0,-0.8),lens=62,fstop=6.3)
         elif scene_name=='acrylicblocks':
             cyclorama((0.15,0.14,0.12),fz=-1.95); sc.cycles.transmission_bounces=10; sc.cycles.caustics_refractive=False
             box((2.0,0.3,-1.88),(5.6,3.1,0.14),mat('ivory',(0.62,0.58,0.51),rough=0.82),bev=0.04)
@@ -1336,23 +1336,23 @@ else:
             cyclorama((0.17,0.16,0.13),fz=-1.95)
             tz=bpy.data.materials.new('terrazzo'); tz.use_nodes=True; nt=tz.node_tree
             b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=0.62
-            tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(3.2,3.2,3.2)
+            tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.6,1.6,1.6)
             vor=nt.nodes.new('ShaderNodeTexVoronoi'); vor.voronoi_dimensions='3D'
-            if 'Scale' in vor.inputs: vor.inputs['Scale'].default_value=7.0
+            if 'Scale' in vor.inputs: vor.inputs['Scale'].default_value=3.0
             ramp=nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation='CONSTANT'
-            stops=[(0.0,(0.78,0.74,0.67,1)),(0.45,(0.62,0.50,0.38,1)),(0.65,(0.45,0.48,0.40,1)),(0.82,(0.70,0.58,0.46,1)),(1.0,(0.55,0.52,0.47,1))]
+            stops=[(0.0,(0.55,0.48,0.38,1)),(0.35,(0.16,0.13,0.10,1)),(0.55,(0.42,0.20,0.10,1)),(0.75,(0.12,0.20,0.17,1)),(1.0,(0.65,0.58,0.47,1))]
             ramp.color_ramp.elements[0].position,ramp.color_ramp.elements[0].color=stops[0]
             ramp.color_ramp.elements[1].position,ramp.color_ramp.elements[1].color=stops[-1]
             for pos,col in stops[1:-1]:
                 e=ramp.color_ramp.elements.new(pos); e.color=col
-            mixn=nt.nodes.new('ShaderNodeMixRGB'); mixn.blend_type='MIX'; mixn.inputs['Fac'].default_value=0.68
+            mixn=nt.nodes.new('ShaderNodeMixRGB'); mixn.blend_type='MIX'; mixn.inputs['Fac'].default_value=0.88
             mixn.inputs['Color1'].default_value=(0.80,0.76,0.69,1)
             nt.links.new(tc.outputs['Object'],mp.inputs['Vector']); nt.links.new(mp.outputs[0],vor.inputs['Vector'])
             nt.links.new(vor.outputs['Color'],ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'],mixn.inputs['Color2'])
             nt.links.new(mixn.outputs['Color'],b.inputs['Base Color'])
             box((2.05,0.3,-1.82),(3.9,2.5,0.24),tz,bev=0.05)
             box((2.05,0.3,-1.64),(3.55,2.18,0.14),tz,bev=0.04)
-            vessel=brushed(mat('stoneware',(0.16,0.24,0.18),rough=0.58),scale=(24,24,24),strength=0.10,rmin=0.50,rmax=0.66)
+            vessel=brushed(mat('stoneware',(0.03,0.14,0.11),rough=0.42),scale=(24,24,24),strength=0.10,rmin=0.50,rmax=0.66)
             lathe(1.55,0.35,-1.57,[(0.01,0),(0.52,0),(0.68,0.18),(0.72,0.75),(0.55,1.25),(0.34,1.45),(0.32,1.62),(0.40,1.70)],vessel)
             lathe(3.05,0.05,-1.57,[(0.01,0),(0.38,0),(0.46,0.12),(0.46,0.55),(0.40,0.62)],brushed(mat('cup',(0.66,0.60,0.52),rough=0.6),scale=(24,24,24),strength=0.08,rmin=0.52,rmax=0.68))
             lights(); cam((-2.0,-12.0,2.0),(0.35,0,-0.6),lens=58,fstop=6.3)
@@ -1431,7 +1431,7 @@ else:
             area((3.15,-0.6,0.3),900,2.5,(1,0.80,0.55),look=(3.15,0.3,-1.8))
             lights(e1=2600); cam((-2.0,-12.0,1.5),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='hexbolt':
-            cyclorama((0.30,0.32,0.35),fz=-1.95)
+            cyclorama((0.13,0.15,0.18),fz=-1.95)
             box((2.0,0.3,-1.88),(5.6,3.1,0.14),brushed(mat('surface',(0.38,0.40,0.43),rough=0.5,metal=0.7),scale=(2,60,2),strength=0.05,rmin=0.42,rmax=0.60),bev=0.04)
             steel=brushed(mat('steel',(0.48,0.51,0.55),rough=0.26,metal=1.0),scale=(30,30,30),strength=0.04,rmin=0.20,rmax=0.34)
             # bolt lying diagonally: hex head left, threaded shaft right
@@ -1439,19 +1439,20 @@ else:
             head=bpy.context.object; bev=head.modifiers.new('bev','BEVEL'); bev.width=0.035; bev.segments=2; head.data.materials.append(steel)
             cyl((1.48,0.25,-1.12),0.52,0.16,steel,rot=(0,math.radians(90),0),verts=56)
             cyl((2.65,0.25,-1.12),0.38,2.2,steel,rot=(0,math.radians(90),0),verts=56)
-            for i in range(11):
-                bpy.ops.mesh.primitive_torus_add(major_radius=0.39,minor_radius=0.045,major_segments=48,minor_segments=12,location=(1.85+i*0.17,0.25,-1.12),rotation=(0,math.radians(90),0))
-                bpy.context.object.data.materials.append(steel)
+            pts=[]
+            for i in range(361):
+                t=i/360; a=t*math.tau*9
+                pts.append((1.78+1.95*t,0.25+0.40*math.cos(a),-1.12+0.40*math.sin(a)))
+            tube(pts,0.055,steel)
             cyl((3.85,0.25,-1.12),0.34,0.22,steel,rot=(0,math.radians(90),0),verts=48)
             # washer flat in front
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.52,minor_radius=0.17,major_segments=64,minor_segments=24,location=(3.15,-0.75,-1.70))
-            w=bpy.context.object; w.scale=(1,1,0.42); bpy.ops.object.shade_smooth(); w.data.materials.append(steel)
+            lathe(3.15,-0.75,-1.80,[(0.30,0),(0.68,0),(0.68,0.10),(0.30,0.10),(0.30,0)],steel,seg=72)
             lights(e1=3200,e2=1200); cam((-2.0,-12.0,1.9),(0.35,0,-0.7),lens=58,fstop=6.3)
         elif scene_name=='envelopetag':
             cyclorama((0.14,0.13,0.11),fz=-1.95)
             box((2.0,0.3,-1.90),(5.8,3.3,0.10),mat('surface',(0.55,0.51,0.46),rough=0.88),bev=0.04)
-            paper=brushed(mat('paper',(0.62,0.59,0.54),rough=0.78),scale=(220,220,220),strength=0.22,rmin=0.72,rmax=0.86)
-            kraft=brushed(mat('kraft',(0.38,0.24,0.12),rough=0.82),scale=(200,200,200),strength=0.25,rmin=0.76,rmax=0.90)
+            paper=brushed(mat('paper',(0.10,0.22,0.17),rough=0.78),scale=(220,220,220),strength=0.22,rmin=0.72,rmax=0.86)
+            kraft=brushed(mat('kraft',(0.72,0.58,0.38),rough=0.82),scale=(200,200,200),strength=0.25,rmin=0.76,rmax=0.90)
             ang=math.radians(-7)
             box((2.0,0.35,-1.72),(3.6,2.45,0.10),paper,rot=(0,0,ang),bev=0.025)
             # flap: triangle prism on top face
@@ -1459,11 +1460,11 @@ else:
             faces=[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)]
             me=bpy.data.meshes.new('flap'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('flap',me); sc.collection.objects.link(o); o.rotation_euler=(0,0,ang)
-            o.data.materials.append(brushed(mat('flap',(0.70,0.67,0.62),rough=0.78),scale=(220,220,220),strength=0.2,rmin=0.72,rmax=0.86))
-            box((3.35,-0.55,-1.58),(1.05,1.55,0.07),kraft,rot=(0,0,math.radians(16)),bev=0.09)
+            o.data.materials.append(brushed(mat('flap',(0.05,0.13,0.10),rough=0.78),scale=(220,220,220),strength=0.2,rmin=0.72,rmax=0.86))
+            box((3.30,-0.55,-1.56),(1.20,1.75,0.09),kraft,rot=(0,0,math.radians(16)),bev=0.09)
             bpy.ops.mesh.primitive_torus_add(major_radius=0.13,minor_radius=0.035,major_segments=40,minor_segments=12,location=(3.62,-1.12,-1.52))
             bpy.context.object.data.materials.append(mat('eyelet',(0.55,0.42,0.20),rough=0.3,metal=1.0))
-            tube([(3.62,-1.12,-1.50),(3.05,-1.55,-1.48),(2.45,-1.35,-1.50)],0.028,mat('cord',(0.30,0.20,0.12),rough=0.85))
+            tube([(3.62,-1.12,-1.48),(3.05,-1.60,-1.46),(2.40,-1.38,-1.48)],0.045,mat('cord',(0.30,0.20,0.12),rough=0.85))
             lights(); cam((-2.0,-12.0,2.6),(0.35,0,-0.8),lens=58,fstop=6.3)
         elif scene_name=='springcollar':
             cyclorama((0.34,0.37,0.40),fz=-1.95)
