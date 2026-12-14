@@ -151,13 +151,14 @@ else:
         # BATCH1q BIG CHANGE: mercury puddle + rising teardrop on dark slate.
         # Old crossing chrome hoses deleted entirely.
         cyclorama((0.010,0.014,0.022), fz=-1.55)
-        chrome = mat('mercury',(0.78,0.82,0.87),rough=0.26,metal=1.0)  # 1s: soft satin reflections, no hard white stripes
+        chrome = mat('mercury',(0.72,0.76,0.82),rough=0.34,metal=1.0)  # 1t: smoother highlight rolloff, no blown white blob
+        sc.view_settings.look = 'AgX - Base Contrast'  # 1t gentler rolloff
         # ONE wavy-edged puddle disc (overlapping discs read as flower petals)
         SEG=128; verts=[(1.15,0,-1.28)]; faces=[]
-        rings=[(0.45,-1.24),(0.95,-1.30),(1.45,-1.36),(1.15,-1.42)]
+        rings=[(0.52,-1.22),(0.92,-1.29),(1.15,-1.35),(0.98,-1.41)]  # 1t puddle shrunk so edge stays inside tighter frame
         for rr,zz in rings:
             for i in range(SEG):
-                a=i/SEG*math.tau; w=1+0.10*math.sin(a*3+0.7)+0.06*math.sin(a*5+2.0)
+                a=i/SEG*math.tau; w=1+0.07*math.sin(a*3+0.7)+0.04*math.sin(a*5+2.0)
                 verts.append((1.15+rr*w*math.cos(a),rr*w*0.76*math.sin(a),zz))
         for i in range(SEG): faces.append((0,1+(i+1)%SEG,1+i))
         for k in range(len(rings)-1):
@@ -170,18 +171,18 @@ else:
         pud.data.materials.append(chrome)
         sol=pud.modifiers.new('sol','SOLIDIFY'); sol.thickness=0.07; sol.offset=-1
         # ripple rings
-        for r in (0.78,1.18):
+        for r in (0.84,1.04):
             bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=0.018,
                 major_segments=96,minor_segments=12,location=(1.15,0,-1.27))
             t=bpy.context.object; t.scale=(1,0.76,0.5); t.data.materials.append(chrome)
         # LOW rebound dome + detached droplet (no tall column)
-        sphere((1.15,0,-1.02),0.70,chrome,scale=(1,1,0.74))  # larger hero dome
+        sphere((1.15,0,-0.98),0.84,chrome,scale=(1,1,0.78))  # 1t larger hero dome
         # natural falling teardrop: round belly, tapered top (lathe profile)
-        prof=[(0.001,-0.33),(0.14,-0.29),(0.215,-0.16),(0.235,0.0),(0.20,0.15),(0.145,0.28),(0.075,0.38),(0.001,0.43)]  # bigger drop, same x as dome = aligned  # blunt natural drop, no flame tip
-        SEG2=64; verts2=[]; faces2=[]
+        prof=[(0.001,-0.37),(0.10,-0.35),(0.19,-0.29),(0.25,-0.18),(0.275,-0.04),(0.265,0.09),(0.225,0.21),(0.165,0.31),(0.095,0.40),(0.035,0.46),(0.001,0.48)]  # 1t bigger smoother drop, blunt tip
+        SEG2=128; verts2=[]; faces2=[]
         for rr,zz in prof:
             for i in range(SEG2):
-                a=i/SEG2*math.tau; verts2.append((1.15+rr*math.cos(a),rr*math.sin(a),-0.02+zz))  # droplet aligned over dome WITH air gap (no pawn merge), inside frame
+                a=i/SEG2*math.tau; verts2.append((1.15+rr*math.cos(a),rr*math.sin(a),0.10+zz))  # 1t droplet over dome, clear air gap, inside tighter frame
         for k in range(len(prof)-1):
             for i in range(SEG2):
                 a=k*SEG2+i; b=k*SEG2+(i+1)%SEG2; faces2.append((a,b,b+SEG2,a+SEG2))
@@ -189,15 +190,16 @@ else:
         for poly in me2.polygons: poly.use_smooth=True
         drop=bpy.data.objects.new('drop',me2); sc.collection.objects.link(drop)
         drop.data.materials.append(chrome)
-        strip((0.2,-3.4,5.8),(9,1.4,1),(1,0.97,0.93),3.2,rot=(math.radians(40),0,0))
-        strip((-4.8,-3.4,2.0),(0.55,5,1),(1,0.92,0.82),5,rot=(0,math.radians(45),math.radians(12)))
-        strip((6.2,-3.0,1.2),(0.5,4.6,1),(0.85,0.93,1),4,rot=(0,math.radians(-48),math.radians(-10)))
-        strip((0.4,-6.4,0.6),(8.5,3.2,1),(0.90,0.93,0.97),1.35,rot=(math.radians(90),0,0))  # front card, no white stripe
-        strip((-2.2,-4.2,3.4),(0.35,4.2,1),(1.0,0.72,0.42),5,rot=(0,math.radians(38),math.radians(20)))  # warm reflection accent
-        strip((5.6,-4.0,3.0),(0.35,4.0,1),(0.45,0.75,1.0),5,rot=(0,math.radians(-42),math.radians(-18)))  # cool reflection accent
+        _ss=drop.modifiers.new('ss','SUBSURF'); _ss.levels=2; _ss.render_levels=2  # 1t no faceted droplet base
+        strip((0.2,-3.4,5.8),(10,2.4,1),(1,0.97,0.93),1.9,rot=(math.radians(40),0,0))  # 1t wider softer top card
+        strip((-4.8,-3.4,2.0),(0.8,5,1),(1,0.92,0.82),3.0,rot=(0,math.radians(45),math.radians(12)))
+        strip((6.2,-3.0,1.2),(0.75,4.6,1),(0.85,0.93,1),2.6,rot=(0,math.radians(-48),math.radians(-10)))
+        strip((0.4,-6.4,0.6),(9.5,4.2,1),(0.90,0.93,0.97),0.95,rot=(math.radians(90),0,0))  # 1t big dim front card = smooth rolloff
+        strip((-2.2,-4.2,3.4),(0.5,4.2,1),(1.0,0.72,0.42),3.0,rot=(0,math.radians(38),math.radians(20)))
+        strip((5.6,-4.0,3.0),(0.5,4.0,1),(0.45,0.75,1.0),3.0,rot=(0,math.radians(-42),math.radians(-18)))
         strip((1.15,4.6,1.8),(6.5,2.6,1),(0.55,0.65,0.85),2.0,rot=(math.radians(90),0,0))  # back rim glow
-        area((-3.5,-4.5,4.6),1800,6,(1,0.94,0.88),look=(1.15,0,-0.4))
-        cam((-0.75,-6.95,1.45),(0.42,0,-0.66),lens=60,fstop=5.6)  # 1s MUCH closer: subject fills frame
+        area((-3.5,-4.5,4.6),1050,7,(1,0.94,0.88),look=(1.15,0,-0.4))  # 1t softer key, no blown blob
+        cam((-0.30,-6.20,1.42),(0.70,0,-0.52),lens=58,fstop=7.1)  # 1t tighter/closer, larger subject, puddle inside
     elif scene_name == 'crystal':
         # dark basalt pedestal (not light disc), backlit quartz, right third
         cyclorama((0.012,0.016,0.024), fz=-1.75); studio_strips(1.9)
@@ -220,14 +222,14 @@ else:
     elif scene_name == 'soap':
         # BATCH1q BIG CHANGE: near-black navy bg, rainbow thin-film rims,
         # centres fully transparent. Old teal bg + solid glass marbles deleted.
-        cyclorama((0.012,0.030,0.055), fz=-3.2)
+        cyclorama((0.016,0.038,0.066), fz=-3.2)
         sc.cycles.transmission_bounces = 12
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(1,1,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.34  # 1s broad soft highlight, no scratch dashes
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.20  # 1t CRISP rim highlight (0.34 = blur)
         lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.30
-        ramp=nt.nodes.new('ShaderNodeValToRGB')
+        ramp=nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation='B_SPLINE'  # 1t smooth ramp, no band steps
         stops=[(0.0,(0.25,0.85,1.0,1)),(0.28,(0.62,0.42,1.0,1)),(0.50,(1.0,0.42,0.82,1)),
                (0.72,(1.0,0.82,0.30,1)),(1.0,(0.35,1.0,0.72,1))]  # 1s saturated iridescence  # bright pastel iridescence
         ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0]
@@ -236,27 +238,27 @@ else:
             e=ramp.color_ramp.elements.new(pos); e.color=col
         fres=nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value=1.33
         mix=nt.nodes.new('ShaderNodeMixShader')
+        geo=nt.nodes.new('ShaderNodeNewGeometry')
         tc2=nt.nodes.new('ShaderNodeTexCoord')
-        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=1.7  # large cohesive colour patches; nz2.inputs['Detail'].default_value=3
-        nt.links.new(tc2.outputs['Object'], nz2.inputs['Vector'])
+        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=0.55; nz2.inputs['Detail'].default_value=1.6; nz2.inputs['Roughness'].default_value=0.55  # 1t smooth patches
+        nt.links.new(geo.outputs['Position'], nz2.inputs['Vector'])  # 1t world pos: pattern differs per bubble (Object = identical rings)
         nt.links.new(nz2.outputs['Fac'], ramp.inputs['Fac'])  # rainbow patches, not uniform white rim
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         boost=nt.nodes.new('ShaderNodeMath'); boost.operation='POWER'
-        boost.inputs[1].default_value=1.9  # broader fresnel = spherical VOLUME, not flat ring
+        boost.inputs[1].default_value=1.65  # 1t narrower brighter rim
         clamp=nt.nodes.new('ShaderNodeClamp')
-        geo=nt.nodes.new('ShaderNodeNewGeometry')
         inv=nt.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0
         nt.links.new(geo.outputs['Backfacing'], inv.inputs[1])
         gate=nt.nodes.new('ShaderNodeMath'); gate.operation='MULTIPLY'
         nt.links.new(fres.outputs['Fac'], boost.inputs[0])
-        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.68
+        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.95
         nt.links.new(boost.outputs[0], scale.inputs[0])
         nt.links.new(scale.outputs[0], gate.inputs[0]); nt.links.new(inv.outputs[0], gate.inputs[1])
-        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.038
+        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.020  # 1t transparent centre, no solid disc
         nt.links.new(gate.outputs[0], floor.inputs[0])
         nt.links.new(floor.outputs[0], clamp.inputs['Value'])  # centre never fully empty = volume
         nt.links.new(clamp.outputs['Result'], mix.inputs['Fac'])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.60  # boosted film glow (below solid-disc 1.15)
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.85  # 1t rim colour only, centres clear
         nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
         add=nt.nodes.new('ShaderNodeAddShader')
         nt.links.new(glossy.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
@@ -269,12 +271,14 @@ else:
         for x,y,z,r in bubbles: sphere((x,y,z),r,m)
         # 1s ONE cohesive lighting story: big softbox upper-left + soft rim right.
         # Thin strips made identical scratch-dashes on every bubble.
-        strip((-4.6,-5.0,4.6),(4.6,3.4,1),(0.75,0.90,1.0),5.5,rot=(math.radians(38),math.radians(28),math.radians(10)))
-        strip((7.6,-4.4,1.6),(3.4,4.4,1),(1.0,0.62,0.85),3.6,rot=(0,math.radians(-50),math.radians(-10)))
-        strip((1.6,-5.2,6.4),(7.5,2.2,1),(1.0,0.92,0.72),3.4,rot=(math.radians(48),0,math.radians(-6)))
+        strip((-4.6,-5.0,4.6),(4.6,3.4,1),(0.75,0.90,1.0),4.4,rot=(math.radians(38),math.radians(28),math.radians(10)))
+        strip((-5.2,-4.2,5.2),(0.32,3.6,1),(1,1,1),24,rot=(math.radians(35),math.radians(32),math.radians(18)))  # 1t narrow crisp rim arc
+        strip((7.8,-4.0,3.4),(0.30,3.4,1),(1.0,0.75,0.92),17,rot=(0,math.radians(-52),math.radians(-14)))  # 1t crisp right rim
+        strip((7.6,-4.4,1.6),(3.4,4.4,1),(1.0,0.62,0.85),2.2,rot=(0,math.radians(-50),math.radians(-10)))
+        strip((1.6,-5.2,6.4),(7.5,2.2,1),(1.0,0.92,0.72),2.0,rot=(math.radians(48),0,math.radians(-6)))
         strip((2.0,5.8,2.4),(7.5,3.4,1),(0.10,0.22,0.45),4.0,rot=(math.radians(90),0,0))
         # NO area light: rectangle reflected as square spots in bubbles
-        cam((-0.9,-12.4,0.9),(0.55,0,0.0),lens=62,fstop=4.5)  # wider safe margin
+        cam((-0.9,-12.4,0.9),(0.55,0,0.0),lens=62,fstop=9.0)  # 1t deep focus, no DOF blur
     elif scene_name in ('metalwave', 'gold'):
         # REDO both: metalwave = raking-light titanium crest, dark troughs;
         # gold = molten pour into ingot mould (grounded event, not orange dune).
@@ -717,8 +721,8 @@ else:
         print('UNKNOWN', scene_name); sys.exit(1)
 
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX*9/16); sc.render.resolution_percentage = 100
-sc.cycles.samples = max(SAMPLES,256) if scene_name=='concretecorner' else max(SAMPLES,160) if scene_name in ('soap','plinth','liquid') else SAMPLES
-sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.012 if scene_name=='concretecorner' else 0.02  # 1s clean samples, no grain
+sc.cycles.samples = max(SAMPLES,256) if scene_name in ('concretecorner','soap','liquid') else max(SAMPLES,160) if scene_name=='plinth' else SAMPLES
+sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.010 if scene_name in ('concretecorner','soap','liquid') else 0.02  # 1t clean gradients, no banding/grain
 if os.environ.get('G4_DENOISE', '1') == '1':
     try:
         sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.use_denoising = True
