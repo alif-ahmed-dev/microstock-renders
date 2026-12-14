@@ -200,10 +200,14 @@ else:
             area((6, -3, 4.5), 700, 5, (0.85, 0.92, 1))
         else:
             # molten gold: NO spheres, low roughness true metallic
-            mm = mat('gold', (0.98, 0.60, 0.15), rough=0.07, metal=1.0)
+            mm = mat('gold', (0.98, 0.60, 0.15), rough=0.20, metal=1.0)
+            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.38,0.27,0.14,1); wb.inputs[1].default_value=1.3
             area((-5, -4, 5), 2400, 7, (1, 0.88, 0.70))
             strip((0, -6.5, 4.5), (9, 2.2, 1), (1, 0.88, 0.68), 6, rot=(math.radians(55), 0, 0))
             area((5.5, -3, 3.5), 900, 5, (1, 0.92, 0.80))
+            strip((0,-7.5,2.5),(12,4,1),(1,0.82,0.55),5,rot=(math.radians(90),0,0))
+            strip((-7,-3,3),(6,2.5,1),(1,0.85,0.6),5,rot=(0,math.radians(60),0))
+            strip((7,-3,3),(6,2.5,1),(1,0.88,0.65),5,rot=(0,math.radians(-60),0))
         wave.data.materials.append(mm)
         cam((0, -9.2, 2.7), (0, 0.5, -0.4), lens=56, fstop=5.6)
     elif scene_name == 'droplet':
