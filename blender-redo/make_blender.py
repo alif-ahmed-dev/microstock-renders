@@ -393,9 +393,9 @@ elif scene_name == 'gelblobs':
         if 'Specular IOR Level' in bsdf.inputs: bsdf.inputs['Specular IOR Level'].default_value = 0.8
         return m
     blobs=[]
-    specs=[((-1.65,0,0.1),0.92,(0.55,0.015,0.14)),((0.15,-0.25,0.42),1.05,(0.0,0.30,0.40)),
-           ((1.8,0.05,0.05),0.85,(0.22,0.02,0.58)),((-2.7,-0.5,-0.8),0.48,(0.68,0.18,0.01)),
-           ((2.8,-0.45,-0.75),0.52,(0.01,0.42,0.24)),((-0.15,0.65,1.45),0.4,(0.60,0.04,0.32))]
+    specs=[((-1.65,0,0.1),0.92,(0.55,0.015,0.14)),((0.15,-0.25,0.42),1.05,(0.38,0.02,0.55)),
+           ((1.8,0.05,0.05),0.85,(0.22,0.02,0.58)),((-2.7,-0.5,-0.8),0.48,(0.45,0.01,0.30)),
+           ((2.8,-0.45,-0.75),0.52,(0.30,0.02,0.62)),((-0.15,0.65,1.45),0.4,(0.60,0.04,0.32))]
     for i,(loc,r,c) in enumerate(specs):
         b = sphere(f'blob{i}',loc,r,gel(f'gel{i}',c))
         # glossy highlight dot cap: small white-ish sphere embedded top-left
@@ -559,8 +559,8 @@ elif scene_name == 'prism':
     edges.data.materials.append(emit_mat('edge',(0.55,0.85,1.0),1.8))
     # white beam in from left, ending at prism left face
     beam_m = emit_mat('beam',(1,1,1),5.0)
-    beam = box('beam',(-2.55,0,0.72),(1.05,0.028,0.028),beam_m,rot=(0,math.radians(-6),0))
-    glow = box('beamglow',(-2.55,0,0.72),(1.05,0.045,0.045),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-6),0))
+    beam = box('beam',(-2.05,0,0.72),(0.72,0.028,0.028),beam_m,rot=(0,math.radians(-6),0))
+    glow = box('beamglow',(-2.05,0,0.72),(0.72,0.045,0.045),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-6),0))
     # rainbow fan out right-down, kept inside frame
     rainbow = [(1,0.08,0.05),(1,0.45,0.02),(1,0.85,0.05),(0.1,0.9,0.25),(0.05,0.55,1),(0.25,0.15,0.95),(0.65,0.1,0.9)]
     fan=[]
