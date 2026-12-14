@@ -466,11 +466,11 @@ else:
         if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.9
         if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.10
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
-        mp.inputs['Scale'].default_value = (3.4, 1.9, 1)
+        mp.inputs['Scale'].default_value = (10.0, 5.6, 1)
         tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = cimg; tex.extension = 'REPEAT'
         btex = nt.nodes.new('ShaderNodeTexImage'); btex.image = bimg; btex.extension = 'REPEAT'
         bump = nt.nodes.new('ShaderNodeBump')
-        bump.inputs['Strength'].default_value = 0.7; bump.inputs['Distance'].default_value = 0.02
+        bump.inputs['Strength'].default_value = 0.5; bump.inputs['Distance'].default_value = 0.008
         ramp = nt.nodes.new('ShaderNodeMapRange')
         ramp.inputs[1].default_value = 0; ramp.inputs[2].default_value = 1
         ramp.inputs[3].default_value = 0.46; ramp.inputs[4].default_value = 0.24
@@ -501,9 +501,9 @@ else:
         panel = bpy.data.objects.new('panel', me); sc.collection.objects.link(panel)
         panel.data.materials.append(cm)
         # diagonal softbox sweep = clearcoat highlight travelling across weave
-        strip((-1.8,-4.6,3.6),(6.5,0.7,1),(1,0.95,0.88),11,rot=(math.radians(46),0,math.radians(-16)))
-        strip((4.6,-4.2,-2.6),(4.5,0.5,1),(0.88,0.93,1),6,rot=(math.radians(58),0,math.radians(-16)))
-        area((-5,-4.5,3.4),2000,6,(1,0.93,0.84),look=(0.4,0,0))
+        strip((-1.8,-4.6,3.6),(6.5,0.7,1),(1,0.95,0.88),5.5,rot=(math.radians(46),0,math.radians(-16)))
+        strip((4.6,-4.2,-2.6),(4.5,0.5,1),(0.88,0.93,1),3.0,rot=(math.radians(58),0,math.radians(-16)))
+        area((-5,-4.5,3.4),1300,6,(1,0.93,0.84),look=(0.4,0,0))
         area((5.5,-4,-2.2),500,5,(0.90,0.94,1),look=(1.5,0,0))
         cam((-1.1,-10.4,1.15),(0.35,0,-0.05),lens=64,fstop=7.1)
     elif scene_name == 'fiberport':
@@ -516,10 +516,10 @@ else:
         box((0.9,0.16,1.72),(7.8,0.10,0.16),mat('rail',(0.10,0.105,0.11),rough=0.35,metal=0.9),bev=0.02)
         graphite = mat('socket',(0.016,0.017,0.020),rough=0.45,metal=0.4)
         holem = mat('hole',(0.004,0.004,0.005),rough=0.7,metal=0.1)
-        plugm = mat('plug',(0.075,0.14,0.24),rough=0.38,metal=0.05)
+        plugm = mat('plug',(0.045,0.095,0.19),rough=0.38,metal=0.05)
         labelm = mat('label',(0.42,0.43,0.42),rough=0.6,metal=0.1)
-        strand_mats = [mat('strand_y',(0.52,0.40,0.13),rough=0.45,metal=0.0),
-                       mat('strand_a',(0.09,0.32,0.33),rough=0.45,metal=0.0)]
+        strand_mats = [mat('strand_y',(0.44,0.33,0.105),rough=0.45,metal=0.0),
+                       mat('strand_a',(0.065,0.25,0.26),rough=0.45,metal=0.0)]
         for row, pz in enumerate((0.88, -0.58)):
             for col in range(6):
                 px = -2.05 + col*1.18
@@ -578,8 +578,8 @@ else:
                 u = pxx/S
                 n = (0.42*vnoise(u,v,4)+0.26*vnoise(u,v,8)+0.18*vnoise(u,v,16)
                      +0.09*vnoise(u,v,32)+0.05*vnoise(u,v,64))
-                grain = 0.96+0.07*math.sin((u*220+18*vnoise(u,v,8))*2*math.pi)
-                val = (0.34+0.30*n)*grain*(0.55+0.45*line)
+                grain = 0.985+0.025*math.sin((u*220+18*vnoise(u,v,8))*2*math.pi)
+                val = (0.34+0.30*n)*grain*(0.78+0.22*line)
                 idx = (py*S+pxx)*4
                 cpix[idx:idx+4] = [val*1.02, val*0.99, val*0.94, 1.0]
         cimg.pixels.foreach_set(cpix)
@@ -595,24 +595,24 @@ else:
         nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
         nt.links.new(tex.outputs['Color'], bump.inputs['Height'])
         nt.links.new(bump.outputs[0], b.inputs['Normal'])
-        floor_m = brushed(mat('floorconc',(0.055,0.053,0.050),rough=0.55,metal=0.05),
+        floor_m = brushed(mat('floorconc',(0.085,0.082,0.078),rough=0.55,metal=0.05),
                           scale=(14,14,14),strength=0.4,rmin=0.40,rmax=0.68)
         # front wall (left, warm) + side wall (right, receding) = real corner
-        box((-2.9,0.9,0.4),(8.4,0.8,6.0),conc)          # front face y=0.5, edge x=1.3
-        box((1.7,4.2,0.4),(0.8,7.4,6.0),conc)           # inner face x=1.3
+        box((-4.2,0.9,0.4),(8.4,0.8,6.0),conc)          # front face y=0.5, edge x=0.0
+        box((0.4,4.6,0.4),(0.8,8.2,6.0),conc)           # inner face x=0.0
         box((-1.0,2.2,-2.62),(16,14,0.15),floor_m)      # floor meets both walls
         seam = mat('formseam',(0.075,0.073,0.068),rough=0.92)
         holem = mat('tiehole',(0.030,0.029,0.027),rough=0.95)
         for hz in (1.05, -0.75):                        # formwork seams, front
-            box((-2.9,0.485,hz),(8.4,0.04,0.035),seam)
-            box((1.285,4.2,hz),(0.04,7.4,0.035),seam)   # ...and side, aligned
-        box((-2.6,0.485,0.4),(0.035,0.04,6.0),seam)
-        for hx in (-5.6,-3.6,-1.6,0.4):                 # tie holes, front grid
+            box((-4.2,0.485,hz),(8.4,0.04,0.035),seam)
+            box((-0.015,4.6,hz),(0.04,8.2,0.035),seam)   # ...and side, aligned
+        box((-3.9,0.485,0.4),(0.035,0.04,6.0),seam)
+        for hx in (-6.4,-4.4,-2.4,-0.7):                 # tie holes, front grid
             for hz in (1.95,0.15,-1.65):
-                cyl((hx,0.47,hz),0.09,0.07,holem,rot=(math.radians(90),0,0))
-        for hy in (2.1,4.1,6.1):                        # tie holes, side grid
+                cyl((hx,0.495,hz),0.085,0.012,holem,rot=(math.radians(90),0,0))
+        for hy in (2.0,4.0,6.0):                        # tie holes, side grid
             for hz in (1.95,0.15,-1.65):
-                cyl((1.27,hy,hz),0.09,0.07,holem,rot=(0,math.radians(90),0))
+                cyl((-0.005,hy,hz),0.085,0.012,holem,rot=(0,math.radians(90),0))
         # diagonal shadow: off-camera blocker between key light and front wall
         bpy.ops.mesh.primitive_plane_add(size=1, location=(-4.6,-3.4,3.1),
                                          rotation=(math.radians(18),math.radians(24),math.radians(-32)))
@@ -620,9 +620,9 @@ else:
         blocker.data.materials.append(mat('blocker',(0.01,0.01,0.01),rough=1.0))
         blocker.visible_camera = False
         area((-6.5,-4.5,5.2),4200,5,(1,0.89,0.76),look=(-0.6,0.4,0.2))  # warm key
-        area((4.5,-5.5,1.2),500,6,(0.88,0.93,1),look=(1.6,3.5,0.2))     # cool fill into corner
+        area((-2.5,-4.5,2.6),1500,6,(0.90,0.94,1),look=(0.1,4.2,0.1))     # cool fill into corner
         strip((-4.2,-4.0,4.4),(4.4,0.45,1),(1,0.92,0.80),6,rot=(math.radians(50),0,math.radians(-14)))
-        cam((-2.1,-10.6,1.25),(0.25,0.6,-0.15),lens=60,fstop=7.1)
+        cam((-4.4,-10.2,1.45),(0.35,1.1,-0.20),lens=60,fstop=7.1)
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
