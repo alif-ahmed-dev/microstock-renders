@@ -442,13 +442,13 @@ else:
         if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.12
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value = (1, 1, 1)
-        chk = nt.nodes.new('ShaderNodeTexChecker'); chk.inputs['Scale'].default_value = 26
+        chk = nt.nodes.new('ShaderNodeTexChecker'); chk.inputs['Scale'].default_value = 17
         chk.inputs['Color1'].default_value = (0.020,0.022,0.026,1)
         chk.inputs['Color2'].default_value = (0.055,0.060,0.068,1)
         wv1 = nt.nodes.new('ShaderNodeTexWave'); wv1.wave_type='BANDS'; wv1.bands_direction='X'
-        wv1.inputs['Scale'].default_value = 26; wv1.inputs['Distortion'].default_value = 0
+        wv1.inputs['Scale'].default_value = 17; wv1.inputs['Distortion'].default_value = 0
         wv2 = nt.nodes.new('ShaderNodeTexWave'); wv2.wave_type='BANDS'; wv2.bands_direction='Y'
-        wv2.inputs['Scale'].default_value = 26
+        wv2.inputs['Scale'].default_value = 17
         mixw = nt.nodes.new('ShaderNodeMix'); mixw.data_type='FLOAT'
         bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.55; bump.inputs['Distance'].default_value=0.015
         ramp = nt.nodes.new('ShaderNodeMapRange'); ramp.inputs[3].default_value=0.20; ramp.inputs[4].default_value=0.46
@@ -462,21 +462,21 @@ else:
         box((0, 0.25, 0), (13, 0.5, 7.5), cm)
         # titanium plate overlapping from right, diagonal leading edge
         ti = brushed(mat('titanium2',(0.42,0.44,0.47),rough=0.30,metal=1.0),
-                     scale=(1.2,55,1.2),strength=0.06,rmin=0.20,rmax=0.38)
+                     scale=(1.2,34,1.2),strength=0.035,rmin=0.20,rmax=0.38)
         plate = box((3.55,-0.18,0),(6.4,0.36,8.2),ti,rot=(0,0,math.radians(-7)),bev=0.035)
         # dark seam shadow strip under plate edge
         box((0.62,-0.02,0),(0.10,0.06,8.2),mat('seamdark',(0.006,0.006,0.007),rough=0.8),rot=(0,0,math.radians(-7)))
         # countersunk torx screws along seam (dark socket + slot cross)
         screw = mat('screw',(0.16,0.17,0.19),rough=0.28,metal=1.0)
         socket = mat('socket',(0.008,0.008,0.009),rough=0.6,metal=0.4)
-        for i,z in enumerate((-2.45,-0.82,0.82,2.45)):
+        for i,z in enumerate((-1.95,-0.65,0.65,1.95)):
             x = 1.18 - math.tan(math.radians(7))*z
             cyl((x,-0.40,z),0.21,0.10,screw,rot=(math.radians(90),0,0))
             cyl((x,-0.46,z),0.095,0.06,socket,rot=(math.radians(90),0,0),verts=6)
         area((-5,-4,3.2),2400,6,(1,0.93,0.84),look=(0.6,0,0))
         area((5,-3.5,-2.5),700,5,(0.90,0.94,1),look=(2.5,0,0))
         strip((-1.5,-4.2,3.4),(5.5,0.55,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-12)))
-        cam((-0.7,-8.6,0.85),(0.35,0,-0.05),lens=72,fstop=6.3)
+        cam((-0.9,-9.8,1.0),(0.30,0,-0.05),lens=66,fstop=6.3)
     elif scene_name == 'fiberport':
         # BATCH1g: faceplate fills whole frame; port macro right-of-centre,
         # cable exits frame bottom-right. No floating object, no backdrop.
@@ -485,7 +485,7 @@ else:
         box((0,0.30,0),(13,0.6,7.5),face)
         steel = mat('portsteel',(0.48,0.50,0.54),rough=0.24,metal=1.0)
         darkm = mat('portdark',(0.014,0.015,0.018),rough=0.34,metal=0.85)
-        px, pz = 1.55, 0.25
+        px, pz = 1.35, 0.30
         # recessed circular well + stepped rings (torus = open, no cap hiding centre)
         cyl((px,-0.02,pz),1.72,0.10,mat('well',(0.010,0.011,0.013),rough=0.55,metal=0.5),rot=(math.radians(90),0,0))
         for rr,mm,yy,m_ in [(1.62,0.14,-0.10,steel),(1.34,0.11,-0.20,darkm),(1.08,0.10,-0.30,steel)]:
@@ -496,9 +496,9 @@ else:
             a=i/72*math.tau
             box((px+1.62*math.cos(a),-0.16,pz+1.62*math.sin(a)),(0.05,0.14,0.09),darkm,rot=(0,-a,0),bev=0.01)
         # ceramic ferrule + fibre core (warm amber point, restrained)
-        cyl((px,-0.34,pz),0.62,0.22,mat('ceramic',(0.72,0.70,0.66),rough=0.32,metal=0.0),rot=(math.radians(90),0,0))
-        cyl((px,-0.47,pz),0.30,0.08,darkm,rot=(math.radians(90),0,0))
-        cyl((px,-0.52,pz),0.11,0.05,emit('fibre',(1.0,0.62,0.22),2.6),rot=(math.radians(90),0,0))
+        cyl((px,-0.34,pz),0.46,0.22,mat('ceramic',(0.72,0.70,0.66),rough=0.32,metal=0.0),rot=(math.radians(90),0,0))
+        cyl((px,-0.47,pz),0.22,0.08,darkm,rot=(math.radians(90),0,0))
+        cyl((px,-0.52,pz),0.075,0.05,emit('fibre',(1.0,0.62,0.22),2.6),rot=(math.radians(90),0,0))
         # second smaller port cropped by left frame edge (depth, not floating)
         cyl((-3.55,-0.02,1.15),0.95,0.10,darkm,rot=(math.radians(90),0,0))
         bpy.ops.mesh.primitive_torus_add(major_radius=0.88,minor_radius=0.09,major_segments=96,minor_segments=16,location=(-3.55,-0.14,1.15),rotation=(math.radians(90),0,0))
@@ -510,7 +510,7 @@ else:
             box((sx,-0.12,sz),(0.22,0.05,0.045),darkm,rot=(0,math.radians(28),0))
         # thick cable from port sweeping out bottom-right, grounded on plate
         cu=bpy.data.curves.new('cable','CURVE'); cu.dimensions='3D'
-        cu.bevel_depth=0.30; cu.bevel_resolution=10; cu.use_fill_caps=True
+        cu.bevel_depth=0.20; cu.bevel_resolution=10; cu.use_fill_caps=True
         sp=cu.splines.new('BEZIER'); pts=[(px+0.7,-0.75,pz-1.15),(3.1,-0.95,-1.15),(4.6,-1.0,-2.3),(6.2,-1.0,-3.4)]
         sp.bezier_points.add(len(pts)-1)
         for bp,co in zip(sp.bezier_points,pts):
@@ -518,15 +518,15 @@ else:
         cob=bpy.data.objects.new('cable',cu); sc.collection.objects.link(cob)
         cob.data.materials.append(mat('cablem',(0.016,0.016,0.018),rough=0.52,metal=0.05))
         # connector boot where cable meets port
-        cyl((px+0.72,-0.62,pz-1.18),0.40,0.85,darkm,rot=(math.radians(38),0,math.radians(-38)))
+        cyl((px+0.72,-0.62,pz-1.18),0.27,0.85,darkm,rot=(math.radians(38),0,math.radians(-38)))
         area((-4.5,-4,3.6),2300,6,(1,0.94,0.86),look=(px,0,pz))
         area((5.5,-3,-2.0),650,5,(0.90,0.94,1),look=(px,0,pz))
         strip((-2.2,-4.0,3.2),(4.8,0.5,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-10)))
-        cam((-0.8,-8.8,0.95),(0.45,0,0.05),lens=70,fstop=6.3)
+        cam((-1.0,-10.6,1.05),(0.35,0,0.05),lens=62,fstop=6.3)
     elif scene_name == 'concretecorner':
         # BATCH1g: architectural corner fills frame — concrete wall left,
         # steel flange right, bolted seam, raking light. Nothing floats.
-        conc = brushed(mat('concrete',(0.30,0.29,0.27),rough=0.88,metal=0.0),
+        conc = brushed(mat('concrete',(0.20,0.195,0.185),rough=0.88,metal=0.0),
                        scale=(16,16,16),strength=0.85,rmin=0.72,rmax=0.95)
         # left wall plane oversized/cropped; slight angle = real corner
         box((-2.6,0.55,0),(8.6,0.7,7.6),conc,rot=(0,0,0))
@@ -540,24 +540,24 @@ else:
             bpy.ops.mesh.primitive_torus_add(major_radius=0.13,minor_radius=0.018,major_segments=48,minor_segments=8,location=(hx,0.13,hz),rotation=(math.radians(90),0,0))
             bpy.context.object.data.materials.append(seam)
         # right steel flange plate, proud of wall, cropped right/top/bottom
-        steel = brushed(mat('flange',(0.20,0.205,0.21),rough=0.46,metal=1.0),
+        steel = brushed(mat('flange',(0.13,0.135,0.14),rough=0.46,metal=1.0),
                         scale=(1.4,42,1.4),strength=0.10,rmin=0.34,rmax=0.58)
         box((3.55,-0.05,0),(4.6,0.55,8.0),steel,bev=0.03)
         # shadow gap between concrete and steel
         box((1.22,0.10,0),(0.14,0.30,8.0),mat('gap',(0.008,0.008,0.008),rough=0.95))
         # hex bolts down the flange with washers
         bolt = mat('bolt',(0.34,0.35,0.37),rough=0.30,metal=1.0)
-        for bz in (-2.5,-0.85,0.85,2.5):
+        for bz in (-1.95,-0.65,0.65,1.95):
             cyl((2.05,-0.38,bz),0.30,0.10,bolt,rot=(math.radians(90),0,0))
             cyl((2.05,-0.52,bz),0.21,0.20,bolt,rot=(math.radians(90),0,0),verts=6)
         # subtle rust weep under two bolts (thin warm-brown streak, muted)
         rust = mat('rust',(0.16,0.075,0.035),rough=0.92)
-        for bz in (0.85,-0.85):
-            box((2.05,-0.335,bz-0.62),(0.16,0.02,0.85),rust)
+        for bz in (0.65,-0.65):
+            box((2.05,-0.335,bz-0.48),(0.07,0.015,0.55),rust)
         area((-6,-3.2,3.4),3000,6,(1,0.90,0.78),look=(0.4,0,0))   # raking key
         area((5,-4,-2.6),600,5,(0.90,0.94,1),look=(3.2,0,0))
         strip((-3.4,-3.6,3.6),(4.6,0.5,1),(1,0.92,0.80),7,rot=(math.radians(48),0,math.radians(-14)))
-        cam((-1.15,-8.8,0.95),(0.55,0,-0.05),lens=70,fstop=7.1)
+        cam((-1.3,-10.2,1.05),(0.45,0,-0.05),lens=64,fstop=7.1)
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
