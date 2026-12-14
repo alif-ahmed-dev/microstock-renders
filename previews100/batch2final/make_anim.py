@@ -1082,7 +1082,7 @@ sc.render.dither_intensity=1.2
 sc.render.use_motion_blur=False  # slow seamless motion; shutter blur negligible, big CPU saving
 sc.render.use_persistent_data=True
 try:
-    sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.use_denoising=True
+    sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.use_denoising=False  # OIDN per-frame CPU cost prohibitive; temporal denoise in ffmpeg
     sc.cycles.denoising_prefilter='FAST'
 except Exception as e:
     print('denoise unavailable',e); sc.cycles.use_denoising=False
