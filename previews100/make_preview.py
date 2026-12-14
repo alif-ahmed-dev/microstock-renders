@@ -807,20 +807,20 @@ else:
     elif scene_name == 'silkdrape':
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
-        cyclorama((0.34,0.30,0.255), fz=-2.6)  # 2d bright warm alabaster
-        silk=mat('silk',(0.46,0.34,0.20),rough=0.40,**{'Sheen Weight':0.55,'Sheen Roughness':0.45,'Sheen Color':(1.0,0.86,0.66,1)})  # 2d bright champagne
+        cyclorama((0.25,0.215,0.175), fz=-2.6)  # 2d bright warm alabaster
+        silk=mat('silk',(0.33,0.225,0.125),rough=0.38,**{'Sheen Weight':0.45,'Sheen Roughness':0.45,'Sheen Color':(1.0,0.86,0.66,1)})  # 2d bright champagne
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=440,y_subdivisions=260,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)  # 2c7 comment must not swallow code
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
             env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # 2c4 proven envelope
             _s=math.sin(x*1.85+y*0.95+0.6); _ridge=math.tanh(1.5*_s)/math.tanh(1.5)  # 2d smooth crest, no cusp zigzag
-            v.co.z += env*(0.68*_ridge+0.07*math.sin(x*2.2+y*1.1+1.8))  # 2d no high-freq bump
+            v.co.z += env*(0.88*_ridge+0.07*math.sin(x*2.2+y*1.1+1.8))  # 2d no high-freq bump
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
-        area((-6.5,-3.5,4.6),1700,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))  # 2d bright champagne key
+        area((-6.5,-3.5,4.6),1350,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))  # 2d bright champagne key
         area((5.5,-3,3.6),900,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
         strip((0.8,-5.0,5.8),(9.5,2.4,1),(1,0.95,0.88),3.0,rot=(math.radians(50),0,math.radians(-8)))
-        cam((-1.4,-11.6,3.1),(0.55,0.7,-0.65),lens=62,fstop=7.1)  # 2c4 proven camera
+        cam((-1.4,-12.6,3.4),(0.55,0.9,-0.45),lens=62,fstop=7.1)  # 2c4 proven camera
     elif scene_name == 'woodslat':
         # BATCH2-6 Gemini: oak slats over charcoal felt right 60%, plaster left.
         # Rules 1 baseboard, 7 object-coord grain, 10 felt gradient.
@@ -897,9 +897,9 @@ else:
     elif scene_name == 'prism':
         # BATCH2-9 Gemini: glass prism + clean spectral fan, bright copy UL.
         # Rule 3 fake dispersion (no firefly caustics), 6 crisp bands.
-        cyclorama((0.40,0.41,0.43), fz=-1.80)  # 2d light gray floor/studio
+        cyclorama((0.33,0.34,0.36), fz=-1.80)  # 2d light gray floor/studio
         sc.cycles.transmission_bounces=12
-        gm=glass('prismglass',(0.92,0.97,0.98),rough=0.02,ior=1.52)
+        gm=glass('prismglass',(0.72,0.83,0.87),rough=0.03,ior=1.52)
         # triangular prism resting on floor, axis along Y, apex up
         cx,cz,half,h,dep=0.35,-1.80,1.15,2.05,2.1
         tri=[(cx-half,cz),(cx+half,cz),(cx,cz+h)]
@@ -912,7 +912,7 @@ else:
         # soft-alpha spectral fan on floor toward lower-right (gradient image)
         S=256; img=bpy.data.images.new('band',S,64,alpha=True); pix=[0.0]*(S*64*4)
         for py in range(64):
-            a=math.sin(math.pi*py/63)**0.65
+            a=math.sin(math.pi*py/63)**0.38
             for pxx in range(S):
                 fade=(1-pxx/S*0.55)*min(1,pxx/28)
                 idx=(py*S+pxx)*4; pix[idx:idx+4]=[1,1,1,a*fade]
@@ -930,14 +930,14 @@ else:
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
             bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.95+i*0.42,-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
-            o=bpy.context.object; o.scale=(3.7,0.26,1); o.data.materials.append(m)  # 2c crisper bands
+            o=bpy.context.object; o.scale=(3.7,0.31,1); o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
         # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
         bimg=bpy.data.images.new('beamfeather',256,64,alpha=True); bpix=[0.0]*(256*64*4)
         for py in range(64):
             av=math.sin(math.pi*py/63)**1.8
             for pxx in range(256):
-                au=math.sin(math.pi*min(1.0,pxx/230))**0.45
+                au=math.sin(math.pi*min(1.0,pxx/300))**0.30
                 idx=(py*256+pxx)*4; bpix[idx:idx+4]=[1,1,1,av*au]
         bimg.pixels.foreach_set(bpix)
         bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
@@ -948,7 +948,7 @@ else:
         nt.links.new(emis.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs['Surface'])
         # quad beam in XZ plane aimed at prism left face, UV alpha gradient
         import math as _m
-        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.55,0.78); _L,_W=3.1,0.17  # 2c2 hairline beam  # 2c narrow beam ending at prism face
+        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.30,0.70); _L,_W=3.5,0.15  # 2c2 hairline beam  # 2c narrow beam ending at prism face
         _verts=[]
         for _u,_v in [(0,-1),(1,-1),(1,1),(0,1)]:
             _px=_c[0]+(_u-0.5)*_L*_d[0]+_v*_W*_n[0]; _pz=_c[1]+(_u-0.5)*_L*_d[1]+_v*_W*_n[1]
