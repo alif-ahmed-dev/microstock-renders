@@ -148,10 +148,10 @@ else:
         strip((2.05,-4.0,5.6),(5.5,1.4,1),(1,0.97,0.92),7,rot=(math.radians(42),0,0))
         cam((0, -11.5, 1.1), (0.1, 0, 0.0), lens=56, fstop=5.6)
     elif scene_name == 'liquid':
-        # FINAL CHANCE: two intertwining chrome streams, hard bright/dark reflection
-        # contrast (softbox + black negative cards), no hairy bump, no cartoon blob.
-        cyclorama((0.016,0.020,0.028), fz=-1.9)
-        chrome = mat('chrome', (0.92, 0.94, 0.97), rough=0.055, metal=1.0)
+        # REDO (no-drop rule): chrome streams edge-to-edge, bright studio,
+        # reflection bands — no floating black boomerang.
+        cyclorama((0.10,0.115,0.13), fz=-2.6)
+        chrome = mat('chrome', (0.94, 0.96, 0.98), rough=0.045, metal=1.0)
         def stream(pts, radii, depth):
             cu=bpy.data.curves.new('stream','CURVE'); cu.dimensions='3D'
             cu.bevel_depth=depth; cu.bevel_resolution=12; cu.use_fill_caps=True
@@ -160,19 +160,22 @@ else:
                 bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=r
             ob=bpy.data.objects.new('stream',cu); sc.collection.objects.link(ob)
             ob.data.materials.append(chrome); return ob
-        stream([(-0.4,0.35,-1.0),(0.55,0.05,-0.05),(1.5,-0.15,0.72),(2.45,0.05,0.28),(3.15,0.3,-0.55)],
-               [0.4,0.95,1.3,1.0,0.5], 0.34)
-        sphere((3.22,0.3,-0.78),0.30,chrome,scale=(1,1,1.25))  # elongated merging droplet
-        # reflection environment: one huge bright softbox overhead, black cards sides
-        strip((1.6,-2.6,6.0),(7.5,1.7,1),(1,0.97,0.93),12,rot=(math.radians(38),0,math.radians(-10)))
-        strip((-3.8,-3.0,2.6),(0.5,4.5,1),(1,0.94,0.86),8,rot=(0,math.radians(42),math.radians(14)))
-        for loc,rot in [((7.2,-2.0,1.6),(0,math.radians(-55),0)),((1.6,-7.6,0.4),(math.radians(90),0,0))]:
+        stream([(-6.5,0.5,-1.7),(-3.2,0.1,-0.5),(-0.4,-0.15,0.35),(2.6,0.05,0.15),(6.5,0.5,1.5)],
+               [0.75,1.05,1.25,1.0,0.7], 0.42)
+        stream([(-6.5,-0.7,1.15),(-2.8,-0.45,0.55),(0.6,-0.55,-0.35),(3.6,-0.35,-0.75),(6.5,-0.6,-1.9)],
+               [0.55,0.8,0.95,0.75,0.5], 0.30)
+        for loc,r in [((-1.9,-0.5,1.05),0.30),((1.75,-0.65,1.15),0.22),((0.15,-0.75,-1.35),0.26),((3.35,-0.55,0.95),0.16)]:
+            sphere(loc,r,chrome,scale=(1,1,1.18))
+        strip((0.4,-3.2,5.6),(9,1.5,1),(1,0.97,0.93),11,rot=(math.radians(40),0,math.radians(-8)))
+        strip((-4.6,-3.4,1.8),(0.55,5,1),(1,0.93,0.84),9,rot=(0,math.radians(45),math.radians(12)))
+        strip((5.4,-3.0,0.6),(0.5,4.6,1),(0.88,0.94,1),7,rot=(0,math.radians(-48),math.radians(-10)))
+        for loc,rot in [((0.4,-7.8,-0.6),(math.radians(90),0,0)),((7.6,-1.6,1.2),(0,math.radians(-58),0))]:
             bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
-            card=bpy.context.object; card.scale=(7,4,1)
-            card.data.materials.append(mat('negcard',(0.004,0.004,0.005),rough=0.95))
+            card=bpy.context.object; card.scale=(8,4.5,1)
+            card.data.materials.append(mat('negcard',(0.005,0.005,0.006),rough=0.95))
             card.visible_camera=False
-        area((-3, -4, 5), 1600, 5, (1, 0.94, 0.88), look=(2.0, 0, 0))
-        cam((0, -11.5, 1.0), (0.2, 0, -0.15), lens=58, fstop=5.6)
+        area((-3.5,-4.5,4.6),2200,6,(1,0.94,0.88),look=(0.6,0,0))
+        cam((-0.6,-11.8,1.15),(0.35,0,-0.1),lens=60,fstop=6.3)
     elif scene_name == 'crystal':
         # dark basalt pedestal (not light disc), backlit quartz, right third
         cyclorama((0.012,0.016,0.024), fz=-1.75); studio_strips(1.9)
@@ -193,19 +196,17 @@ else:
         area((-3, -4, 4), 420, 5, (1, 0.9, 0.78), look=(1.95, 0, 0))
         cam((0, -11.5, 1.2), (0.2, 0, -0.15), lens=58)
     elif scene_name == 'soap':
-        # FINAL CHANCE: classic soap-film shader — fresnel-driven transparent/glossy
-        # mix, glossy tinted by facing-ratio rainbow ramp = visible iridescent rim.
-        # No rectangular strip reflections (soft area lights only).
-        cyclorama((0.008,0.013,0.023), fz=-2.6)
+        # REDO: bubble cluster, subtle thin-film, no neon donut ring.
+        cyclorama((0.010,0.022,0.032), fz=-3.0)
         sc.cycles.transmission_bounces = 12
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
-        transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(0.96,0.98,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.09
-        lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.42
+        transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(0.97,0.98,1,1)
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.06
+        lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.35
         ramp=nt.nodes.new('ShaderNodeValToRGB')
-        stops=[(0.0,(0.55,0.85,1.0,1)),(0.30,(0.65,0.55,1.0,1)),(0.52,(1.0,0.55,0.85,1)),
-               (0.74,(1.0,0.85,0.45,1)),(1.0,(0.45,1.0,0.80,1))]
+        stops=[(0.0,(0.62,0.78,0.92,1)),(0.35,(0.72,0.66,0.88,1)),(0.58,(0.90,0.72,0.82,1)),
+               (0.80,(0.92,0.84,0.64,1)),(1.0,(0.62,0.88,0.78,1))]
         ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0]
         ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = stops[-1]
         for pos,col in stops[1:-1]:
@@ -216,71 +217,69 @@ else:
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
         nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
-        vmul=nt.nodes.new('ShaderNodeVectorMath'); vmul.operation='SCALE'
-        nt.links.new(ramp.outputs['Color'], vmul.inputs[0])
-        pw=nt.nodes.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=3.5
-        nt.links.new(fres.outputs['Fac'], pw.inputs[0])
-        nt.links.new(pw.outputs[0], vmul.inputs['Scale'])
-        nt.links.new(vmul.outputs[0], emis.inputs['Color'])
-        add=nt.nodes.new('ShaderNodeAddShader')
-        nt.links.new(mix.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
-        nt.links.new(add.outputs[0], out.inputs['Surface'])
-        sphere((1.95, 0, 0.15), 1.08, m)
-        sphere((3.30, 1.9, 1.02), 0.34, m)
-        sphere((0.30, 2.3, -0.80), 0.28, m)
-        for loc,r,col,st in [((-4.5,-4,4.5),1.6,(0.75,0.9,1.0),5),((6.5,-3.5,2.0),1.3,(1.0,0.8,0.95),4),
-                             ((1.9,-3,7),1.8,(1.0,0.95,0.85),4)]:
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+        bubbles=[(1.85,0.1,0.25,1.02),(3.05,0.9,1.05,0.52),(0.75,0.7,1.15,0.44),
+                 (2.95,0.4,-0.85,0.62),(0.55,0.2,-0.75,0.36),(1.35,1.5,1.75,0.30),
+                 (3.75,1.3,0.15,0.34),(-0.25,1.1,0.35,0.26),(2.25,1.9,-1.55,0.28)]
+        for x,y,z,r in bubbles: sphere((x,y,z),r,m)
+        for loc,r,col,st in [((-4.5,-4,4.5),1.7,(0.80,0.90,1.0),4.2),((6.5,-3.5,2.2),1.4,(1.0,0.88,0.94),3.2),
+                             ((1.9,-3.2,6.5),1.9,(1.0,0.96,0.88),3.4),((-1.5,-5.5,-1.5),1.5,(0.75,0.88,0.95),2.0)]:
             bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=24)
             sb=bpy.context.object; sb.data.materials.append(emit('softbox',col,st)); sb.visible_camera=False
-
-        cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=4.5)
+        area((-4,-4.5,3.5),900,6,(0.92,0.96,1),look=(1.9,0,0.2))
+        cam((-0.7,-11.6,1.05),(0.45,0,0.05),lens=62,fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
-        # FINAL CHANCE both: amplitude envelope = calm zone ~35% + one focal crest;
-        # metalwave grain cut hard; gold dark warm studio + reflection contrast bands.
+        # REDO both: metalwave = raking-light titanium crest, dark troughs;
+        # gold = molten pour into ingot mould (grounded event, not orange dune).
         if scene_name == 'metalwave':
-            cyclorama((0.030,0.038,0.050), fz=-2.8)
-        else:
-            cyclorama((0.040,0.028,0.015), fz=-2.8)
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=120, size=2, location=(0, 0, -0.55))
-        wave = bpy.context.object; wave.scale = (7.5, 4.6, 1)
-        bpy.ops.object.transform_apply(scale=True)
-        for v in wave.data.vertices:
-            x, y = v.co.x, v.co.y
-            if scene_name == 'metalwave':
-                env = 0.18 + 0.82/(1+math.exp(-(x-0.2)*0.55))       # calm left, crest right
-                v.co.z += env*(0.50*math.sin(x*0.75 + y*0.30+0.8) + 0.16*math.sin(x*1.5 - y*0.55 + 1.4))
-            else:
-                d = x*0.72 + y*0.55                                   # diagonal crest
-                env = 0.10 + 0.90/(1+math.exp(-(d-0.2)*0.8))         # calm upper-left
-                v.co.z += env*(0.88*math.sin(d*0.95+0.6) + 0.30*math.sin(d*2.1 - y*0.5 + 1.2))
-        bpy.ops.object.shade_smooth()
-        if scene_name == 'metalwave':
-            mm = brushed(mat('titanium', (0.50, 0.55, 0.62), rough=0.30, metal=1.0),
-                         scale=(1.0,26,1.0), strength=0.07, rmin=0.24, rmax=0.40)
+            cyclorama((0.020,0.026,0.036), fz=-3.0)
+            bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=120, size=2, location=(0,0,-0.7))
+            wave=bpy.context.object; wave.scale=(7.5,4.8,1); bpy.ops.object.transform_apply(scale=True)
+            for v in wave.data.vertices:
+                x,y=v.co.x,v.co.y
+                env=0.15+0.85/(1+math.exp(-(x-0.1)*0.55))
+                v.co.z += env*(0.62*math.sin(x*0.72+y*0.34+0.8)+0.20*math.sin(x*1.6-y*0.6+1.4))
+            bpy.ops.object.shade_smooth()
+            mm=brushed(mat('titanium',(0.46,0.51,0.58),rough=0.28,metal=1.0),
+                       scale=(1.0,30,1.0),strength=0.05,rmin=0.20,rmax=0.36)
             if 'Anisotropic' in mm.node_tree.nodes['Principled BSDF'].inputs:
-                mm.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value = 0.6
-            area((-7, -2.5, 2.2), 2600, 7, (1, 0.90, 0.76))   # raking key, softer
-            area((6, -3, 5.0), 800, 6, (0.85, 0.92, 1))
-            strip((2.5,-4.5,6.2),(7,1.2,1),(1,0.96,0.90),6,rot=(math.radians(40),0,0))
+                mm.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value=0.7
+            wave.data.materials.append(mm)
+            area((-7.5,-2.2,2.0),3400,6,(1,0.90,0.76),look=(1.2,0.3,-0.4))
+            area((6,-3,4.6),700,6,(0.85,0.92,1),look=(1.5,0,-0.4))
+            strip((2.2,-4.6,5.4),(7.5,0.8,1),(1,0.96,0.90),8,rot=(math.radians(44),0,math.radians(-6)))
+            cam((-1.6,-10.2,2.35),(0.45,0.6,-0.55),lens=66,fstop=6.3)
         else:
-            mm = brushed(mat('gold', (0.92, 0.60, 0.15), rough=0.15, metal=1.0),
-                         scale=(1.2,30,1.2), strength=0.05, rmin=0.13, rmax=0.24)
-            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.30,0.20,0.09,1); wb.inputs[1].default_value=1.15
-            area((-5, -4, 5), 3400, 7, (1, 0.88, 0.70))
-            strip((1.5,-5.5,5.8),(8,1.1,1),(1,0.90,0.72),14,rot=(math.radians(48),0,math.radians(-8)))
-            strip((0.5,-8.5,6.5),(10,1.6,1),(1,0.93,0.78),16,rot=(math.radians(52),0,math.radians(-6)))
-            strip((-4.5,-8.0,3.2),(5,1.0,1),(1,0.85,0.60),10,rot=(math.radians(65),0,math.radians(18)))
-            strip((-6.5,-3,2.8),(0.5,4.5,1),(1,0.86,0.62),7,rot=(0,math.radians(55),math.radians(10)))
-            bpy.ops.mesh.primitive_plane_add(size=1, location=(7.4,-2.5,1.8), rotation=(0,math.radians(-55),0))
-            card=bpy.context.object; card.scale=(7,4.5,1)
-            card.data.materials.append(mat('negcard',(0.004,0.003,0.002),rough=0.95))
-            card.visible_camera=False
-        wave.data.materials.append(mm)
-        if scene_name == 'gold':
-            cam((0, -9.6, 1.35), (0.2, 0.8, -0.25), lens=62, fstop=5.6)
-        else:
-            cam((0, -10.4, 3.1), (0.2, 0.5, -0.45), lens=68, fstop=5.6)
+            cyclorama((0.016,0.012,0.009), fz=-1.85)
+            stone=brushed(mat('darkstone',(0.030,0.028,0.026),rough=0.7,metal=0.05),
+                          scale=(18,18,18),strength=0.5,rmin=0.55,rmax=0.82)
+            box((1.85,0.25,-1.72),(5.6,3.4,0.28),stone,bev=0.03)
+            # ingot mould: trapezoid block with glowing pool on top
+            mould=mat('mould',(0.05,0.045,0.042),rough=0.5,metal=0.85)
+            box((1.85,0.15,-1.28),(2.5,1.55,0.62),mould,bev=0.05)
+            box((1.85,0.15,-0.95),(1.95,1.08,0.10),emit('pool',(1.0,0.52,0.10),3.2),bev=0.04)
+            goldm=mat('molten',(0.98,0.55,0.12),rough=0.16,metal=1.0,
+                      **{'Emission Color':(1.0,0.42,0.06,1),'Emission Strength':1.15})
+            cu=bpy.data.curves.new('pour','CURVE'); cu.dimensions='3D'
+            cu.bevel_depth=0.13; cu.bevel_resolution=10; cu.use_fill_caps=True
+            sp=cu.splines.new('BEZIER')
+            pts=[(0.55,-0.15,2.6),(1.05,-0.10,1.35),(1.55,-0.02,0.15),(1.82,0.08,-0.88)]
+            sp.bezier_points.add(len(pts)-1)
+            for bp,co,r in zip(sp.bezier_points,pts,[1.25,0.95,0.72,0.55]):
+                bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=r
+            pob=bpy.data.objects.new('pour',cu); sc.collection.objects.link(pob)
+            pob.data.materials.append(goldm)
+            # crucible lip cropped by top-left frame edge (source of pour)
+            cyl((0.30,-0.18,2.95),0.85,0.75,mat('crucible',(0.035,0.032,0.030),rough=0.55,metal=0.7),
+                rot=(math.radians(24),math.radians(-18),0))
+            cyl((0.42,-0.34,2.72),0.62,0.10,emit('crucibleglow',(1.0,0.50,0.10),2.6),
+                rot=(math.radians(24),math.radians(-18),0))
+            for loc,r in [((2.35,-0.35,-0.72),0.075),((1.45,-0.45,-0.66),0.055),((2.05,-0.55,-0.45),0.045)]:
+                sphere(loc,r,goldm,scale=(1,1,1.3))
+            area((-4.5,-4,4.2),1500,6,(1,0.90,0.78),look=(1.85,0,-0.7))
+            area((6,-3,2.6),500,5,(0.92,0.94,1),look=(1.85,0,-0.7))
+            strip((1.85,-4.4,4.8),(6,0.7,1),(1,0.90,0.72),7,rot=(math.radians(46),0,0))
+            cam((-1.5,-11.2,1.35),(0.55,0,-0.35),lens=60,fstop=5.6)
     elif scene_name == 'droplet':
         # smooth ripple displacement on water surface, no wire torus rings
         cyclorama((0.030,0.052,0.075), fz=-2.2); studio_strips(1.8)
@@ -298,45 +297,40 @@ else:
         cam((0, -10.8, 1.8), (0.2, 0, -0.4), lens=62, fstop=3.5)
 
     elif scene_name == 'aperture':
-        # SPARE: macro lens aperture — buyer: photography/optics tech.
-        # Intentional grounded product, right-third, left negative space, no blob.
-        # FINAL FIX batch1f: no teal anywhere, bevelled neutral rings, full
-        # lens inside frame with safe margins (was cropped top/right/bottom).
-        cyclorama((0.030,0.038,0.050), fz=-1.92)
-        cx, cz = 1.45, -0.05
-        barrel = brushed(mat('barrel',(0.020,0.021,0.024),rough=0.42,metal=0.65),scale=(30,2,30),strength=0.10,rmin=0.34,rmax=0.50)
-        darkm = mat('darkmetal',(0.012,0.013,0.016),rough=0.30,metal=0.8)
-        brass = mat('brass',(0.55,0.38,0.16),rough=0.28,metal=1.0)
-        cyl((cx,0.35,cz),1.55,1.7,barrel,rot=(math.radians(90),0,0))
-        # open rings (torus), NOT solid capped cylinders — caps hid the iris
-        for rr,mm,yy in [(1.48,0.17,-0.62),(1.30,0.09,-0.84)]:
-            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=mm,major_segments=96,minor_segments=24,location=(cx,yy,cz),rotation=(math.radians(90),0,0))
-            bpy.context.object.data.materials.append(darkm)
-        # knurled focus ring (finer, sits flush — no tyre tread read)
+        # REDO: lens barrel 3/4 resting on surface, glass front element with
+        # coating reflection, iris hole behind glass — no pinwheel star.
+        cyclorama((0.028,0.036,0.048), fz=-1.78)
+        cx, cz = 1.55, -0.18
+        barrel=brushed(mat('barrel',(0.022,0.023,0.026),rough=0.40,metal=0.65),
+                       scale=(30,2,30),strength=0.08,rmin=0.32,rmax=0.48)
+        darkm=mat('darkmetal',(0.014,0.015,0.018),rough=0.30,metal=0.8)
+        brass=mat('brass',(0.52,0.36,0.15),rough=0.28,metal=1.0)
+        cyl((cx,0.55,cz),1.52,2.1,barrel,rot=(math.radians(90),0,0))
         for i in range(96):
             a=i/96*math.tau
-            box((cx+1.565*math.cos(a),-0.18,cz+1.565*math.sin(a)),(0.045,0.50,0.07),darkm,rot=(0,-a,0),bev=0.012)
-        # brass accent ring
-        bpy.ops.mesh.primitive_torus_add(major_radius=1.56,minor_radius=0.022,major_segments=96,minor_segments=12,location=(cx,-0.44,cz),rotation=(math.radians(90),0,0))
+            box((cx+1.535*math.cos(a),0.05,cz+1.535*math.sin(a)),(0.045,0.85,0.07),darkm,rot=(0,-a,0),bev=0.012)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.53,minor_radius=0.024,major_segments=128,minor_segments=12,location=(cx,-0.42,cz),rotation=(math.radians(90),0,0))
         bpy.context.object.data.materials.append(brass)
-        # warm glow deep inside + aperture blades forming iris hole
-        cyl((cx,-0.62,cz),0.55,0.04,emit('deepcentre',(0.16,0.09,0.04),0.35),rot=(math.radians(90),0,0))
-        bladem = brushed(mat('blade',(0.045,0.047,0.052),rough=0.48,metal=0.25),scale=(24,2,24),strength=0.08,rmin=0.28,rmax=0.44)
-        for i in range(9):
-            a=i/9*math.tau
-            box((cx+0.78*math.cos(a),-0.80,cz+0.78*math.sin(a)),(1.02,0.045,0.60),bladem,rot=(0,-a+0.62,0),bev=0.018)
-        # NO solid front glass, NO teal coating ring. Bevelled neutral graphite
-        # inner rings only — chamfer catches a clean warm rim highlight.
-        graphite = mat('graphite',(0.055,0.056,0.060),rough=0.20,metal=0.95)
-        for rr,yy,mm in [(1.24,-0.94,0.045),(1.08,-0.90,0.032)]:
-            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=mm,major_segments=128,minor_segments=16,location=(cx,yy,cz),rotation=(math.radians(90),0,0))
-            ring=bpy.context.object
-            bpy.ops.object.shade_smooth(); ring.data.materials.append(graphite)
-        area((-4,-4,4.5),2400,6,(1,0.94,0.86),look=(cx,0,cz))
-        area((6.5,-3,3),900,5,(0.96,0.95,0.93),look=(cx,0,cz))
-        strip((-3.6,-3.2,3.4),(0.4,4.6,1),(1,0.93,0.82),10,rot=(0,math.radians(38),math.radians(12)))
-        # pulled back: whole barrel inside frame, ~10% top/bottom margin
-        cam((-1.35,-13.2,1.55),(0.25,0,-0.05),lens=62,fstop=6.3)
+        for rr,mm,yy in [(1.44,0.15,-0.52),(1.26,0.09,-0.68)]:
+            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=mm,major_segments=128,minor_segments=20,location=(cx,yy,cz),rotation=(math.radians(90),0,0))
+            bpy.context.object.data.materials.append(darkm)
+        # interior: dark chamber + iris blades forming round-ish hole
+        cyl((cx,-0.30,cz),1.22,0.06,mat('chamber',(0.006,0.006,0.008),rough=0.7,metal=0.3),rot=(math.radians(90),0,0))
+        cyl((cx,-0.34,cz),0.42,0.05,emit('deepglow',(0.20,0.11,0.05),0.5),rot=(math.radians(90),0,0))
+        bladem=mat('blade',(0.030,0.031,0.035),rough=0.46,metal=0.55)
+        for i in range(8):
+            a=i/8*math.tau
+            box((cx+0.72*math.cos(a),-0.46,cz+0.72*math.sin(a)),(0.95,0.035,0.62),bladem,
+                rot=(0,-a+math.radians(52),0),bev=0.015)
+        # front glass element (convex disc) with subtle coating sheen
+        sc.cycles.transmission_bounces=12
+        gm=glass('frontglass',(0.86,0.92,0.94),rough=0.025,ior=1.52)
+        cyl((cx,-0.72,cz),1.18,0.07,gm,rot=(math.radians(90),0,0))
+        area((-4.5,-4.5,4.2),2600,6,(1,0.94,0.86),look=(cx,0,cz))
+        area((6.5,-3,2.6),800,5,(0.94,0.95,0.96),look=(cx,0,cz))
+        strip((-3.4,-3.6,3.6),(0.42,4.8,1),(1,0.93,0.82),11,rot=(0,math.radians(40),math.radians(14)))
+        strip((4.9,-3.8,2.2),(0.36,3.8,1),(0.72,0.88,0.92),6,rot=(0,math.radians(-44),math.radians(-12)))
+        cam((-2.6,-12.4,1.7),(0.35,0,-0.15),lens=62,fstop=6.3)
     elif scene_name == 'cnc':
         # SPARE: CNC machined aluminium part — buyer: industrial/manufacturing.
         cyclorama((0.045,0.055,0.068), fz=-1.32)
@@ -369,67 +363,58 @@ else:
         strip((1.75,-4.5,5.8),(7,1.1,1),(1,0.96,0.90),7,rot=(math.radians(42),0,0))
         cam((-2.2,-10.5,3.4),(0.60,0,-0.55),lens=60,fstop=5.6)
     elif scene_name == 'ribbedglass':
-        # FINAL FIX batch1f: dark charcoal backdrop (was washed beige), crisp
-        # ribs — lower roughness, narrower flutes, dark gaps, raking side
-        # light, no coloured diagonal smears behind the glass.
-        cyclorama((0.016,0.018,0.022), fz=-1.92)
+        # REDO: fluted glass wall edge-to-edge, warm diffused light behind,
+        # diagonal falloff — no floating blown panel.
+        cyclorama((0.012,0.013,0.016), fz=-2.6)
         sc.cycles.transmission_bounces=12
-        frost = glass('frost',(0.90,0.86,0.78),rough=0.13,ior=1.5)
-        bronze = mat('bronze',(0.20,0.14,0.09),rough=0.30,metal=1.0)
-        # single warm glow behind panel — clean, no colour blobs
-        box((2.19,0.95,0),(2.50,0.08,2.90),emit('backglow',(1.0,0.84,0.62),1.35))
-        for i in range(13):
-            cyl((0.94+i*0.208,0.18,0),0.108,2.98,frost,verts=64)
-        box((2.19,0.18,1.57),(2.95,0.34,0.16),bronze,bev=0.02)
-        box((2.19,0.18,-1.57),(2.95,0.34,0.16),bronze,bev=0.02)
-        box((0.76,0.18,0),(0.14,0.34,3.28),bronze,bev=0.02)
-        box((3.62,0.18,0),(0.14,0.34,3.28),bronze,bev=0.02)
-        area((-5.5,-3.0,2.6),1800,5,(1,0.94,0.86),look=(2.2,0,0))  # raking key
-        area((5,-3,3),500,5,(1,0.92,0.80),look=(2.2,0,0))
-        strip((-2.8,-3.4,2.8),(0.35,4.4,1),(1,0.95,0.88),9,rot=(0,math.radians(42),math.radians(6)))
-        cam((-3.2,-12.0,1.35),(0.55,0,-0.08),lens=62,fstop=8.0)
+        frost=glass('frost',(0.92,0.88,0.80),rough=0.16,ior=1.5)
+        bronze=mat('bronze',(0.16,0.11,0.07),rough=0.32,metal=1.0)
+        box((0.6,1.15,0),(11.5,0.10,6.4),emit('backglow',(1.0,0.82,0.58),1.15))
+        for i in range(34):
+            cyl((-4.6+i*0.315,0.35,0),0.155,6.2,frost,verts=48)
+        box((0.6,0.30,2.02),(11.5,0.42,0.17),bronze,bev=0.02)
+        box((0.6,0.30,-2.02),(11.5,0.42,0.17),bronze,bev=0.02)
+        area((-6,-3.2,2.8),2000,6,(1,0.94,0.86),look=(1.2,0,0))
+        area((6.5,-3,1.6),420,5,(1,0.92,0.80),look=(1.2,0,0))
+        strip((-3.2,-3.8,3.2),(0.38,5.0,1),(1,0.95,0.88),9,rot=(0,math.radians(44),math.radians(6)))
+        cam((-2.4,-11.6,1.15),(0.55,0,-0.05),lens=62,fstop=8.0)
     elif scene_name == 'plinth':
-        # SPARE: dark stone plinth — buyer: product display / luxury editorial.
-        # Bright warm studio, stepped basalt, left negative space for product/text.
-        cyclorama((0.30,0.27,0.23), fz=-1.72)
-        stone = brushed(mat('basalt',(0.020,0.019,0.020),rough=0.66,metal=0.05),scale=(20,20,20),strength=0.65,rmin=0.50,rmax=0.78)
-        stone2 = brushed(mat('basalt2',(0.028,0.027,0.026),rough=0.58,metal=0.05),scale=(26,26,26),strength=0.60,rmin=0.44,rmax=0.70)
-        brass = mat('brass',(0.55,0.38,0.16),rough=0.30,metal=1.0)
-        box((1.90,0,-1.54),(2.70,1.85,0.36),stone,bev=0.03)
-        box((1.90,0,-0.82),(2.15,1.48,1.10),stone2,bev=0.03)
-        box((1.90,0,-0.13),(2.42,1.66,0.30),stone,bev=0.025)
-        box((1.90,-0.845,-0.13),(2.42,0.02,0.045),brass)  # brass inlay line, front
-        area((-4.5,-4,5),2400,7,(1,0.94,0.86),look=(1.9,0,-0.6))
-        area((6,-3,3),800,5,(0.92,0.95,1),look=(1.9,0,-0.6))
-        area((5.8,3.2,4.2),5600,3.5,(1,0.68,0.38),look=(2.6,0,0.0))  # warm rim from behind-right
-        strip((5.2,1.8,2.2),(0.35,3.6,1),(1,0.66,0.36),14,rot=(0,math.radians(-48),math.radians(-10)))
-        cam((-1.2,-11.5,1.9),(0.30,0,-0.55),lens=60,fstop=5.6)
+        # REDO: moody studio, tall basalt plinth, light pool on top,
+        # dramatic rim — no shoebox on beige.
+        cyclorama((0.020,0.019,0.018), fz=-1.95)
+        stone=brushed(mat('basalt',(0.018,0.017,0.018),rough=0.62,metal=0.05),
+                      scale=(22,22,22),strength=0.6,rmin=0.46,rmax=0.74)
+        stone2=brushed(mat('basalt2',(0.026,0.025,0.024),rough=0.54,metal=0.05),
+                       scale=(28,28,28),strength=0.55,rmin=0.40,rmax=0.66)
+        brass=mat('brass',(0.52,0.36,0.15),rough=0.30,metal=1.0)
+        box((1.95,0,-1.78),(2.85,2.0,0.34),stone,bev=0.03)
+        box((1.95,0,-0.72),(2.05,1.5,1.85),stone2,bev=0.03)
+        box((1.95,0,0.36),(2.45,1.78,0.32),stone,bev=0.025)
+        box((1.95,-0.905,0.36),(2.45,0.02,0.045),brass)
+        area((-4.8,-4,5.2),2800,6,(1,0.93,0.84),look=(1.95,0,-0.5))
+        area((6.2,2.8,4.0),5200,3.2,(1,0.70,0.42),look=(2.5,0,0.2))
+        strip((5.0,1.6,2.4),(0.34,3.8,1),(1,0.68,0.38),13,rot=(0,math.radians(-50),math.radians(-10)))
+        strip((-3.8,-4.2,4.6),(4.2,0.5,1),(1,0.94,0.86),6,rot=(math.radians(48),0,math.radians(-10)))
+        cam((-1.7,-11.8,1.85),(0.35,0,-0.55),lens=60,fstop=5.6)
     elif scene_name == 'louvers':
-        # NEW batch1f: architectural aluminium louver fin array — buyer:
-        # architecture / facade / interior. Horizontal angled slats, warm
-        # light through the gaps, dark charcoal studio, panel right-third,
-        # clean negative space left. Distinct from ribbed glass (vertical).
-        cyclorama((0.014,0.016,0.020), fz=-1.95)
-        alu = brushed(mat('louveralu',(0.44,0.435,0.42),rough=0.34,metal=1.0),
-                      scale=(40,1.5,1.5),strength=0.05,rmin=0.24,rmax=0.40)
-        frame_m = mat('louverframe',(0.030,0.030,0.033),rough=0.38,metal=0.85)
-        px = 2.05  # panel centre x
-        # warm glow wall behind slats — light reads through every gap
-        box((px,0.95,0),(2.52,0.08,2.95),emit('louverglow',(1.0,0.80,0.55),1.7))
-        # angled slats: thin bevelled blades tilted like real louvers
-        for i in range(12):
-            z = 1.45 - i*0.264
-            box((px,0.10,z),(2.78,0.44,0.045),alu,rot=(math.radians(-46),0,0),bev=0.012)
-        # side channels + head/sill frame
-        box((px-1.46,0.10,0),(0.13,0.42,3.30),frame_m,bev=0.02)
-        box((px+1.46,0.10,0),(0.13,0.42,3.30),frame_m,bev=0.02)
-        box((px,0.10,1.68),(3.05,0.42,0.15),frame_m,bev=0.02)
-        box((px,0.10,-1.68),(3.05,0.42,0.15),frame_m,bev=0.02)
-        area((-5,-3.5,4.2),2200,6,(1,0.94,0.86),look=(px,0,0))
-        area((6,-3,2.2),650,5,(0.97,0.95,0.92),look=(px,0,0))
-        strip((-2.6,-3.6,3.6),(0.4,4.6,1),(1,0.94,0.84),9,rot=(0,math.radians(40),math.radians(10)))
-        cam((-2.9,-12.2,1.30),(0.45,0,-0.05),lens=62,fstop=7.1)
-
+        # REDO: facade louvers edge-to-edge, sun stripes + shadow gaps,
+        # angled camera — no floating vent box.
+        cyclorama((0.016,0.018,0.022), fz=-2.8)
+        alu=brushed(mat('louveralu',(0.40,0.40,0.395),rough=0.34,metal=1.0),
+                    scale=(40,1.5,1.5),strength=0.05,rmin=0.24,rmax=0.40)
+        wall=brushed(mat('backwall',(0.10,0.095,0.088),rough=0.85,metal=0.0),
+                     scale=(12,12,12),strength=0.4,rmin=0.7,rmax=0.92)
+        box((0.7,1.05,0),(12.5,0.5,7.0),wall)
+        for i in range(15):
+            z=2.35-i*0.335
+            box((0.7,0.15,z),(11.5,0.62,0.05),alu,rot=(math.radians(-48),0,0),bev=0.012)
+        frame_m=mat('louverframe',(0.028,0.028,0.031),rough=0.38,metal=0.85)
+        for fx in (-2.1,0.7,3.5):
+            box((fx,-0.05,0),(0.14,0.5,5.6),frame_m,bev=0.02)
+        area((-6.5,-3.5,5.0),4200,5,(1,0.90,0.76),look=(0.9,0.4,-0.2))
+        area((6,-3.5,1.8),600,5,(0.92,0.95,1),look=(0.9,0,0))
+        strip((-3.4,-4.0,4.2),(4.6,0.5,1),(1,0.93,0.82),7,rot=(math.radians(50),0,math.radians(-12)))
+        cam((-3.6,-11.4,1.5),(0.65,0.2,-0.15),lens=62,fstop=7.1)
     elif scene_name == 'carbonseam':
         # BATCH1h (Gemini: no kitbash): PURE carbon panel, true 2x2 twill.
         # Titanium plate + screws deleted. Procedural twill texture: warp tow
@@ -464,7 +449,7 @@ else:
         b = nt.nodes['Principled BSDF']
         b.inputs['Metallic'].default_value = 0.15; b.inputs['Roughness'].default_value = 0.38
         if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.9
-        if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.10
+        if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.18
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value = (13.0, 7.3, 1)
         tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = cimg; tex.extension = 'REPEAT'
@@ -501,7 +486,7 @@ else:
         panel = bpy.data.objects.new('panel', me); sc.collection.objects.link(panel)
         panel.data.materials.append(cm)
         # diagonal softbox sweep = clearcoat highlight travelling across weave
-        strip((-1.8,-4.6,3.6),(6.5,0.7,1),(1,0.95,0.88),5.5,rot=(math.radians(46),0,math.radians(-16)))
+        strip((-2.6,-4.8,3.8),(5.0,0.45,1),(1,0.95,0.88),3.6,rot=(math.radians(46),0,math.radians(-16)))
         strip((5.2,-4.6,2.8),(3.6,0.4,1),(0.88,0.93,1),2.2,rot=(math.radians(46),0,math.radians(-16)))
         area((-5,-4.5,3.4),1300,6,(1,0.93,0.84),look=(0.4,0,0))
         area((5.5,-4.5,2.6),260,5,(0.90,0.94,1),look=(1.5,0,0.4))
@@ -599,20 +584,20 @@ else:
                           scale=(14,14,14),strength=0.4,rmin=0.40,rmax=0.68)
         # front wall (left, warm) + side wall (right, receding) = real corner
         box((-4.2,0.9,0.4),(8.4,0.8,6.0),conc)          # front face y=0.5, edge x=0.0
-        box((0.4,4.6,0.4),(0.8,8.2,6.0),conc)           # inner face x=0.0
+        box((-0.4,4.6,0.4),(0.8,8.2,6.0),conc)          # CONVEX corner: outer face x=0.0
         box((-1.0,2.2,-2.62),(16,14,0.15),floor_m)      # floor meets both walls
         seam = mat('formseam',(0.075,0.073,0.068),rough=0.92)
         holem = mat('tiehole',(0.085,0.082,0.078),rough=0.95)
         for hz in (1.05, -0.75):                        # formwork seams, front
             box((-4.2,0.485,hz),(8.4,0.04,0.035),seam)
-            box((-0.015,4.6,hz),(0.04,8.2,0.035),seam)   # ...and side, aligned
+            box((0.015,4.6,hz),(0.04,8.2,0.035),seam)   # ...and side, aligned
         box((-3.9,0.485,0.4),(0.035,0.04,6.0),seam)
         for hx in (-6.4,-4.4,-2.4,-0.7):                 # tie holes, front grid
             for hz in (1.95,0.15,-1.65):
                 cyl((hx,0.495,hz),0.070,0.012,holem,rot=(math.radians(90),0,0))
         for hy in (2.0,4.0,6.0):                        # tie holes, side grid
             for hz in (1.95,0.15,-1.65):
-                cyl((-0.005,hy,hz),0.070,0.012,holem,rot=(0,math.radians(90),0))
+                cyl((0.005,hy,hz),0.070,0.012,holem,rot=(0,math.radians(90),0))
         # diagonal shadow: off-camera blocker between key light and front wall
         bpy.ops.mesh.primitive_plane_add(size=1, location=(-4.6,-3.4,3.1),
                                          rotation=(math.radians(18),math.radians(24),math.radians(-32)))
@@ -620,9 +605,9 @@ else:
         blocker.data.materials.append(mat('blocker',(0.01,0.01,0.01),rough=1.0))
         blocker.visible_camera = False
         area((-6.5,-4.5,5.2),3000,5,(1,0.89,0.76),look=(-0.6,0.4,0.2))  # warm key
-        area((3.4,-4.4,2.9),2100,6,(0.90,0.94,1),look=(0.0,3.9,0.0))     # cool fill into corner
+        area((6.2,-4.2,3.0),2400,6,(0.90,0.94,1),look=(0.0,3.9,0.0))     # cool fill into corner
         strip((-4.2,-4.0,4.4),(4.4,0.45,1),(1,0.92,0.80),6,rot=(math.radians(50),0,math.radians(-14)))
-        cam((-4.4,-10.2,1.45),(0.35,1.1,-0.20),lens=60,fstop=7.1)
+        cam((4.7,-10.0,1.45),(-0.45,1.1,-0.20),lens=60,fstop=7.1)
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
