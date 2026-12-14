@@ -192,7 +192,7 @@ else:
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(0.96,0.98,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.03
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.09
         lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.42
         ramp=nt.nodes.new('ShaderNodeValToRGB')
         stops=[(0.0,(0.55,0.85,1.0,1)),(0.30,(0.65,0.55,1.0,1)),(0.52,(1.0,0.55,0.85,1)),
@@ -207,10 +207,12 @@ else:
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
         nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.85
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
         vmul=nt.nodes.new('ShaderNodeVectorMath'); vmul.operation='SCALE'
         nt.links.new(ramp.outputs['Color'], vmul.inputs[0])
-        nt.links.new(fres.outputs['Fac'], vmul.inputs['Scale'])
+        pw=nt.nodes.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=3.5
+        nt.links.new(fres.outputs['Fac'], pw.inputs[0])
+        nt.links.new(pw.outputs[0], vmul.inputs['Scale'])
         nt.links.new(vmul.outputs[0], emis.inputs['Color'])
         add=nt.nodes.new('ShaderNodeAddShader')
         nt.links.new(mix.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
@@ -222,8 +224,7 @@ else:
                              ((1.9,-3,7),1.8,(1.0,0.95,0.85),4)]:
             bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=24)
             sb=bpy.context.object; sb.data.materials.append(emit('softbox',col,st)); sb.visible_camera=False
-        area((-4, -4, 5), 700, 7, (0.8, 0.92, 1), look=(1.95, 0, 0.15))
-        area((6, -3, 2.5), 500, 6, (1, 0.82, 0.95), look=(1.95, 0, 0.15))
+
         cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
         # FINAL CHANCE both: amplitude envelope = calm zone ~35% + one focal crest;
@@ -267,7 +268,10 @@ else:
             card.data.materials.append(mat('negcard',(0.004,0.003,0.002),rough=0.95))
             card.visible_camera=False
         wave.data.materials.append(mm)
-        cam((0, -10.4, 3.1), (0.2, 0.5, -0.45), lens=68, fstop=5.6)
+        if scene_name == 'gold':
+            cam((0, -9.6, 1.35), (0.2, 0.8, -0.25), lens=62, fstop=5.6)
+        else:
+            cam((0, -10.4, 3.1), (0.2, 0.5, -0.45), lens=68, fstop=5.6)
     elif scene_name == 'droplet':
         # smooth ripple displacement on water surface, no wire torus rings
         cyclorama((0.030,0.052,0.075), fz=-2.2); studio_strips(1.8)
