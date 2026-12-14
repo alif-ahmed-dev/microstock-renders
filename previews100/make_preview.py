@@ -810,7 +810,7 @@ else:
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
-        silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.25  # 2c8 sheen zigzag line,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
+        silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.25,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)  # 2c7 comment must not swallow code
         for v in drape.data.vertices:
@@ -930,7 +930,7 @@ else:
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
             nt.links.new(transp.outputs[0],mix.inputs[1]); nt.links.new(emis.outputs[0],mix.inputs[2])
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
-            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.95+i*0.42,  # 2c8 bands separated, no white stack-1.775+i*0.002),
+            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.95+i*0.42,-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
             o=bpy.context.object; o.scale=(3.7,0.26,1); o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
