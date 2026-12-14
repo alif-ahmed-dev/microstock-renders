@@ -84,15 +84,15 @@ const drawMoire: DrawFn = (ctx, p) => {
     ctx.restore();
   };
   const a = TAU * hb(p);
-  grating(a * 0.5, 16, hsl(322, 100, 52, 1), 9.5, 0);
-  grating(-a * 0.5 + 0.42, 16, hsl(42, 100, 50, 0.96), 9.5, 8);
-  grating(a * 1 + 0.9, 27, hsl(172, 100, 52, 0.72), 5.2, 0);
+  grating(a * 0.5, 23, hsl(322, 100, 52, 1), 13, 0);
+  grating(-a * 0.5 + 0.42, 23, hsl(42, 100, 50, 0.96), 13, 11.5);
+  grating(a * 1 + 0.9, 37, hsl(172, 100, 52, 0.72), 7.5, 0);
   // concentric ring moire, centre orbiting on a whole-cycle path
   const ox = CX + Math.cos(a) * 150, oy = CY + Math.sin(a) * 84;
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   for (const [cx, cy, hue] of [[CX, CY, 196], [ox, oy, 322]] as const) {
-    for (let r = 14; r < 760; r += 17) {
+    for (let r = 16; r < 760; r += 25) {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, TAU);
       ctx.strokeStyle = hsl(hue, 97, 60, 0.42);
