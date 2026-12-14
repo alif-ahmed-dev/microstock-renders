@@ -301,7 +301,7 @@ else:
         # SPARE: macro lens aperture — buyer: photography/optics tech.
         # Intentional grounded product, right-third, left negative space, no blob.
         cyclorama((0.030,0.038,0.050), fz=-1.57)
-        cx, cz = 1.95, 0.05
+        cx, cz = 1.70, 0.05
         barrel = brushed(mat('barrel',(0.020,0.021,0.024),rough=0.42,metal=0.65),scale=(30,2,30),strength=0.10,rmin=0.34,rmax=0.50)
         darkm = mat('darkmetal',(0.012,0.013,0.016),rough=0.30,metal=0.8)
         brass = mat('brass',(0.55,0.38,0.16),rough=0.28,metal=1.0)
@@ -316,17 +316,18 @@ else:
         bpy.ops.mesh.primitive_torus_add(major_radius=1.56,minor_radius=0.022,major_segments=96,minor_segments=12,location=(cx,-0.44,cz),rotation=(math.radians(90),0,0))
         bpy.context.object.data.materials.append(brass)
         # warm glow deep inside + aperture blades forming iris hole
-        cyl((cx,-0.70,cz),0.46,0.04,emit('glow',(1.0,0.62,0.28),2.6),rot=(math.radians(90),0,0))
-        bladem = mat('blade',(0.008,0.009,0.011),rough=0.38,metal=0.7)
+        cyl((cx,-0.70,cz),0.46,0.04,emit('glow',(1.0,0.62,0.28),4.5),rot=(math.radians(90),0,0))
+        bladem = mat('blade',(0.035,0.038,0.045),rough=0.34,metal=0.85)
         for i in range(9):
             a=i/9*math.tau
             box((cx+0.78*math.cos(a),-0.80,cz+0.78*math.sin(a)),(1.05,0.03,0.62),bladem,rot=(0,-a+0.62,0))
-        # front glass element, coated teal tint
-        sc.cycles.transmission_bounces=12
-        cyl((cx,-0.96,cz),1.24,0.07,glass('lensglass',(0.72,0.92,0.90),rough=0.025,ior=1.52),rot=(math.radians(90),0,0))
+        # NO solid front glass (read as dark dome + eye reflections). Iris open:
+        # inner barrel rings + coated rim highlight only.
+        for rr,yy in [(1.24,-0.94),(1.10,-0.90)]:
+            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=0.030,major_segments=96,minor_segments=12,location=(cx,yy,cz),rotation=(math.radians(90),0,0))
+            bpy.context.object.data.materials.append(mat('coat',(0.10,0.30,0.32),rough=0.18,metal=0.9))
         area((-4,-4,4.5),2200,6,(1,0.94,0.86),look=(cx,0,cz))
         area((6.5,-3,3),1100,5,(0.88,0.94,1),look=(cx,0,cz))
-        strip((-2.2,-3.5,2.6),(0.4,4.0,1),(1,0.95,0.88),8,rot=(0,math.radians(35),math.radians(10)))
         cam((-1.4,-11.5,1.7),(0.35,0,-0.05),lens=60,fstop=5.6)
     elif scene_name == 'cnc':
         # SPARE: CNC machined aluminium part — buyer: industrial/manufacturing.
@@ -358,7 +359,7 @@ else:
         area((-5,-3,4.5),2600,7,(1,0.93,0.84),look=(1.75,0,-0.4))
         area((6,-2.5,3.5),1000,5,(0.88,0.94,1),look=(1.75,0,-0.4))
         strip((1.75,-4.5,5.8),(7,1.1,1),(1,0.96,0.90),7,rot=(math.radians(42),0,0))
-        cam((-2.2,-10.5,3.4),(0.25,0,-0.55),lens=60,fstop=5.6)
+        cam((-2.2,-10.5,3.4),(0.60,0,-0.55),lens=60,fstop=5.6)
     elif scene_name == 'ribbedglass':
         # SPARE: frosted ribbed (fluted) glass panel — buyer: architecture/interior.
         # Bright warm studio (palette variety), panel right, calm wall left.
