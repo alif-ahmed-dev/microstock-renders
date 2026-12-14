@@ -1070,15 +1070,16 @@ sc.frame_start,sc.frame_end,sc.render.fps=START,END,30
 sc.render.resolution_x=RESX; sc.render.resolution_y=int(RESX*9/16); sc.render.resolution_percentage=100
 sc.cycles.samples=SAMPLES
 sc.cycles.use_adaptive_sampling=True
-sc.cycles.adaptive_threshold=0.050 if RESX<=1280 else 0.025
-sc.cycles.adaptive_min_samples=8 if RESX<=1280 else 16
-sc.cycles.max_bounces=6; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=4
-sc.cycles.transmission_bounces=6; sc.cycles.transparent_max_bounces=8
+sc.cycles.adaptive_threshold=0.080 if RESX<=1280 else 0.045
+sc.cycles.adaptive_min_samples=4 if RESX<=1280 else 12
+sc.cycles.max_bounces=5; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
+sc.cycles.transmission_bounces=4; sc.cycles.transparent_max_bounces=6
+sc.cycles.sample_clamp_indirect=3.0; sc.cycles.blur_glossy=1.5
 try:
     sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
 except Exception: pass
 sc.render.dither_intensity=1.2
-sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
+sc.render.use_motion_blur=False  # slow seamless motion; shutter blur negligible, big CPU saving
 sc.render.use_persistent_data=True
 try:
     sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.use_denoising=True
