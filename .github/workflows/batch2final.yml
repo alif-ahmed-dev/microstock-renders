@@ -41,9 +41,9 @@ jobs:
         run: |
           mkdir -p out seg
           if [ "${{ inputs.mode }}" = "preview" ]; then
-            START=$(( ${{ matrix.chunk }} * 50 + 1 )); END=$(( START + 49 )); SAMPLES=16; RESX=1280; CRF=16
+            START=$(( ${{ matrix.chunk }} * 40 + 1 )); END=$(( START + 39 )); SAMPLES=16; RESX=1280; CRF=16
           else
-            START=$(( ${{ matrix.chunk }} * 25 + 1 )); END=$(( START + 24 )); SAMPLES=64; RESX=3840; CRF=12
+            START=$(( ${{ matrix.chunk }} * 20 + 1 )); END=$(( START + 19 )); SAMPLES=64; RESX=3840; CRF=12
           fi
           echo "scene=${{ matrix.scene }} frames $START-$END samples $SAMPLES res $RESX"
           time /tmp/blender-4.2.3-linux-x64/blender -b --python previews100/batch2final/make_anim.py -- ${{ matrix.scene }} out/frame previews100 $SAMPLES $RESX $START $END 2>&1 | tail -3
