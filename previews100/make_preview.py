@@ -100,47 +100,72 @@ else:
         o.data.materials.append(m)
         for poly in me.polygons: poly.use_smooth=True
         return o
-    def brushed(m, scale=(2,60,2), strength=0.25):
+    def brushed(m, scale=(2,60,2), strength=0.25, rmin=0.10, rmax=0.34):
         nt=m.node_tree; b=nt.nodes['Principled BSDF']
         tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value=scale
         nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=5; nz.inputs['Detail'].default_value=4
         bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=strength; bump.inputs['Distance'].default_value=0.02
         ramp=nt.nodes.new('ShaderNodeMapRange'); ramp.inputs[1].default_value=0; ramp.inputs[2].default_value=1
-        ramp.inputs[3].default_value=0.10; ramp.inputs[4].default_value=0.34
+        ramp.inputs[3].default_value=rmin; ramp.inputs[4].default_value=rmax
         nt.links.new(tc.outputs['Object'],mp.inputs['Vector']); nt.links.new(mp.outputs[0],nz.inputs['Vector'])
         nt.links.new(nz.outputs['Fac'],bump.inputs['Height']); nt.links.new(bump.outputs[0],b.inputs['Normal'])
         nt.links.new(nz.outputs['Fac'],ramp.inputs[0]); nt.links.new(ramp.outputs[0],b.inputs['Roughness'])
         return m
 
     if scene_name == 'glass':
-        # right-third hero, ~55% clean negative space left, safe margins, no horizon
-        cyclorama((0.045,0.058,0.075), fz=-1.55); studio_strips(2.0)
-        gm = glass('glass', (0.86, 0.94, 0.93), rough=0.025)
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.26, major_segments=96, minor_segments=48,
-                                         location=(2.05, 0, 0.15), rotation=(math.radians(64), math.radians(16), math.radians(22)))
-        o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(gm)
-        sphere((2.05, 0, 0.15), 0.47, glass('glass2', (0.94, 0.90, 0.80), rough=0.02))
-        area((-3, -4, 5), 2600, 6, (1, 0.93, 0.85), look=(2.05, 0, 0.15))
-        strip((2.05,-4.5,4.8),(5,1.6,1),(1,0.95,0.88),6,rot=(math.radians(45),0,0))
-        strip((5.2,-2,3.4),(2.6,0.35,1),(0.9,0.96,1),8,rot=(0,math.radians(-55),math.radians(-20)))
-        cam((0, -11.5, 1.1), (0.1, 0, 0.0), lens=58)
+        # FINAL CHANCE: distinct silhouette — vertical glass helix ribbon, no ring/core.
+        # Bright side light so internal refraction stays luminous, right-third hero.
+        cyclorama((0.055,0.068,0.085), fz=-1.7)
+        sc.cycles.transmission_bounces = 12
+        gm = glass('glass', (0.90, 0.96, 0.95), rough=0.03, ior=1.50)
+        cu=bpy.data.curves.new('helix','CURVE'); cu.dimensions='3D'
+        cu.bevel_depth=0.20; cu.bevel_resolution=10; cu.use_fill_caps=True
+        sp=cu.splines.new('POLY'); n=90; sp.points.add(n-1)
+        for i in range(n):
+            t=i/(n-1); ang=t*math.pi*3.4+0.6; rad=0.78-0.18*t
+            x=2.05+rad*math.cos(ang); y=rad*math.sin(ang)*0.72; z=-1.35+2.9*t
+            sp.points[i].co=(x,y,z,1)
+            sp.points[i].radius=0.55+0.65*math.sin(math.pi*min(1,max(0,t)))**0.7
+        ob=bpy.data.objects.new('helix',cu); sc.collection.objects.link(ob); ob.data.materials.append(gm)
+        # slim dark plinth grounds the sculpture (intentional object, not floating blob)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.95, depth=0.14, vertices=64, location=(2.05,0,-1.62))
+        ped=bpy.context.object; bev=ped.modifiers.new('bev','BEVEL'); bev.width=0.03; bev.segments=3
+        ped.data.materials.append(mat('plinth',(0.018,0.020,0.026),rough=0.35,metal=0.4))
+        area((-4, -4, 4.5), 3000, 6, (1, 0.94, 0.86), look=(2.05, 0, 0.1))
+        area((6.5, -3, 3.0), 1500, 5, (0.88, 0.94, 1), look=(2.05, 0, 0.1))
+        strip((-2.5,-3.5,2.2),(0.45,4.2,1),(1,0.95,0.88),9,rot=(0,math.radians(35),math.radians(8)))
+        strip((6.2,-2.5,2.4),(0.4,4.0,1),(0.9,0.96,1),9,rot=(0,math.radians(-40),math.radians(-8)))
+        strip((2.05,-4.0,5.6),(5.5,1.4,1),(1,0.97,0.92),7,rot=(math.radians(42),0,0))
+        cam((0, -11.5, 1.1), (0.1, 0, 0.0), lens=72, fstop=5.6)
     elif scene_name == 'liquid':
-        # flowing chrome ribbon, no cartoon blob / no eye-like droplets
-        cyclorama((0.020,0.024,0.032), fz=-1.8); studio_strips(1.6)
-        chrome = brushed(mat('chrome', (0.88, 0.90, 0.93), rough=0.06, metal=1.0), scale=(3,40,3), strength=0.12)
-        cu=bpy.data.curves.new('ribbon','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.34; cu.bevel_resolution=12
-        cu.taper_object=None; cu.use_fill_caps=True
-        sp=cu.splines.new('BEZIER'); pts=[(-0.5,0.3,-0.85),(0.45,0.1,-0.1),(1.35,-0.1,0.55),(2.25,0.1,0.15),(2.95,0.3,-0.5)]
-        sp.bezier_points.add(len(pts)-1)
-        for bp,co in zip(sp.bezier_points,pts):
-            bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=1.0
-        sp.bezier_points[0].radius=0.45; sp.bezier_points[-1].radius=0.55; sp.bezier_points[2].radius=1.25
-        ob=bpy.data.objects.new('ribbon',cu); sc.collection.objects.link(ob); ob.data.materials.append(chrome)
-        sphere((3.0,0.3,-0.68),0.28,chrome,scale=(1,1,0.9))  # single merging droplet at ribbon end
-        area((-3, -4, 5), 1400, 5, (1, 0.94, 0.88), look=(2.0, 0, 0))
-        strip((2.0,-3.2,5.8),(6,0.5,1),(1,0.96,0.9),9,rot=(math.radians(35),0,0))
-        cam((0, -11.5, 1.0), (0.2, 0, -0.15), lens=58)
+        # FINAL CHANCE: two intertwining chrome streams, hard bright/dark reflection
+        # contrast (softbox + black negative cards), no hairy bump, no cartoon blob.
+        cyclorama((0.016,0.020,0.028), fz=-1.9)
+        chrome = mat('chrome', (0.92, 0.94, 0.97), rough=0.055, metal=1.0)
+        def stream(pts, radii, depth):
+            cu=bpy.data.curves.new('stream','CURVE'); cu.dimensions='3D'
+            cu.bevel_depth=depth; cu.bevel_resolution=12; cu.use_fill_caps=True
+            sp=cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts)-1)
+            for bp,co,r in zip(sp.bezier_points,pts,radii):
+                bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=r
+            ob=bpy.data.objects.new('stream',cu); sc.collection.objects.link(ob)
+            ob.data.materials.append(chrome); return ob
+        stream([(-0.4,0.35,-1.0),(0.55,0.05,-0.05),(1.5,-0.15,0.72),(2.45,0.05,0.28),(3.15,0.3,-0.55)],
+               [0.4,0.95,1.3,1.0,0.5], 0.34)
+        stream([(0.1,-0.55,0.95),(1.0,-0.35,0.35),(1.9,-0.5,-0.35),(2.8,-0.3,-0.95)],
+               [0.35,0.8,0.9,0.45], 0.20)
+        sphere((3.22,0.3,-0.78),0.30,chrome,scale=(1,1,1.25))  # elongated merging droplet
+        # reflection environment: one huge bright softbox overhead, black cards sides
+        strip((1.6,-2.6,6.0),(7.5,1.7,1),(1,0.97,0.93),12,rot=(math.radians(38),0,math.radians(-10)))
+        strip((-3.8,-3.0,2.6),(0.5,4.5,1),(1,0.94,0.86),8,rot=(0,math.radians(42),math.radians(14)))
+        for loc,rot in [((7.2,-2.0,1.6),(0,math.radians(-55),0)),((1.6,-7.6,0.4),(math.radians(90),0,0))]:
+            bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
+            card=bpy.context.object; card.scale=(7,4,1)
+            card.data.materials.append(mat('negcard',(0.004,0.004,0.005),rough=0.95))
+            card.visible_camera=False
+        area((-3, -4, 5), 1600, 5, (1, 0.94, 0.88), look=(2.0, 0, 0))
+        cam((0, -11.5, 1.0), (0.2, 0, -0.15), lens=58, fstop=5.6)
     elif scene_name == 'crystal':
         # dark basalt pedestal (not light disc), backlit quartz, right third
         cyclorama((0.012,0.016,0.024), fz=-1.75); studio_strips(1.9)
@@ -161,55 +186,78 @@ else:
         area((-3, -4, 4), 420, 5, (1, 0.9, 0.78), look=(1.95, 0, 0))
         cam((0, -11.5, 1.2), (0.2, 0, -0.15), lens=58)
     elif scene_name == 'soap':
-        # true thin-film: fresnel transparent mix, iridescent rim, dark bg
-        cyclorama((0.016,0.024,0.040), fz=-2.4); studio_strips(1.8)
-        m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree
-        b=nt.nodes['Principled BSDF']
-        b.inputs['Base Color'].default_value=(0.92,0.96,1.0,1)
-        b.inputs['Transmission Weight'].default_value=1.0; b.inputs['Roughness'].default_value=0.01
-        b.inputs['IOR'].default_value=1.333
-        if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value=1.0
-        if 'Thin Film Thickness' in b.inputs:
-            b.inputs['Thin Film Thickness'].default_value=420.0
-            b.inputs['Thin Film IOR'].default_value=1.33
-        # subtle iridescent sheen tint
-        if 'Sheen Weight' in b.inputs:
-            b.inputs['Sheen Weight'].default_value=0.6; b.inputs['Sheen Roughness'].default_value=0.25
-            
-            if 'Sheen Color' in b.inputs: b.inputs['Sheen Color'].default_value=(0.65,0.8,1.0,1)
+        # FINAL CHANCE: classic soap-film shader — fresnel-driven transparent/glossy
+        # mix, glossy tinted by facing-ratio rainbow ramp = visible iridescent rim.
+        # No rectangular strip reflections (soft area lights only).
+        cyclorama((0.008,0.013,0.023), fz=-2.6)
+        sc.cycles.transmission_bounces = 12
+        m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
+        out=nt.nodes.new('ShaderNodeOutputMaterial')
+        transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(0.96,0.98,1,1)
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.03
+        lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.42
+        ramp=nt.nodes.new('ShaderNodeValToRGB')
+        stops=[(0.0,(0.55,0.85,1.0,1)),(0.30,(0.65,0.55,1.0,1)),(0.52,(1.0,0.55,0.85,1)),
+               (0.74,(1.0,0.85,0.45,1)),(1.0,(0.45,1.0,0.80,1))]
+        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0]
+        ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = stops[-1]
+        for pos,col in stops[1:-1]:
+            e=ramp.color_ramp.elements.new(pos); e.color=col
+        fres=nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value=1.33
+        mix=nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(lw.outputs['Facing'], ramp.inputs['Fac'])
+        nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
+        nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
+        nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
         sphere((1.95, 0, 0.15), 1.08, m)
-        sphere((3.35, 1.8, 1.05), 0.36, m)
-        sphere((0.35, 2.2, -0.85), 0.30, m)
-        area((-3, -4, 5), 1400, 5, (1, 0.95, 0.9), look=(1.95, 0, 0.15))
-        cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=2.8)
+        sphere((3.30, 1.9, 1.02), 0.34, m)
+        sphere((0.30, 2.3, -0.80), 0.28, m)
+        area((-4, -4, 5), 2200, 7, (1, 0.95, 0.9), look=(1.95, 0, 0.15))
+        area((6, -3, 2.5), 1100, 6, (0.85, 0.92, 1), look=(1.95, 0, 0.15))
+        area((1.9, -2, 7), 900, 6, (1, 0.97, 0.94), look=(1.95, 0, 0.15))
+        cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
-        cyclorama((0.035,0.042,0.055), fz=-2.6); studio_strips(0)
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=120, size=2, location=(0, 0, -0.45))
+        # FINAL CHANCE both: amplitude envelope = calm zone ~35% + one focal crest;
+        # metalwave grain cut hard; gold dark warm studio + reflection contrast bands.
+        if scene_name == 'metalwave':
+            cyclorama((0.030,0.038,0.050), fz=-2.8)
+        else:
+            cyclorama((0.020,0.014,0.008), fz=-2.8)
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=120, size=2, location=(0, 0, -0.55))
         wave = bpy.context.object; wave.scale = (7.5, 4.6, 1)
         bpy.ops.object.transform_apply(scale=True)
         for v in wave.data.vertices:
             x, y = v.co.x, v.co.y
-            v.co.z += 0.52*math.sin(x*0.85 + y*0.4) + 0.24*math.sin(x*1.7 - y*0.7 + 1.4) + 0.06*math.sin(x*4.2+y*2.0)
+            if scene_name == 'metalwave':
+                env = 0.12 + 0.88/(1+math.exp(-(x-0.4)*0.85))       # calm left, crest right
+                v.co.z += env*(0.55*math.sin(x*0.8 + y*0.35) + 0.20*math.sin(x*1.6 - y*0.6 + 1.4))
+            else:
+                d = x*0.72 + y*0.55                                   # diagonal crest
+                env = 0.10 + 0.90/(1+math.exp(-(d-0.2)*0.8))         # calm upper-left
+                v.co.z += env*(0.62*math.sin(d*0.95+0.6) + 0.22*math.sin(d*2.0 - y*0.5 + 1.2))
         bpy.ops.object.shade_smooth()
         if scene_name == 'metalwave':
-            # brushed titanium texture + low raking light
-            mm = brushed(mat('titanium', (0.42, 0.47, 0.54), rough=0.22, metal=1.0), scale=(1.5,90,1.5), strength=0.45)
+            mm = brushed(mat('titanium', (0.50, 0.55, 0.62), rough=0.30, metal=1.0),
+                         scale=(1.0,26,1.0), strength=0.07, rmin=0.24, rmax=0.40)
             if 'Anisotropic' in mm.node_tree.nodes['Principled BSDF'].inputs:
-                mm.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value = 0.7
-            area((-7, -2.5, 1.6), 3200, 6, (1, 0.88, 0.72))   # raking key from left, low
-            area((6, -3, 4.5), 700, 5, (0.85, 0.92, 1))
+                mm.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value = 0.6
+            area((-7, -2.5, 2.2), 2600, 7, (1, 0.90, 0.76))   # raking key, softer
+            area((6, -3, 5.0), 800, 6, (0.85, 0.92, 1))
+            strip((2.5,-4.5,6.2),(7,1.2,1),(1,0.96,0.90),6,rot=(math.radians(40),0,0))
         else:
-            # molten gold: NO spheres, low roughness true metallic
-            mm = mat('gold', (0.98, 0.60, 0.15), rough=0.20, metal=1.0)
-            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.38,0.27,0.14,1); wb.inputs[1].default_value=1.3
-            area((-5, -4, 5), 2400, 7, (1, 0.88, 0.70))
-            strip((0, -6.5, 4.5), (9, 2.2, 1), (1, 0.88, 0.68), 6, rot=(math.radians(55), 0, 0))
-            area((5.5, -3, 3.5), 900, 5, (1, 0.92, 0.80))
-            strip((0,-7.5,2.5),(12,4,1),(1,0.82,0.55),5,rot=(math.radians(90),0,0))
-            strip((-7,-3,3),(6,2.5,1),(1,0.85,0.6),5,rot=(0,math.radians(60),0))
-            strip((7,-3,3),(6,2.5,1),(1,0.88,0.65),5,rot=(0,math.radians(-60),0))
+            mm = brushed(mat('gold', (0.83, 0.53, 0.12), rough=0.17, metal=1.0),
+                         scale=(1.2,30,1.2), strength=0.05, rmin=0.13, rmax=0.24)
+            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.10,0.07,0.035,1); wb.inputs[1].default_value=0.8
+            area((-5, -4, 5), 2000, 7, (1, 0.88, 0.70))
+            strip((1.5,-5.5,5.8),(8,1.1,1),(1,0.90,0.72),10,rot=(math.radians(48),0,math.radians(-8)))
+            strip((-6.5,-3,2.8),(0.5,4.5,1),(1,0.86,0.62),7,rot=(0,math.radians(55),math.radians(10)))
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(7.4,-2.5,1.8), rotation=(0,math.radians(-55),0))
+            card=bpy.context.object; card.scale=(7,4.5,1)
+            card.data.materials.append(mat('negcard',(0.004,0.003,0.002),rough=0.95))
+            card.visible_camera=False
         wave.data.materials.append(mm)
-        cam((0, -9.2, 2.7), (0, 0.5, -0.4), lens=56, fstop=5.6)
+        cam((0, -10.4, 3.1), (0.2, 0.5, -0.45), lens=68, fstop=5.6)
     elif scene_name == 'droplet':
         # smooth ripple displacement on water surface, no wire torus rings
         cyclorama((0.030,0.052,0.075), fz=-2.2); studio_strips(1.8)
