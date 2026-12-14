@@ -742,8 +742,8 @@ else:
     elif scene_name == 'goldsteps':
         # BATCH2-2 Gemini: brushed champagne gold steps on limestone, upper-left
         # copy. Rules 7 object-coord grain, 9 wide softboxes rough 0.24.
-        cyclorama((0.115,0.095,0.075), fz=-1.90)  # 2c deep warm studio: gold separates, no pale wash
-        lime=brushed(mat('limestone',(0.26,0.23,0.19),rough=0.85),scale=(9,9,9),strength=0.22,rmin=0.72,rmax=0.95)
+        cyclorama((0.032,0.026,0.020), fz=-1.90)  # 2c2 emission wash: far darker  # 2c deep warm studio: gold separates, no pale wash
+        lime=brushed(mat('limestone',(0.13,0.115,0.095),rough=0.85),scale=(9,9,9),strength=0.22,rmin=0.72,rmax=0.95)
         gold=brushed(mat('champagne',(0.62,0.38,0.13),rough=0.27,metal=1.0),scale=(1.2,36,1.2),strength=0.05,rmin=0.19,rmax=0.33)
         if 'Anisotropic' in gold.node_tree.nodes['Principled BSDF'].inputs:
             gold.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value=0.75
@@ -773,7 +773,7 @@ else:
             box((cx,cy+0.10,cz),(w+0.10,0.07,h+0.10),silver,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             box((cx,cy,cz),(w,0.16,h),gm,rot=(math.radians(-7),0,math.radians(tilt)),bev=0.14)
             # frosted inner panel = interior volume cue (rule 4)
-            box((cx-0.62,cy-0.10,cz+0.92),(0.78,0.02,0.20),emit('cardpill',(0.75,0.92,1.0),0.55),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.09)  # 2c pill, no fake text
+            box((cx-0.62,cy-0.10,cz+0.92),(0.78,0.02,0.20),emit('cardpill',(0.85,0.97,1.0),1.7),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.09)  # 2c pill, no fake text
             cyl((cx-0.88,cy-0.10,cz+0.42),0.14,0.02,emit('carddot',(0.65,0.90,1.0),0.5),rot=(math.radians(83),0,math.radians(tilt)))
             box((cx-0.30,cy-0.10,cz+0.42),(0.85,0.02,0.13),emit('cardbar2',(0.75,0.88,0.95),0.38),rot=(math.radians(-7),0,math.radians(tilt)),bev=0.06)
         area((-5.5,-4.5,5.0),2600,7,(0.94,0.97,1),look=(-1.5,0,0))
@@ -800,7 +800,7 @@ else:
         me=bpy.data.meshes.new('archframe'); me.from_pydata(verts,[],faces); me.update()
         af=bpy.data.objects.new('archframe',me); sc.collection.objects.link(af); af.data.materials.append(terra)
         box((2.35,0.45,-1.92),(4.1,2.4,0.18),sand,bev=0.03)  # threshold step, anchored
-        box((2.35,0.75,-1.45),(1.15,1.15,0.75),terra,bev=0.04)  # 2c inner plinth catches diagonal shadow, niche not empty
+        box((2.35,0.75,-1.55),(0.92,0.92,0.55),sand,bev=0.04)  # 2c inner plinth catches diagonal shadow, niche not empty
         sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=5.2; sun_d.angle=math.radians(3.5); sun_d.color=(1,0.91,0.78)  # 2b late-afternoon sun
         sun=bpy.data.objects.new('sun',sun_d); sc.collection.objects.link(sun)
         sun.rotation_euler=(math.radians(48),math.radians(28),math.radians(38))  # 2c sun from upper-right: arch shadow falls lower-left into niche
@@ -809,10 +809,10 @@ else:
     elif scene_name == 'silkdrape':
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
-        cyclorama((0.30,0.24,0.20), fz=-2.6)  # 2c deep backdrop
-        silk=mat('silk',(0.16,0.075,0.055),rough=0.32,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
-        drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
+        cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
+        silk=mat('silk',(0.075,0.032,0.026),rough=0.34,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0.9,-0.55))
+        drape=bpy.context.object; drape.scale=(11.5,7.5,1)  # 2c2 no exposed drape edge; bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
             env=0.25+0.75/(1+math.exp(-(x*0.45-0.2)*0.7))  # calm left, folds right
@@ -861,7 +861,7 @@ else:
                     k2=(k+1)%np_; faces.append((i*np_+k,j*np_+k,j*np_+k2,i*np_+k2))
             me=bpy.data.meshes.new('ring'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('ring',me); sc.collection.objects.link(o)
-            o.location=(2.05,dy,0.10); o.rotation_euler=(math.radians(-14),math.radians(24),math.radians(-8))  # 2c 3/4 view, not speaker front
+            o.location=(2.05+dy*0.38,dy,0.10); o.rotation_euler=(math.radians(-32),0,math.radians(-16))  # 2c2 tilt about X/Z = ellipse 3/4, Y-spin was in-plane
             o.data.materials.append(mm); return o
         ring(1.50,0.30,0.30,titan,0.42); ring(1.12,0.26,0.26,silver,0.02); ring(0.76,0.22,0.22,titan,-0.34)  # 2c stepped depths
         cyl((2.05,0.15,-1.76),0.95,0.18,titan)  # 2c slim base, no trophy
@@ -924,15 +924,15 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=6.2  # 2c saturated on dark floor
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=7.5  # 2c saturated on dark floor
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
             nt.links.new(transp.outputs[0],mix.inputs[1]); nt.links.new(emis.outputs[0],mix.inputs[2])
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
-            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.75+i*0.16,-0.75+i*0.30,-1.775+i*0.002),
+            bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.75+i*0.30,-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
-            o=bpy.context.object; o.scale=(4.6,0.42,1); o.data.materials.append(m)  # 2c crisper bands
+            o=bpy.context.object; o.scale=(3.7,0.40,1)  # 2c2 fan ends inside frame; o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
         # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
         bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
@@ -943,7 +943,7 @@ else:
         nt.links.new(emis.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs['Surface'])
         # quad beam in XZ plane aimed at prism left face, UV alpha gradient
         import math as _m
-        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.75,0.85); _L,_W=3.4,0.16  # 2c narrow beam ending at prism face
+        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.75,0.85); _L,_W=3.4,0.065  # 2c2 hairline beam  # 2c narrow beam ending at prism face
         _verts=[]
         for _u,_v in [(0,-1),(1,-1),(1,1),(0,1)]:
             _px=_c[0]+(_u-0.5)*_L*_d[0]+_v*_W*_n[0]; _pz=_c[1]+(_u-0.5)*_L*_d[1]+_v*_W*_n[1]
