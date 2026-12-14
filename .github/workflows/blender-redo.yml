@@ -1,0 +1,63 @@
+name: blender-redo
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "still or anim"
+        required: true
+        default: "still"
+      samples:
+        description: "cycles samples"
+        required: true
+        default: "16"
+      scenes:
+        description: "comma list or all"
+        required: true
+        default: "all"
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [glass, silk, chip, liquidmetal, crystal, gelblobs, chrome, bubble, metalwave, prism]
+    steps:
+      - uses: actions/checkout@v4
+      - name: check scene selected
+        id: sel
+        run: |
+          if [ "${{ inputs.scenes }}" = "all" ] || echo ",${{ inputs.scenes }}," | grep -q ",${{ matrix.scene }},"; then
+            echo "run=yes" >> $GITHUB_OUTPUT
+          else
+            echo "run=no" >> $GITHUB_OUTPUT
+          fi
+      - name: install blender
+        if: steps.sel.outputs.run == 'yes'
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          /tmp/blender-4.2.3-linux-x64/blender --version | head -1
+          nproc; free -h | head -2
+      - name: render still
+        if: steps.sel.outputs.run == 'yes' && inputs.mode == 'still'
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python blender-redo/make_blender.py -- ${{ matrix.scene }} out/${{ matrix.scene }}-still 144 ${{ inputs.samples }} CYCLES 1280 still 2>&1 | tail -20
+          ls -lh out
+      - name: render anim
+        if: steps.sel.outputs.run == 'yes' && inputs.mode == 'anim'
+        run: |
+          mkdir -p out/frames
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python blender-redo/make_blender.py -- ${{ matrix.scene }} out/frames/f 144 ${{ inputs.samples }} CYCLES 1280 1-144 2>&1 | grep -E "FRAME|DONE" | tail -20
+          ls out/frames | wc -l
+          ffmpeg -y -framerate 24 -i out/frames/f%04d.png -c:v libx264 -pix_fmt yuv420p -crf 17 -preset medium -movflags +faststart out/${{ matrix.scene }}.mp4 2>&1 | tail -3
+          cp out/frames/f0072.png out/${{ matrix.scene }}-mid.png
+          rm -rf out/frames
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        if: steps.sel.outputs.run == 'yes'
+        with:
+          name: blender-${{ matrix.scene }}-${{ inputs.mode }}
+          path: out/
+          retention-days: 7
