@@ -722,12 +722,13 @@ else:
         # Batch1 plinth), rectangular chamfered sage screen, luminous flutes.
         cyclorama((0.52,0.50,0.44), fz=-1.95)
         sc.cycles.transmission_bounces=12
-        frost=glass('frostsage',(0.30,0.46,0.39),rough=0.20,ior=1.46)
-        frost2=glass('frostclear',(0.94,0.98,0.96),rough=0.14,ior=1.46)
+        frost=glass('frostsage',(0.18,0.34,0.28),rough=0.30,ior=1.46)
+        frost2=glass('frostclear',(0.88,0.95,0.92),rough=0.28,ior=1.46)
+        core=mat('glowcore',(0.62,0.72,0.66),rough=0.55,**{'Emission Color':(0.72,0.84,0.78,1),'Emission Strength':0.42})  # 2b2 luminous core, no dark muddy band
         cream=brushed(mat('ivorytrav',(0.58,0.54,0.46),rough=0.72),scale=(10,10,10),strength=0.18,rmin=0.6,rmax=0.85)
         box((2.55,1.65,-0.25),(2.9,0.18,3.3),frost,bev=0.16)  # rectangular screen, grounded, off-centre
         cyl((2.15,0,-1.86),1.18,0.18,cream)
-        cyl((2.15,0,-0.95),0.88,1.65,frost2)
+        cyl((2.15,0,-0.95),0.84,1.65,core)
         for i in range(40):
             a=i/40*math.tau
             cyl((2.15+0.90*math.cos(a),0.90*math.sin(a),-0.95),0.06,1.65,frost2,verts=20)
@@ -806,7 +807,7 @@ else:
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.50,0.45,0.38), fz=-2.6)
-        silk=brushed(mat('silk',(0.20,0.13,0.085),rough=0.24,**{'Sheen Weight':1.0,'Sheen Roughness':0.35,'Sheen Color':(0.95,0.82,0.64,1),'Anisotropic':0.75,'Anisotropic Rotation':0.25}),scale=(220,220,220),strength=0.06,rmin=0.17,rmax=0.30)  # 2b satin sheen+micro-weave
+        silk=mat('silk',(0.20,0.13,0.085),rough=0.24,**{'Sheen Weight':1.0,'Sheen Roughness':0.35,'Sheen Color':(0.95,0.82,0.64,1),'Anisotropic':0.75,'Anisotropic Rotation':0.25})  # 2b2 sheen only, weave bump = moire
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
@@ -830,9 +831,9 @@ else:
         oaks=[brushed(mat('oak%d'%i,c,rough=0.58),scale=(30+i*7,1.2,0.8),strength=0.14,rmin=0.46,rmax=0.70)
               for i,c in enumerate([(0.15,0.085,0.04),(0.185,0.11,0.052),(0.125,0.068,0.033),(0.165,0.095,0.046),(0.14,0.078,0.038)])]  # 2b per-slat grain/tone +-6%
         for i in range(17):
-            box((0.05+i*0.345,1.02,0.28),(0.235,0.22,4.9),oaks[i%5],bev=0.012)
-        box((0.35,1.02,2.86),(11.8,0.85,0.30),plaster,bev=0.02)  # 2b ceiling soffit, intentional top termination
-        box((2.75,0.60,2.68),(6.1,0.05,0.045),emit('coveled',(1,0.82,0.58),3.2))  # 2b warm cove LED strip
+            box((0.05+i*0.345,1.02,0.08),(0.235,0.22,4.5),oaks[i%5],bev=0.012)  # 2b2 slat top 2.33 under soffit
+        box((0.35,1.02,2.50),(11.8,0.85,0.32),plaster,bev=0.02)  # 2b2 soffit inside frame  # 2b ceiling soffit, intentional top termination
+        box((2.75,0.58,2.32),(6.1,0.05,0.045),emit('coveled',(1,0.82,0.58),3.2))  # 2b warm cove LED strip
         box((0.55,0.85,-1.95),(11.6,0.75,0.22),plaster,bev=0.02)  # baseboard/plinth, slats grounded
         area((5.5,-3.2,5.2),2400,6,(1,0.90,0.78),look=(2.6,1.0,0.2))  # cove grazing
         area((-6,-4,3.6),1300,7,(1,0.95,0.90),look=(-1.5,0.8,0.2))
@@ -857,13 +858,13 @@ else:
                     k2=(k+1)%np_; faces.append((i*np_+k,j*np_+k,j*np_+k2,i*np_+k2))
             me=bpy.data.meshes.new('ring'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('ring',me); sc.collection.objects.link(o)
-            o.location=(2.55,dy,0.02); o.rotation_euler=(math.radians(-22),0,math.radians(-6))
+            o.location=(2.28,dy,0.02); o.rotation_euler=(math.radians(-22),0,math.radians(-6))
             o.data.materials.append(mm); return o
         ring(1.55,0.34,0.26,titan,0.30); ring(1.16,0.28,0.22,silver,0.05); ring(0.80,0.23,0.18,titan,-0.18)
-        cyl((2.55,0.15,-1.72),1.35,0.26,titan)
-        cyl((2.55,0.15,-1.56),1.05,0.10,silver)
-        area((-5,-4.5,5.0),2800,7,(0.94,0.97,1),look=(2.55,0,0))
-        area((6.5,-3.5,2.8),1100,6,(0.85,0.93,1),look=(2.55,0,0))
+        cyl((2.28,0.15,-1.72),1.35,0.26,titan)
+        cyl((2.28,0.15,-1.56),1.05,0.10,silver)
+        area((-5,-4.5,5.0),2800,7,(0.94,0.97,1),look=(2.28,0,0))
+        area((6.5,-3.5,2.8),1100,6,(0.85,0.93,1),look=(2.28,0,0))
         strip((-3.4,-4.8,4.4),(6,1.8,1),(0.90,0.96,1),3.2,rot=(math.radians(46),0,math.radians(-12)))
         strip((6.2,-4.2,3.4),(2.2,5,1),(0.70,0.88,1.0),2.2,rot=(0,math.radians(-50),math.radians(-10)))
         cam((-2.2,-12.2,1.7),(0.15,0,-0.15),lens=60,fstop=4.0)  # right-third, left copy
@@ -920,7 +921,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=8.8  # 2b +35% dispersion
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=4.6  # 2b2 saturated, no white clip
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
@@ -937,8 +938,17 @@ else:
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); mix=nt.nodes.new('ShaderNodeMixShader')
         nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[1])
         nt.links.new(emis.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out.inputs['Surface'])
-        bpy.ops.mesh.primitive_plane_add(size=1,location=(-1.65,-0.55,0.62),rotation=(math.radians(90),0,math.radians(24)))
-        bo=bpy.context.object; bo.scale=(3.7,0.62,1); bo.data.materials.append(bm); bo.visible_shadow=False
+        # quad beam in XZ plane aimed at prism left face, UV alpha gradient
+        import math as _m
+        _d=(_m.cos(_m.radians(-26)),_m.sin(_m.radians(-26))); _n=(-_d[1],_d[0]); _c=(-1.55,0.72); _L,_W=3.9,0.34
+        _verts=[]
+        for _u,_v in [(0,-1),(1,-1),(1,1),(0,1)]:
+            _px=_c[0]+(_u-0.5)*_L*_d[0]+_v*_W*_n[0]; _pz=_c[1]+(_u-0.5)*_L*_d[1]+_v*_W*_n[1]
+            _verts.append((_px,-0.55,_pz))
+        _me=bpy.data.meshes.new('beam'); _me.from_pydata(_verts,[],[(0,1,2,3)]); _me.update()
+        _uv=_me.uv_layers.new(name='UV')
+        for _loop,_uvc in zip(_me.loops,[(0,0),(1,0),(1,1),(0,1)]): _uv.data[_loop.index].uv=_uvc
+        bo=bpy.data.objects.new('beam',_me); sc.collection.objects.link(bo); bo.data.materials.append(bm); bo.visible_shadow=False
         area((-5,-4.5,5.4),2600,7,(1,0.97,0.93),look=(0.8,0,-0.6))
         area((6,-3.5,3.0),800,6,(0.94,0.96,1),look=(0.8,0,-0.6))
         strip((-3.6,-4.6,4.8),(6,1.8,1),(1,0.98,0.95),3.4,rot=(math.radians(46),0,math.radians(-10)))
