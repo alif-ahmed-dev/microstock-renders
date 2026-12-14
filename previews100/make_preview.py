@@ -1102,6 +1102,166 @@ else:
         area((-6,-3.5,4.8),2600,7,(1,0.94,0.86),look=(1.2,0.3,-0.5)); area((5.5,-3,3.6),1100,6,(0.97,0.95,0.92),look=(1.2,0.3,-0.5))
         strip((0.5,-5,5.8),(9,2.2,1),(1,0.96,0.9),2.8,rot=(math.radians(50),0,math.radians(-8)))
         cam((-1.5,-12.4,3.2),(0.5,0.8,-0.45),lens=62,fstop=7.1)
+    elif scene_name in ('riverstones','pitcher','perforated','folders','toggle','rattan','beaker','pleatfan','coppervalve','pastcubes'):
+        # Batch3 REDO exact Gemini concepts. Hero right ~42%, left copy space.
+        def lights(look=(2.0,0,-0.4), e1=3000, e2=900):
+            area((-5,-4.5,5.2),e1,7,(1,0.94,0.86),look=look); area((6.5,-3.5,2.8),e2,6,(0.94,0.97,1),look=look)
+            strip((-3.4,-4.8,4.6),(6,1.8,1),(1,0.95,0.88),3.0,rot=(math.radians(46),0,math.radians(-10)))
+        def lathe(cx,cy,base,prof,material,seg=72):
+            verts=[]; faces=[]
+            for rr,zz in prof:
+                for i in range(seg):
+                    a=i/seg*math.tau; verts.append((cx+rr*math.cos(a),cy+rr*math.sin(a),base+zz))
+            for j in range(len(prof)-1):
+                for i in range(seg):
+                    k=(i+1)%seg; faces.append((j*seg+i,j*seg+k,(j+1)*seg+k,(j+1)*seg+i))
+            me=bpy.data.meshes.new('lathe'); me.from_pydata(verts,[],faces); me.update()
+            o=bpy.data.objects.new('lathe',me); sc.collection.objects.link(o)
+            for p in me.polygons: p.use_smooth=True
+            o.data.materials.append(material); return o
+        if scene_name=='riverstones':
+            cyclorama((0.46,0.42,0.36),fz=-1.95)
+            sand=brushed(mat('sand',(0.48,0.42,0.33),rough=0.9),scale=(60,60,60),strength=0.3,rmin=0.82,rmax=0.98)
+            box((2.0,0.3,-1.88),(5.4,3.0,0.14),sand,bev=0.05)
+            cols=[(0.30,0.28,0.25),(0.38,0.34,0.28),(0.25,0.26,0.27),(0.44,0.39,0.32)]
+            z=-1.81
+            for i,(r,sx,sy,sz,dx) in enumerate([(0.95,1.25,0.95,0.42,0),(0.78,1.2,0.9,0.40,0.10),(0.60,1.15,0.88,0.38,-0.06),(0.42,1.1,0.85,0.36,0.05)]):
+                m=brushed(mat('stone',cols[i],rough=0.55),scale=(14,14,14),strength=0.22,rmin=0.45,rmax=0.68)
+                sphere((2.0+dx,0.3,z+r*sz),r,m,scale=(sx,sy,sz)); z+=2*r*sz*0.82
+            lights(); cam((-2.0,-12.0,1.5),(0.35,0,-0.45),lens=58,fstop=6.3)
+        elif scene_name=='pitcher':
+            cyclorama((0.52,0.48,0.42),fz=-1.95)
+            linen=brushed(mat('linen',(0.50,0.45,0.37),rough=0.88),scale=(80,80,80),strength=0.3,rmin=0.8,rmax=0.96)
+            box((2.0,0.3,-1.86),(5.4,3.0,0.18),linen,bev=0.04)
+            cer=brushed(mat('ceramic',(0.56,0.52,0.46),rough=0.52,**{'Coat Weight':0.25,'Coat Roughness':0.3}),scale=(30,30,30),strength=0.06,rmin=0.45,rmax=0.6)
+            lathe(1.65,0.35,-1.77,[(0.01,0),(0.52,0),(0.68,0.25),(0.72,0.9),(0.58,1.7),(0.42,2.15),(0.40,2.45),(0.48,2.55),(0.44,2.62)],cer)
+            # handle: bezier tube on right side
+            cu=bpy.data.curves.new('handle','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.075; cu.bevel_resolution=6
+            sp=cu.splines.new('BEZIER'); sp.bezier_points.add(2)
+            for bp,co in zip(sp.bezier_points,[(2.12,0.35,0.55),(2.85,0.35,0.15),(2.28,0.35,-1.05)]):
+                bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
+            ho=bpy.data.objects.new('handle',cu); sc.collection.objects.link(ho); ho.data.materials.append(cer)
+            lathe(3.15,0.05,-1.77,[(0.01,0),(0.34,0),(0.42,0.12),(0.46,0.55),(0.48,0.72)],cer)
+            lights(); cam((-2.0,-12.0,1.6),(0.35,0,-0.4),lens=58,fstop=6.3)
+        elif scene_name=='perforated':
+            cyclorama((0.42,0.44,0.46),fz=-2.0)
+            steel=brushed(mat('steel',(0.46,0.48,0.50),rough=0.26,metal=1.0),scale=(2,70,2),strength=0.05,rmin=0.2,rmax=0.34)
+            dark=mat('hole',(0.015,0.018,0.02),rough=0.6,metal=0.4)
+            sheet=box((2.05,0.55,-0.35),(3.5,0.12,3.3),steel,rot=(0,0,math.radians(-7)),bev=0.03)
+            # hole discs on front face, following sheet tilt
+            ca,sa=math.cos(math.radians(-7)),math.sin(math.radians(-7))
+            for ix in range(7):
+                for iz in range(7):
+                    lx=-1.35+ix*0.45; lz=-1.35+iz*0.45
+                    x=2.05+lx*ca-lz*sa; zz=-0.35+lx*sa+lz*ca
+                    cyl((x,0.47,zz),0.125,0.05,dark,rot=(math.radians(90),0,0),verts=36)
+                    bpy.ops.mesh.primitive_torus_add(major_radius=0.125,minor_radius=0.018,major_segments=36,minor_segments=10,location=(x,0.44,zz),rotation=(0,0,0))
+                    bpy.context.object.data.materials.append(steel)
+            lights(e1=2600); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
+        elif scene_name=='folders':
+            cyclorama((0.48,0.44,0.38),fz=-1.95)
+            cols=[(0.48,0.33,0.19),(0.72,0.68,0.60),(0.42,0.28,0.16),(0.66,0.61,0.53)]
+            z=-1.95
+            for i in range(4):
+                m=brushed(mat('paper',cols[i],rough=0.82),scale=(70,70,70),strength=0.16,rmin=0.74,rmax=0.92)
+                box((2.0+0.09*i,0.3,z+0.21),(3.6,2.5,0.42),m,rot=(0,0,math.radians(-4+2.5*i)),bev=0.035)
+                box((3.35+0.09*i,-0.55,z+0.45),(0.85,0.5,0.10),m,rot=(0,0,math.radians(-4+2.5*i)),bev=0.03)
+                z+=0.44
+            lights(); cam((-2.1,-12.2,2.0),(0.35,0,-0.6),lens=58,fstop=6.3)
+        elif scene_name=='toggle':
+            cyclorama((0.20,0.22,0.24),fz=-2.0)
+            plate=brushed(mat('gunmetal',(0.10,0.11,0.12),rough=0.38,metal=0.9),scale=(2,50,2),strength=0.05,rmin=0.3,rmax=0.46)
+            alu=brushed(mat('alu',(0.52,0.54,0.56),rough=0.3,metal=1.0),scale=(40,40,40),strength=0.05,rmin=0.22,rmax=0.38)
+            box((2.05,0.55,-0.35),(3.4,0.28,3.2),plate,rot=(0,0,math.radians(-5)),bev=0.06)
+            # knurled dial left-of-plate centre, axis toward camera
+            cyl((1.45,0.28,0.15),0.72,0.42,alu,rot=(math.radians(90),0,0),verts=64)
+            for i in range(28):
+                a=i/28*math.tau
+                box((1.45+0.74*math.cos(a),0.28,0.15+0.74*math.sin(a)),(0.09,0.44,0.09),alu,rot=(0,-a,0))
+            cyl((1.45,0.04,0.15),0.16,0.1,plate,rot=(math.radians(90),0,0),verts=40)
+            box((1.45,-0.02,0.62),(0.07,0.06,0.34),mat('mark',(0.75,0.55,0.2),rough=0.4,metal=0.6))
+            # toggle: bezel + lever tilted up + tip
+            cyl((3.05,0.36,-0.75),0.30,0.22,alu,rot=(math.radians(90),0,0),verts=48)
+            cyl((3.05,0.02,-0.55),0.085,0.85,alu,rot=(math.radians(58),0,0),verts=32)
+            sphere((3.05,-0.30,-0.22),0.14,alu)
+            for sx,sz in [(0.65,1.0),(3.45,0.72),(0.85,-1.62),(3.3,-1.45)]:
+                cyl((sx,0.38,sz),0.09,0.08,alu,rot=(math.radians(90),0,0),verts=28)
+            lights(e1=2400); cam((-2.0,-12.2,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
+        elif scene_name=='rattan':
+            cyclorama((0.54,0.49,0.41),fz=-2.0)
+            cane=brushed(mat('cane',(0.52,0.38,0.22),rough=0.55),scale=(8,40,8),strength=0.12,rmin=0.46,rmax=0.64)
+            cane2=brushed(mat('cane2',(0.44,0.31,0.17),rough=0.58),scale=(40,8,8),strength=0.12,rmin=0.5,rmax=0.67)
+            frame=mat('frame',(0.30,0.20,0.11),rough=0.6)
+            cx,cy,cz=2.05,0.55,-0.3
+            box((cx-1.72,cy,cz),(0.14,0.16,3.5),frame,bev=0.03); box((cx+1.72,cy,cz),(0.14,0.16,3.5),frame,bev=0.03)
+            box((cx,cy,cz+1.72),(3.58,0.16,0.14),frame,bev=0.03); box((cx,cy,cz-1.72),(3.58,0.16,0.14),frame,bev=0.03)
+            # woven segments: vertical pieces alternate front/back at each crossing
+            nx,nz=8,8; dx=3.3/nx; dz=3.3/nz
+            for ix in range(nx):
+                for iz in range(nz):
+                    front=((ix+iz)%2==0)
+                    cyl((cx-1.65+dx*(ix+0.5),cy+( -0.07 if front else 0.07),cz-1.65+dz*(iz+0.5)),0.085,dz*1.02,cane,verts=20)
+                    cyl((cx-1.65+dx*(ix+0.5),cy+(0.07 if front else -0.07),cz-1.65+dz*(iz+0.5)),0.085,dx*1.02,cane2,rot=(0,math.radians(90),0),verts=20)
+            lights(); cam((-2.0,-12.4,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
+        elif scene_name=='beaker':
+            cyclorama((0.50,0.53,0.55),fz=-1.95); sc.cycles.transmission_bounces=12
+            gl=glass('borosilicate',(0.88,0.93,0.94),rough=0.04,ior=1.47)
+            box((2.0,0.3,-1.88),(5.4,3.0,0.14),mat('bench',(0.56,0.58,0.60),rough=0.35),bev=0.04)
+            lathe(1.45,0.35,-1.81,[(0.01,0),(0.55,0),(0.62,0.08),(0.62,1.75),(0.66,1.85)],gl)
+            lathe(1.45,0.35,-1.78,[(0.01,0),(0.52,0),(0.56,0.06),(0.56,0.85)],mat('liquid',(0.25,0.55,0.58),rough=0.15,**{'Transmission Weight':0.7,'IOR':1.33}))
+            lathe(2.85,0.3,-1.81,[(0.01,0),(0.42,0),(0.30,0.1),(0.27,0.25),(0.27,2.5),(0.31,2.6)],gl)
+            lathe(2.85,0.3,-1.78,[(0.01,0),(0.23,0),(0.23,1.45)],mat('liquid2',(0.55,0.62,0.30),rough=0.15,**{'Transmission Weight':0.7,'IOR':1.33}))
+            tick=mat('tick',(0.12,0.14,0.15),rough=0.5)
+            for i in range(6): box((2.85,-0.02, -1.2+i*0.42),(0.22 if i%2==0 else 0.14,0.03,0.035),tick)
+            for i in range(4): box((1.45,-0.30,-1.35+i*0.4),(0.26 if i%2==0 else 0.16,0.03,0.035),tick)
+            lights(e1=2800); cam((-2.0,-12.0,1.5),(0.35,0,-0.4),lens=58,fstop=6.3)
+        elif scene_name=='pleatfan':
+            cyclorama((0.48,0.47,0.45),fz=-1.95)
+            paper=brushed(mat('paper',(0.68,0.64,0.56),rough=0.78),scale=(60,60,60),strength=0.1,rmin=0.7,rmax=0.86)
+            paper2=brushed(mat('paper2',(0.55,0.50,0.42),rough=0.8),scale=(60,60,60),strength=0.1,rmin=0.72,rmax=0.88)
+            # accordion fan: radial pleats from base pivot, two radii
+            cx,cz=2.05,-1.9; n=26; verts=[]; faces=[]
+            for j,r in enumerate([0.35,2.9]):
+                for i in range(n+1):
+                    a=math.radians(18+144*i/n); y=0.3+(0.16 if i%2 else -0.16)*(r/2.9)
+                    verts.append((cx+r*math.cos(a),y,cz+r*math.sin(a)))
+            for i in range(n): faces.append((i,i+1,n+1+i+1,n+1+i))
+            me=bpy.data.meshes.new('fan'); me.from_pydata(verts,[],faces); me.update()
+            o=bpy.data.objects.new('fan',me); sc.collection.objects.link(o); o.data.materials.append(paper)
+            sol=o.modifiers.new('sol','SOLIDIFY'); sol.thickness=0.025
+            cyl((cx,0.3,cz+0.1),0.16,0.34,paper2,rot=(math.radians(90),0,0),verts=36)
+            box((2.05,0.3,-1.92),(3.6,1.6,0.12),mat('base',(0.40,0.38,0.35),rough=0.7),bev=0.04)
+            lights(); cam((-2.0,-12.2,1.4),(0.35,0,-0.4),lens=58,fstop=6.3)
+        elif scene_name=='coppervalve':
+            cyclorama((0.34,0.32,0.30),fz=-2.0)
+            copper=brushed(mat('copper',(0.58,0.28,0.15),rough=0.28,metal=1.0),scale=(1.2,36,1.2),strength=0.04,rmin=0.2,rmax=0.36)
+            brass=brushed(mat('brass',(0.62,0.45,0.18),rough=0.3,metal=1.0),scale=(30,30,30),strength=0.04,rmin=0.22,rmax=0.38)
+            # horizontal run + elbow + vertical drop to floor flange
+            cyl((1.95,0.45,0.55),0.30,3.3,copper,rot=(0,math.radians(90),0),verts=56)
+            sphere((3.55,0.45,0.55),0.32,copper)
+            cyl((3.55,0.45,-0.7),0.30,2.5,copper,verts=56)
+            cyl((0.38,0.45,0.55),0.46,0.16,copper,rot=(0,math.radians(90),0),verts=48)
+            cyl((3.55,0.45,-1.92),0.5,0.16,copper,verts=48)
+            cyl((1.15,0.45,0.55),0.38,0.18,brass,rot=(0,math.radians(90),0),verts=48)
+            # valve body + stem + wheel facing camera
+            sphere((2.35,0.45,0.62),0.42,brass,scale=(1,0.9,1))
+            cyl((2.35,0.12,0.62),0.13,0.55,brass,rot=(math.radians(90),0,0),verts=32)
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.72,minor_radius=0.085,major_segments=72,minor_segments=20,location=(2.35,-0.18,0.62))
+            w=bpy.context.object; bpy.ops.object.shade_smooth(); w.data.materials.append(brass)
+            for a in (0,60,120):
+                cyl((2.35,-0.18,0.62),0.055,1.36,brass,rot=(0,math.radians(90-a),0),verts=20)
+            cyl((2.35,-0.18,0.62),0.17,0.2,brass,rot=(math.radians(90),0,0),verts=36)
+            lights(); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=6.3)
+        elif scene_name=='pastcubes':
+            cyclorama((0.50,0.49,0.46),fz=-1.95)
+            cols=[(0.38,0.46,0.36),(0.58,0.42,0.40),(0.60,0.52,0.38),(0.44,0.50,0.52),(0.52,0.44,0.34)]
+            specs=[(1.15,0.45,1.15),(2.45,0.5,1.3),(3.55,0.35,1.0),(1.85,0.1,0.95),(3.0,-0.05,0.8)]
+            for i,(x,y,s) in enumerate(specs):
+                z=-1.95+s/2+(s if i==3 else 0)
+                if i==3: x,z=2.45,-1.95+1.3+s/2
+                m=brushed(mat('concrete',cols[i],rough=0.8),scale=(16,16,16),strength=0.2,rmin=0.72,rmax=0.9)
+                box((x,y,z),(s,s,s),m,rot=(0,0,math.radians(-8+5*i)),bev=0.05)
+            lights(); cam((-2.2,-12.4,2.2),(0.35,0,-0.6),lens=58,fstop=6.3)
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
 
