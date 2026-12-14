@@ -989,26 +989,26 @@ else:
         cyclorama((0.42,0.40,0.36), fz=-1.95); sc.cycles.transmission_bounces=12
         trav=brushed(mat('trav',(0.46,0.41,0.34),rough=0.74),scale=(8,8,8),strength=0.2,rmin=0.62,rmax=0.86)
         box((1.9,0.2,-1.55),(4.6,2.6,0.8),trav,bev=0.04)
-        for (x,z,r,t) in [(0.7,-0.55,0.62,(0.75,0.88,0.86)),(1.85,-0.35,0.82,(0.82,0.90,0.88)),(3.0,-0.62,0.55,(0.88,0.84,0.74)),(2.45,0.55,0.42,(0.78,0.86,0.90))]:
+        for (x,z,r,t) in [(0.7,-0.55,0.62,(0.75,0.88,0.86)),(1.85,-0.35,0.82,(0.82,0.90,0.88)),(3.0,-0.62,0.55,(0.88,0.84,0.74)),(2.45,-0.78,0.38,(0.78,0.86,0.90))]:
             sphere((x,0.1,z),r,glass('orb',t,rough=0.03,ior=1.5))
         area((-5,-4.5,5.2),3000,7,(1,0.95,0.88),look=(1.9,0,-0.5)); area((6.5,-3.5,2.8),900,6,(0.94,0.97,1),look=(1.9,0,-0.5))
         strip((-3.4,-4.8,4.6),(6,1.8,1),(1,0.96,0.9),3.2,rot=(math.radians(46),0,math.radians(-10)))
         cam((-2.0,-11.5,1.6),(0.35,0,-0.45),lens=58,fstop=6.3)
     elif scene_name == 'velvetfold':
-        cyclorama((0.05,0.09,0.075), fz=-2.6)
-        vel=mat('velvet',(0.015,0.14,0.09),rough=0.62,**{'Sheen Weight':0.7,'Sheen Roughness':0.4,'Sheen Color':(0.35,0.95,0.7,1)})
+        cyclorama((0.015,0.045,0.035), fz=-2.6)
+        vel=mat('velvet',(0.004,0.07,0.045),rough=0.62,**{'Sheen Weight':0.7,'Sheen Roughness':0.4,'Sheen Color':(0.12,0.55,0.38,1)})
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=380,y_subdivisions=220,size=2,location=(0,0,-0.5))
         d=bpy.context.object; d.scale=(8.8,5.4,1); bpy.ops.object.transform_apply(scale=True)
         for v in d.data.vertices:
             x,y=v.co.x,v.co.y; env=0.25+0.75/(1+math.exp(-(x*0.5-y*0.3-0.2)*0.8))
             v.co.z+=env*(0.95*math.tanh(1.4*math.sin(x*1.55+y*0.8))/math.tanh(1.4)+0.06*math.sin(x*2.0+y))
         bpy.ops.object.shade_smooth(); d.data.materials.append(vel)
-        area((-6,-3.5,4.8),2200,7,(1,0.94,0.85),look=(1.2,0.3,-0.5)); area((5.5,-3,3.6),1000,6,(0.9,1,0.95),look=(1.2,0.3,-0.5))
+        area((-6,-3.5,4.8),1300,7,(1,0.94,0.85),look=(1.2,0.3,-0.5)); area((5.5,-3,3.6),1000,6,(0.9,1,0.95),look=(1.2,0.3,-0.5))
         strip((0.5,-5,5.8),(9,2.2,1),(1,0.96,0.9),2.8,rot=(math.radians(50),0,math.radians(-8)))
         cam((-1.5,-12.4,3.2),(0.5,0.8,-0.45),lens=62,fstop=7.1)
     elif scene_name == 'marbleslab':
-        cyclorama((0.48,0.47,0.45), fz=-1.95)
-        mar=brushed(mat('marble',(0.72,0.71,0.69),rough=0.22,**{'Coat Weight':0.5,'Coat Roughness':0.15}),scale=(3,14,3),strength=0.12,rmin=0.14,rmax=0.3)
+        cyclorama((0.30,0.29,0.27), fz=-1.95)
+        mar=brushed(mat('marble',(0.52,0.51,0.49),rough=0.22,**{'Coat Weight':0.5,'Coat Roughness':0.15}),scale=(2,22,2),strength=0.45,rmin=0.14,rmax=0.3)
         box((2.2,0.7,-0.15),(3.4,0.35,3.6),mar,bev=0.05)
         sphere((1.35,-0.15,-1.25),0.72,mar); cyl((3.05,-0.1,-1.15),0.5,1.6,mar)
         area((-5,-4.5,5.2),2800,7,(1,0.95,0.89),look=(2.0,0,-0.5)); area((6.5,-3.5,2.8),800,6,(0.94,0.97,1),look=(2.0,0,-0.5))
@@ -1030,7 +1030,7 @@ else:
             o=bpy.data.objects.new('vase',me); sc.collection.objects.link(o)
             for poly in me.polygons: poly.use_smooth=True
             o.data.materials.append(brushed(mat('ceramic',col,rough=0.42,**{'Coat Weight':0.35,'Coat Roughness':0.25}),scale=(24,24,24),strength=0.08,rmin=0.34,rmax=0.52))
-        vase(0.75,2.5,0.62,(0.55,0.48,0.40)); vase(2.0,3.3,0.72,(0.16,0.28,0.26)); vase(3.15,2.1,0.55,(0.62,0.38,0.24))
+        vase(0.75,2.5,0.62,(0.36,0.28,0.20)); vase(2.0,3.3,0.72,(0.03,0.16,0.14)); vase(3.15,2.1,0.55,(0.42,0.18,0.08))
         area((-5,-4.5,5.2),3000,7,(1,0.94,0.86),look=(1.9,0,-0.4)); area((6.5,-3.5,2.8),900,6,(0.95,0.97,1),look=(1.9,0,-0.4))
         strip((-3.4,-4.8,4.6),(6,1.8,1),(1,0.95,0.88),3.0,rot=(math.radians(46),0,math.radians(-10)))
         cam((-2.0,-12.2,1.7),(0.35,0,-0.35),lens=58,fstop=6.3)
@@ -1045,8 +1045,8 @@ else:
         strip((-3.4,-4.8,4.6),(6,1.8,1),(0.92,0.97,1),3.4,rot=(math.radians(46),0,math.radians(-10)))
         cam((-2.0,-12.0,1.7),(0.35,0,-0.35),lens=58,fstop=6.3)
     elif scene_name == 'pearlpyramid':
-        cyclorama((0.44,0.41,0.38), fz=-1.95)
-        pearl=mat('pearl',(0.86,0.82,0.76),rough=0.18,**{'Coat Weight':0.8,'Coat Roughness':0.12,'Sheen Weight':0.4,'Sheen Color':(1,0.9,0.95,1)})
+        cyclorama((0.28,0.25,0.22), fz=-1.95)
+        pearl=mat('pearl',(0.62,0.55,0.47),rough=0.18,**{'Coat Weight':0.8,'Coat Roughness':0.12,'Sheen Weight':0.4,'Sheen Color':(1,0.9,0.95,1)})
         box((2.0,0.25,-1.72),(4.4,2.6,0.46),brushed(mat('stone',(0.40,0.37,0.33),rough=0.8),scale=(9,9,9),strength=0.18,rmin=0.68,rmax=0.9),bev=0.04)
         r=0.42
         for row in range(3):
@@ -1072,10 +1072,11 @@ else:
         cyclorama((0.03,0.10,0.12), fz=-2.4); sc.cycles.transmission_bounces=12
         ink=mat('ink',(0.01,0.16,0.20),rough=0.25,**{'Transmission Weight':0.55,'IOR':1.35})
         ink2=mat('ink2',(0.02,0.30,0.34),rough=0.3,**{'Transmission Weight':0.65,'IOR':1.35})
-        for (x,z,r,m) in [(1.2,0.5,0.85,ink),(2.1,-0.1,1.05,ink2),(3.0,0.65,0.7,ink),(2.45,-1.0,0.62,ink2),(1.55,-0.95,0.5,ink)]:
-            sphere((x,0.3,z),r,m,scale=(1.35,0.55,0.72))
-        for i in range(26):
-            a=i*2.4; sphere((2.05+1.5*math.cos(a)*(0.4+0.02*i),-0.15,-0.1+0.85*math.sin(a)),0.045+0.003*i,ink2)
+        for (mr,mnr,zz,tilt,m) in [(1.25,0.20,0.35,18,ink),(0.95,0.16,-0.25,-24,ink2),(0.62,0.12,0.75,40,ink2)]:
+            bpy.ops.mesh.primitive_torus_add(major_radius=mr,minor_radius=mnr,major_segments=96,minor_segments=32,location=(2.05,0.3,zz),rotation=(math.radians(72),math.radians(tilt),0))
+            o=bpy.context.object; o.scale=(1,1,0.55); bpy.ops.object.shade_smooth(); o.data.materials.append(m)
+        for i in range(18):
+            a=i*2.4; sphere((2.05+1.35*math.cos(a),-0.1,0.1+0.8*math.sin(a)),0.035+0.002*i,ink2)
         area((-5,-4.5,5.2),2400,7,(0.9,0.98,1),look=(2.0,0,-0.2)); area((6.5,-3.5,2.8),900,6,(0.8,0.95,1),look=(2.0,0,-0.2))
         strip((-3.4,-4.8,4.6),(6,1.8,1),(0.9,0.98,1),3.0,rot=(math.radians(46),0,math.radians(-10)))
         cam((-2.0,-11.6,1.4),(0.35,0,-0.25),lens=58,fstop=5.6)
@@ -1083,15 +1084,15 @@ else:
         cyclorama((0.40,0.37,0.33), fz=-1.95)
         copper=brushed(mat('copper',(0.62,0.30,0.16),rough=0.26,metal=1.0),scale=(1.2,36,1.2),strength=0.04,rmin=0.18,rmax=0.34)
         box((2.0,0.25,-1.72),(4.2,2.4,0.46),brushed(mat('limestone',(0.44,0.40,0.34),rough=0.82),scale=(9,9,9),strength=0.2,rmin=0.7,rmax=0.92),bev=0.04)
-        bpy.ops.mesh.primitive_torus_add(major_radius=1.15,minor_radius=0.34,major_segments=96,minor_segments=48,location=(2.0,0.25,0.05),rotation=(math.radians(12),math.radians(-18),0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.15,minor_radius=0.34,major_segments=96,minor_segments=48,location=(2.0,0.25,-0.55),rotation=(math.radians(12),math.radians(-18),0))
         o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(copper)
         cyl((2.0,0.25,-1.32),0.16,0.35,mat('stem',(0.08,0.08,0.09),rough=0.35,metal=1.0))
         area((-5,-4.5,5.2),3000,7,(1,0.94,0.86),look=(2.0,0,-0.4)); area((6.5,-3.5,2.8),900,6,(0.94,0.96,1),look=(2.0,0,-0.4))
         strip((-3.4,-4.8,4.6),(6,1.8,1),(1,0.95,0.88),3.2,rot=(math.radians(46),0,math.radians(-10)))
         cam((-2.0,-11.8,1.6),(0.35,0,-0.4),lens=58,fstop=6.3)
     elif scene_name == 'linenwave':
-        cyclorama((0.52,0.49,0.44), fz=-2.6)
-        linen=brushed(mat('linen',(0.62,0.55,0.44),rough=0.82,**{'Sheen Weight':0.35,'Sheen Roughness':0.6,'Sheen Color':(1,0.95,0.85,1)}),scale=(90,90,90),strength=0.35,rmin=0.74,rmax=0.95)
+        cyclorama((0.34,0.30,0.25), fz=-2.6)
+        linen=brushed(mat('linen',(0.40,0.33,0.24),rough=0.82,**{'Sheen Weight':0.35,'Sheen Roughness':0.6,'Sheen Color':(1,0.95,0.85,1)}),scale=(90,90,90),strength=0.35,rmin=0.74,rmax=0.95)
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=380,y_subdivisions=220,size=2,location=(0,0,-0.55))
         d=bpy.context.object; d.scale=(8.8,5.4,1); bpy.ops.object.transform_apply(scale=True)
         for v in d.data.vertices:
