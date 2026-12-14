@@ -462,14 +462,14 @@ else:
         box((0, 0.25, 0), (13, 0.5, 7.5), cm)
         # titanium plate overlapping from right, diagonal leading edge
         ti = brushed(mat('titanium2',(0.42,0.44,0.47),rough=0.30,metal=1.0),
-                     scale=(1.2,34,1.2),strength=0.035,rmin=0.20,rmax=0.38)
+                     scale=(1.2,34,1.2),strength=0.012,rmin=0.24,rmax=0.34)
         plate = box((3.55,-0.18,0),(6.4,0.36,8.2),ti,rot=(0,0,math.radians(-7)),bev=0.035)
         # dark seam shadow strip under plate edge
         box((0.62,-0.02,0),(0.10,0.06,8.2),mat('seamdark',(0.006,0.006,0.007),rough=0.8),rot=(0,0,math.radians(-7)))
         # countersunk torx screws along seam (dark socket + slot cross)
         screw = mat('screw',(0.16,0.17,0.19),rough=0.28,metal=1.0)
         socket = mat('socket',(0.008,0.008,0.009),rough=0.6,metal=0.4)
-        for i,z in enumerate((-1.95,-0.65,0.65,1.95)):
+        for i,z in enumerate((-1.25,-0.42,0.42,1.25)):
             x = 1.18 - math.tan(math.radians(7))*z
             cyl((x,-0.40,z),0.21,0.10,screw,rot=(math.radians(90),0,0))
             cyl((x,-0.46,z),0.095,0.06,socket,rot=(math.radians(90),0,0),verts=6)
@@ -500,12 +500,12 @@ else:
         cyl((px,-0.47,pz),0.22,0.08,darkm,rot=(math.radians(90),0,0))
         cyl((px,-0.52,pz),0.075,0.05,emit('fibre',(1.0,0.62,0.22),2.6),rot=(math.radians(90),0,0))
         # second smaller port cropped by left frame edge (depth, not floating)
-        cyl((-3.55,-0.02,1.15),0.95,0.10,darkm,rot=(math.radians(90),0,0))
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.88,minor_radius=0.09,major_segments=96,minor_segments=16,location=(-3.55,-0.14,1.15),rotation=(math.radians(90),0,0))
+        cyl((-2.75,-0.02,1.05),0.80,0.10,darkm,rot=(math.radians(90),0,0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.74,minor_radius=0.08,major_segments=96,minor_segments=16,location=(-2.75,-0.14,1.05),rotation=(math.radians(90),0,0))
         bpy.context.object.data.materials.append(steel)
-        cyl((-3.55,-0.20,1.15),0.34,0.14,mat('ceramic2',(0.66,0.64,0.60),rough=0.35),rot=(math.radians(90),0,0))
+        cyl((-2.75,-0.20,1.05),0.28,0.14,mat('ceramic2',(0.66,0.64,0.60),rough=0.35),rot=(math.radians(90),0,0))
         # corner screws cropped by frame
-        for sx,sz in [(-3.9,2.15),(4.15,2.15),(-3.9,-2.15)]:
+        for sx,sz in [(-3.35,1.55),(-3.35,-1.45)]:
             cyl((sx,-0.06,sz),0.17,0.10,steel,rot=(math.radians(90),0,0))
             box((sx,-0.12,sz),(0.22,0.05,0.045),darkm,rot=(0,math.radians(28),0))
         # thick cable from port sweeping out bottom-right, grounded on plate
@@ -517,8 +517,6 @@ else:
             bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
         cob=bpy.data.objects.new('cable',cu); sc.collection.objects.link(cob)
         cob.data.materials.append(mat('cablem',(0.016,0.016,0.018),rough=0.52,metal=0.05))
-        # connector boot where cable meets port
-        cyl((px+0.72,-0.62,pz-1.18),0.27,0.85,darkm,rot=(math.radians(38),0,math.radians(-38)))
         area((-4.5,-4,3.6),2300,6,(1,0.94,0.86),look=(px,0,pz))
         area((5.5,-3,-2.0),650,5,(0.90,0.94,1),look=(px,0,pz))
         strip((-2.2,-4.0,3.2),(4.8,0.5,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-10)))
@@ -526,7 +524,7 @@ else:
     elif scene_name == 'concretecorner':
         # BATCH1g: architectural corner fills frame — concrete wall left,
         # steel flange right, bolted seam, raking light. Nothing floats.
-        conc = brushed(mat('concrete',(0.20,0.195,0.185),rough=0.88,metal=0.0),
+        conc = brushed(mat('concrete',(0.125,0.122,0.115),rough=0.88,metal=0.0),
                        scale=(16,16,16),strength=0.85,rmin=0.72,rmax=0.95)
         # left wall plane oversized/cropped; slight angle = real corner
         box((-2.6,0.55,0),(8.6,0.7,7.6),conc,rot=(0,0,0))
@@ -540,20 +538,16 @@ else:
             bpy.ops.mesh.primitive_torus_add(major_radius=0.13,minor_radius=0.018,major_segments=48,minor_segments=8,location=(hx,0.13,hz),rotation=(math.radians(90),0,0))
             bpy.context.object.data.materials.append(seam)
         # right steel flange plate, proud of wall, cropped right/top/bottom
-        steel = brushed(mat('flange',(0.13,0.135,0.14),rough=0.46,metal=1.0),
+        steel = brushed(mat('flange',(0.085,0.088,0.092),rough=0.46,metal=1.0),
                         scale=(1.4,42,1.4),strength=0.10,rmin=0.34,rmax=0.58)
         box((3.55,-0.05,0),(4.6,0.55,8.0),steel,bev=0.03)
         # shadow gap between concrete and steel
         box((1.22,0.10,0),(0.14,0.30,8.0),mat('gap',(0.008,0.008,0.008),rough=0.95))
         # hex bolts down the flange with washers
         bolt = mat('bolt',(0.34,0.35,0.37),rough=0.30,metal=1.0)
-        for bz in (-1.95,-0.65,0.65,1.95):
+        for bz in (-1.25,-0.42,0.42,1.25):
             cyl((2.05,-0.38,bz),0.30,0.10,bolt,rot=(math.radians(90),0,0))
             cyl((2.05,-0.52,bz),0.21,0.20,bolt,rot=(math.radians(90),0,0),verts=6)
-        # subtle rust weep under two bolts (thin warm-brown streak, muted)
-        rust = mat('rust',(0.16,0.075,0.035),rough=0.92)
-        for bz in (0.65,-0.65):
-            box((2.05,-0.335,bz-0.48),(0.07,0.015,0.55),rust)
         area((-6,-3.2,3.4),3000,6,(1,0.90,0.78),look=(0.4,0,0))   # raking key
         area((5,-4,-2.6),600,5,(0.90,0.94,1),look=(3.2,0,0))
         strip((-3.4,-3.6,3.6),(4.6,0.5,1),(1,0.92,0.80),7,rot=(math.radians(48),0,math.radians(-14)))
