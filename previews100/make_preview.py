@@ -207,8 +207,11 @@ else:
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
         nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
-        nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.85
+        vmul=nt.nodes.new('ShaderNodeVectorMath'); vmul.operation='SCALE'
+        nt.links.new(ramp.outputs['Color'], vmul.inputs[0])
+        nt.links.new(fres.outputs['Fac'], vmul.inputs['Scale'])
+        nt.links.new(vmul.outputs[0], emis.inputs['Color'])
         add=nt.nodes.new('ShaderNodeAddShader')
         nt.links.new(mix.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
         nt.links.new(add.outputs[0], out.inputs['Surface'])
@@ -240,7 +243,7 @@ else:
             else:
                 d = x*0.72 + y*0.55                                   # diagonal crest
                 env = 0.10 + 0.90/(1+math.exp(-(d-0.2)*0.8))         # calm upper-left
-                v.co.z += env*(0.62*math.sin(d*0.95+0.6) + 0.22*math.sin(d*2.0 - y*0.5 + 1.2))
+                v.co.z += env*(0.88*math.sin(d*0.95+0.6) + 0.30*math.sin(d*2.1 - y*0.5 + 1.2))
         bpy.ops.object.shade_smooth()
         if scene_name == 'metalwave':
             mm = brushed(mat('titanium', (0.50, 0.55, 0.62), rough=0.30, metal=1.0),
@@ -256,6 +259,8 @@ else:
             wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.30,0.20,0.09,1); wb.inputs[1].default_value=1.15
             area((-5, -4, 5), 3400, 7, (1, 0.88, 0.70))
             strip((1.5,-5.5,5.8),(8,1.1,1),(1,0.90,0.72),14,rot=(math.radians(48),0,math.radians(-8)))
+            strip((0.5,-8.5,6.5),(10,1.6,1),(1,0.93,0.78),16,rot=(math.radians(52),0,math.radians(-6)))
+            strip((-4.5,-8.0,3.2),(5,1.0,1),(1,0.85,0.60),10,rot=(math.radians(65),0,math.radians(18)))
             strip((-6.5,-3,2.8),(0.5,4.5,1),(1,0.86,0.62),7,rot=(0,math.radians(55),math.radians(10)))
             bpy.ops.mesh.primitive_plane_add(size=1, location=(7.4,-2.5,1.8), rotation=(0,math.radians(-55),0))
             card=bpy.context.object; card.scale=(7,4.5,1)
