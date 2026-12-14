@@ -197,7 +197,7 @@ else:
         cam((0, -11.5, 1.2), (0.2, 0, -0.15), lens=58)
     elif scene_name == 'soap':
         # REDO: bubble cluster, subtle thin-film, no neon donut ring.
-        cyclorama((0.010,0.022,0.032), fz=-3.0)
+        cyclorama((0.030,0.062,0.082), fz=-3.0)
         sc.cycles.transmission_bounces = 12
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
@@ -215,18 +215,24 @@ else:
         mix=nt.nodes.new('ShaderNodeMixShader')
         nt.links.new(lw.outputs['Facing'], ramp.inputs['Fac'])
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
-        nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
+        boost=nt.nodes.new('ShaderNodeMath'); boost.operation='MULTIPLY_ADD'
+        boost.inputs[1].default_value=2.4; boost.inputs[2].default_value=0.06
+        clamp=nt.nodes.new('ShaderNodeClamp')
+        nt.links.new(fres.outputs['Fac'], boost.inputs[0])
+        nt.links.new(boost.outputs[0], clamp.inputs['Value'])
+        nt.links.new(clamp.outputs['Result'], mix.inputs['Fac'])
         nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
         nt.links.new(mix.outputs[0], out.inputs['Surface'])
         bubbles=[(1.85,0.1,0.25,1.02),(3.05,0.9,1.05,0.52),(0.75,0.7,1.15,0.44),
                  (2.95,0.4,-0.85,0.62),(0.55,0.2,-0.75,0.36),(1.35,1.5,1.75,0.30),
                  (3.75,1.3,0.15,0.34),(-0.25,1.1,0.35,0.26),(2.25,1.9,-1.55,0.28)]
         for x,y,z,r in bubbles: sphere((x,y,z),r,m)
-        for loc,r,col,st in [((-4.5,-4,4.5),1.7,(0.80,0.90,1.0),4.2),((6.5,-3.5,2.2),1.4,(1.0,0.88,0.94),3.2),
-                             ((1.9,-3.2,6.5),1.9,(1.0,0.96,0.88),3.4),((-1.5,-5.5,-1.5),1.5,(0.75,0.88,0.95),2.0)]:
+        for loc,r,col,st in [((-5.5,-5,5.0),0.9,(0.80,0.90,1.0),5.0),((7.5,-4.5,2.6),0.8,(1.0,0.88,0.94),4.0),
+                             ((1.9,-4.2,7.0),1.0,(1.0,0.96,0.88),4.2),((-2.5,-6.5,-1.5),0.9,(0.75,0.88,0.95),2.6)]:
             bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=24)
             sb=bpy.context.object; sb.data.materials.append(emit('softbox',col,st)); sb.visible_camera=False
-        area((-4,-4.5,3.5),900,6,(0.92,0.96,1),look=(1.9,0,0.2))
+        area((-4,-4.5,3.5),1400,6,(0.92,0.96,1),look=(1.9,0,0.2))
+        strip((1.9,2.8,0.4),(7,3.4,1),(0.35,0.62,0.72),2.4,rot=(math.radians(90),0,0))
         cam((-0.7,-11.6,1.05),(0.45,0,0.05),lens=62,fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
         # REDO both: metalwave = raking-light titanium crest, dark troughs;
@@ -257,26 +263,27 @@ else:
             # ingot mould: trapezoid block with glowing pool on top
             mould=mat('mould',(0.05,0.045,0.042),rough=0.5,metal=0.85)
             box((1.85,0.15,-1.28),(2.5,1.55,0.62),mould,bev=0.05)
-            box((1.85,0.15,-0.95),(1.95,1.08,0.10),emit('pool',(1.0,0.52,0.10),3.2),bev=0.04)
-            goldm=mat('molten',(0.98,0.55,0.12),rough=0.16,metal=1.0,
-                      **{'Emission Color':(1.0,0.42,0.06,1),'Emission Strength':1.15})
+            box((1.85,0.15,-0.95),(1.95,1.08,0.10),emit('pool',(1.0,0.44,0.07),1.7),bev=0.04)
+            goldm=mat('molten',(0.92,0.42,0.06),rough=0.18,metal=1.0,
+                      **{'Emission Color':(1.0,0.36,0.04,1),'Emission Strength':0.55})
             cu=bpy.data.curves.new('pour','CURVE'); cu.dimensions='3D'
-            cu.bevel_depth=0.13; cu.bevel_resolution=10; cu.use_fill_caps=True
+            cu.bevel_depth=0.085; cu.bevel_resolution=10; cu.use_fill_caps=True
             sp=cu.splines.new('BEZIER')
-            pts=[(0.55,-0.15,2.6),(1.05,-0.10,1.35),(1.55,-0.02,0.15),(1.82,0.08,-0.88)]
+            pts=[(0.72,-0.15,2.25),(1.12,-0.10,1.20),(1.58,-0.02,0.10),(1.82,0.08,-0.88)]
             sp.bezier_points.add(len(pts)-1)
             for bp,co,r in zip(sp.bezier_points,pts,[1.25,0.95,0.72,0.55]):
                 bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'; bp.radius=r
             pob=bpy.data.objects.new('pour',cu); sc.collection.objects.link(pob)
             pob.data.materials.append(goldm)
             # crucible lip cropped by top-left frame edge (source of pour)
-            cyl((0.30,-0.18,2.95),0.85,0.75,mat('crucible',(0.035,0.032,0.030),rough=0.55,metal=0.7),
+            cyl((0.42,-0.18,2.62),0.85,0.75,mat('crucible',(0.035,0.032,0.030),rough=0.55,metal=0.7),
                 rot=(math.radians(24),math.radians(-18),0))
-            cyl((0.42,-0.34,2.72),0.62,0.10,emit('crucibleglow',(1.0,0.50,0.10),2.6),
+            cyl((0.55,-0.34,2.40),0.62,0.10,emit('crucibleglow',(1.0,0.44,0.07),1.8),
                 rot=(math.radians(24),math.radians(-18),0))
             for loc,r in [((2.35,-0.35,-0.72),0.075),((1.45,-0.45,-0.66),0.055),((2.05,-0.55,-0.45),0.045)]:
                 sphere(loc,r,goldm,scale=(1,1,1.3))
             area((-4.5,-4,4.2),1500,6,(1,0.90,0.78),look=(1.85,0,-0.7))
+            area((1.85,-1.6,-0.2),260,2.2,(1,0.55,0.16),look=(1.85,0.3,-1.4))
             area((6,-3,2.6),500,5,(0.92,0.94,1),look=(1.85,0,-0.7))
             strip((1.85,-4.4,4.8),(6,0.7,1),(1,0.90,0.72),7,rot=(math.radians(46),0,0))
             cam((-1.5,-11.2,1.35),(0.55,0,-0.35),lens=60,fstop=5.6)
@@ -391,7 +398,7 @@ else:
         box((1.95,0,-0.72),(2.05,1.5,1.85),stone2,bev=0.03)
         box((1.95,0,0.36),(2.45,1.78,0.32),stone,bev=0.025)
         box((1.95,-0.905,0.36),(2.45,0.02,0.045),brass)
-        area((-4.8,-4,5.2),2800,6,(1,0.93,0.84),look=(1.95,0,-0.5))
+        area((-4.8,-4,5.2),1900,5,(1,0.93,0.84),look=(1.95,0,-0.5))
         area((6.2,2.8,4.0),5200,3.2,(1,0.70,0.42),look=(2.5,0,0.2))
         strip((5.0,1.6,2.4),(0.34,3.8,1),(1,0.68,0.38),13,rot=(0,math.radians(-50),math.radians(-10)))
         strip((-3.8,-4.2,4.6),(4.2,0.5,1),(1,0.94,0.86),6,rot=(math.radians(48),0,math.radians(-10)))
@@ -450,6 +457,7 @@ else:
         b.inputs['Metallic'].default_value = 0.15; b.inputs['Roughness'].default_value = 0.38
         if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.9
         if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.18
+        if 'Anisotropic' in b.inputs: b.inputs['Anisotropic'].default_value = 0.65
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value = (13.0, 7.3, 1)
         tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = cimg; tex.extension = 'REPEAT'
@@ -514,7 +522,9 @@ else:
                 for dx in (-0.22, 0.22):
                     box((px+dx,0.05,pz),(0.34,0.14,0.48),graphite,bev=0.015)
                     box((px+dx,-0.03,pz),(0.20,0.06,0.30),holem)
-                    if not plugged: continue
+                    if not plugged:
+                        cyl((px+dx,-0.08,pz),0.045,0.04,emit('tipglow',(1.0,0.72,0.42),1.6),rot=(math.radians(90),0,0))
+                        continue
                     box((px+dx,-0.26,pz),(0.26,0.42,0.34),plugm,bev=0.02)
                     bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.105, radius2=0.052,
                         depth=0.40, location=(px+dx,-0.66,pz), rotation=(math.radians(90),0,0))
@@ -604,6 +614,12 @@ else:
         blocker = bpy.context.object; blocker.scale = (5.5,3.2,1)
         blocker.data.materials.append(mat('blocker',(0.01,0.01,0.01),rough=1.0))
         blocker.visible_camera = False
+        for gx in (-5.2,-3.7,-2.2):  # window mullion gobos -> shadow stripes
+            bpy.ops.mesh.primitive_plane_add(size=1, location=(gx,-3.0,2.6),
+                                             rotation=(math.radians(10),math.radians(18),math.radians(-24)))
+            mull=bpy.context.object; mull.scale=(0.22,3.4,1)
+            mull.data.materials.append(mat('mullion',(0.01,0.01,0.01),rough=1.0))
+            mull.visible_camera=False
         area((-6.5,-4.5,5.2),3000,5,(1,0.89,0.76),look=(-0.6,0.4,0.2))  # warm key
         area((6.2,-4.2,3.0),2400,6,(0.90,0.94,1),look=(0.0,3.9,0.0))     # cool fill into corner
         strip((-4.2,-4.0,4.4),(4.4,0.45,1),(1,0.92,0.80),6,rot=(math.radians(50),0,math.radians(-14)))
