@@ -14,6 +14,10 @@ on:
         description: "comma list or all"
         required: true
         default: "all"
+      frames:
+        description: "anim frames"
+        required: true
+        default: "120"
 jobs:
   render:
     runs-on: ubuntu-24.04
@@ -39,6 +43,7 @@ jobs:
           tar -xf /tmp/blender.tar.xz -C /tmp
           /tmp/blender-4.2.3-linux-x64/blender --version | head -1
           nproc; free -h | head -2
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && ffmpeg -version | head -1
       - name: render still
         if: steps.sel.outputs.run == 'yes' && inputs.mode == 'still'
         run: |
