@@ -147,8 +147,7 @@ def strip(loc, scale, color, strength=6.0, rot=(0,0,0)):
 
 def box(name, loc, scale, material, bevel=0.0, rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
-    o = bpy.context.object; o.name = name; o.scale = scale
-    bpy.ops.object.transform_apply(scale=True)
+    o = bpy.context.object; o.name = name; o.scale = scale  # no transform_apply: it bakes location, breaks animated boxes
     if bevel:
         mod = o.modifiers.new('bev','BEVEL'); mod.width = bevel; mod.segments = 3
         bpy.ops.object.shade_smooth()
@@ -312,8 +311,8 @@ elif scene_name == 'chip':
 
 # ============ 4 LIQUID METAL ============
 elif scene_name == 'liquidmetal':
-    backdrop((0.0,0.04,0.09),(0.0,0.12,0.19),(0.03,0.01,0.16), floor_color=(0.005,0.02,0.03), floor_rough=0.06)
-    chrome = mat('chrome',(0.85,0.93,1.0),rough=0.07,metal=1.0)
+    backdrop((0.0,0.07,0.14),(0.0,0.18,0.26),(0.05,0.02,0.22), floor_color=(0.005,0.02,0.03), floor_rough=0.06)
+    chrome = mat('chrome',(0.72,0.86,1.0),rough=0.10,metal=0.92)
     bpy.ops.object.metaball_add(type='BALL', location=(0,0,0.1))
     mb = bpy.context.object; mb.data.resolution = 0.06; mb.data.render_resolution = 0.045
     mb.data.materials.append(chrome)
@@ -329,7 +328,8 @@ elif scene_name == 'liquidmetal':
     strip((0,-6.5,1.2),(7,2.6,1),(0.55,0.8,0.95),2.6,rot=(math.radians(90),0,0))
     strip((-4.5,-5,0.2),(0.7,2.4,1),(0.1,0.85,1.0),5,rot=(math.radians(90),0,math.radians(18)))
     strip((4.5,-5,0.2),(0.7,2.4,1),(1.0,0.4,0.8),4.5,rot=(math.radians(90),0,math.radians(-18)))
-    area((-4,-4,5),700,5,(0.8,0.95,1)); area((5,-3,3),450,4,(1,0.8,0.95))
+    area((-4,-4,5),1000,5,(0.8,0.95,1)); area((5,-3,3),650,4,(1,0.8,0.95))
+    strip((0,1.0,6),(7,3,1),(0.65,0.9,1.0),4.5,rot=(math.radians(50),0,0))
     point((0,-3,3),60,(1,1,1))
     add_cam((0,-9.2,1.2),(0,0,0.1),lens=52,fstop=4.5)
     def anim(t):
@@ -359,8 +359,6 @@ elif scene_name == 'crystal':
             location=(x-math.sin(tz)*(h/2+r*0.8), y+math.sin(tx)*(h/2), -1.6+h+r*0.8),rotation=(tx,0,tz))
         tip = bpy.context.object; tip.data.materials.append(gm); tip.parent = group
         # inner glow core
-        core = sphere(f'cc{i}',(x,y,-1.6+h*0.4),r*0.16,emit_mat(f'ce{i}',cols[i],2.2),scale=(1,1,2.6))
-        core.parent = group
     # rock base
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=1.6,location=(0,0.25,-1.95))
     rock = bpy.context.object; rock.scale=(1.7,0.9,0.55)
@@ -388,21 +386,21 @@ elif scene_name == 'crystal':
 elif scene_name == 'gelblobs':
     backdrop((0.07,0.0,0.19),(0.24,0.02,0.25),(0.01,0.12,0.27), floor_color=(0.03,0.01,0.07), floor_rough=0.07)
     def gel(name,color):
-        kw = {'Coat Weight':1.0,'Coat Roughness':0.08,'Subsurface Weight':0.45}
+        kw = {'Coat Weight':1.0,'Coat Roughness':0.08,'Subsurface Weight':0.22}
         m = mat(name,color,rough=0.14,**kw)
         bsdf = m.node_tree.nodes['Principled BSDF']
         if 'Subsurface Radius' in bsdf.inputs: bsdf.inputs['Subsurface Radius'].default_value = (0.6,0.25,0.35)
         if 'Specular IOR Level' in bsdf.inputs: bsdf.inputs['Specular IOR Level'].default_value = 0.8
         return m
     blobs=[]
-    specs=[((-1.65,0,0.1),0.92,(0.72,0.03,0.20)),((0.15,-0.25,0.42),1.05,(0.0,0.42,0.50)),
-           ((1.8,0.05,0.05),0.85,(0.32,0.04,0.72)),((-2.7,-0.5,-0.8),0.48,(0.85,0.26,0.02)),
-           ((2.8,-0.45,-0.75),0.52,(0.02,0.58,0.34)),((-0.15,0.65,1.45),0.4,(0.78,0.08,0.42))]
+    specs=[((-1.65,0,0.1),0.92,(0.55,0.015,0.14)),((0.15,-0.25,0.42),1.05,(0.0,0.30,0.40)),
+           ((1.8,0.05,0.05),0.85,(0.22,0.02,0.58)),((-2.7,-0.5,-0.8),0.48,(0.68,0.18,0.01)),
+           ((2.8,-0.45,-0.75),0.52,(0.01,0.42,0.24)),((-0.15,0.65,1.45),0.4,(0.60,0.04,0.32))]
     for i,(loc,r,c) in enumerate(specs):
         b = sphere(f'blob{i}',loc,r,gel(f'gel{i}',c))
         # glossy highlight dot cap: small white-ish sphere embedded top-left
         blobs.append((b,loc,r,i))
-    area((-4,-4,5.5),1000,5,(1,0.92,0.95)); area((5,-3,3.5),550,4,(0.65,0.9,1))
+    area((-4,-4,5.5),700,5,(1,0.92,0.95)); area((5,-3,3.5),420,4,(0.65,0.9,1))
     point((-3.5,-2,1.5),90,(1,0.35,0.6)); point((4,-2,0.8),90,(0.1,0.85,0.9)); point((0,-3,3.5),70,(1,1,1))
     strip((0,-4,6),(5,0.6,1),(1,1,1),5,rot=(math.radians(35),0,0))
     add_cam((0,-9.4,1.1),(0,0,0.15),lens=52,fstop=4.5)
@@ -516,11 +514,11 @@ elif scene_name == 'metalwave':
     # liquid chrome with deep blue-teal tint via fresnel
     m = bpy.data.materials.new('metalwave'); m.use_nodes=True
     nt = m.node_tree; bsdf = nt.nodes['Principled BSDF']
-    bsdf.inputs['Metallic'].default_value = 1.0
-    bsdf.inputs['Roughness'].default_value = 0.15
+    bsdf.inputs['Metallic'].default_value = 0.72
+    bsdf.inputs['Roughness'].default_value = 0.20
     fres = nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value = 1.6
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.05,0.35,0.72,1)
+    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.06,0.42,0.80,1)
     ramp.color_ramp.elements[1].position=1.0; ramp.color_ramp.elements[1].color=(0.75,0.95,1.0,1)
     el=ramp.color_ramp.elements.new(0.5); el.color=(0.05,0.62,0.80,1)
     nt.links.new(fres.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs['Base Color'])
@@ -532,6 +530,7 @@ elif scene_name == 'metalwave':
     strip((0,-3,6.5),(6,0.5,1),(1,1,1),10,rot=(math.radians(40),0,0))
     area((-5,-4,5),1400,6,(0.85,0.95,1)); area((5.5,-3,3.5),900,5,(0.6,0.85,1))
     strip((0,-6.5,2.2),(8,3,1),(0.5,0.78,0.95),3.0,rot=(math.radians(90),0,0))
+    strip((0,1.5,6.5),(8,3.5,1),(0.55,0.85,1.0),5.0,rot=(math.radians(50),0,0))
     point((0,-4,2.5),70,(0.7,0.95,1))
     add_cam((0,-8.6,3.4),(0,0.35,0.0),lens=55,fstop=5.6)
     me = cloth.data
@@ -560,17 +559,17 @@ elif scene_name == 'prism':
     edges.data.materials.append(emit_mat('edge',(0.55,0.85,1.0),1.8))
     # white beam in from left, ending at prism left face
     beam_m = emit_mat('beam',(1,1,1),5.0)
-    beam = box('beam',(-2.75,0,0.78),(1.15,0.04,0.04),beam_m,rot=(0,math.radians(-7),0))
-    glow = box('beamglow',(-2.75,0,0.78),(1.15,0.10,0.10),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-7),0))
+    beam = box('beam',(-2.55,0,0.72),(1.05,0.028,0.028),beam_m,rot=(0,math.radians(-6),0))
+    glow = box('beamglow',(-2.55,0,0.72),(1.05,0.07,0.07),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-6),0))
     # rainbow fan out right-down, kept inside frame
     rainbow = [(1,0.08,0.05),(1,0.45,0.02),(1,0.85,0.05),(0.1,0.9,0.25),(0.05,0.55,1),(0.25,0.15,0.95),(0.65,0.1,0.9)]
     fan=[]
     for i,c in enumerate(rainbow):
         ang = math.radians(-6 - i*3.6)
-        cx = 0.15 + 1.45*math.cos(ang); cz = 0.30 + 1.45*math.sin(ang)
-        b = box(f'ray{i}',(cx,0,cz),(1.45,0.045,0.075),emit_mat(f'raym{i}',c,3.4),rot=(0,-ang,0))
+        cx = 0.05 + 1.35*math.cos(ang); cz = 0.28 + 1.35*math.sin(ang)
+        b = box(f'ray{i}',(cx,0,cz),(1.35,0.035,0.055),emit_mat(f'raym{i}',c,3.4),rot=(0,-ang,0))
         fan.append((b,ang,i))
-        g = box(f'rayg{i}',(cx,0,cz),(1.45,0.09,0.15),emit_mat(f'raygm{i}',c,0.5),rot=(0,-ang,0))
+        g = box(f'rayg{i}',(cx,0,cz),(1.35,0.07,0.11),emit_mat(f'raygm{i}',c,0.5),rot=(0,-ang,0))
         fan.append((g,ang,i))
     # sparkle dust
     for i in range(30):
@@ -588,7 +587,7 @@ elif scene_name == 'prism':
         edges.location.z = prism.location.z
         for b,ang,i in fan:
             a = ang + 0.035*math.sin(t+i*0.35)
-            b.location = (0.15+1.45*math.cos(a), 0, 0.30+0.08*math.sin(t)+1.45*math.sin(a))
+            b.location = (0.05+1.35*math.cos(a), 0, 0.28+0.08*math.sin(t)+1.35*math.sin(a))
             b.rotation_euler = (0,-a,0)
     ANIM.append(anim)
 
