@@ -722,7 +722,7 @@ else:
         # floor, left 45% copy. Rules 1 anchored base, 3 samples, 8 hero ~45%.
         cyclorama((0.52,0.50,0.44), fz=-1.95)
         sc.cycles.transmission_bounces=12
-        frost=glass('frostsage',(0.42,0.58,0.50),rough=0.28,ior=1.48)
+        frost=glass('frostsage',(0.28,0.44,0.37),rough=0.30,ior=1.48)
         frost2=glass('frostclear',(0.90,0.96,0.94),rough=0.34,ior=1.48)
         cream=brushed(mat('ivorytrav',(0.58,0.54,0.46),rough=0.72),scale=(10,10,10),strength=0.18,rmin=0.6,rmax=0.85)
         # sage arch partition behind hero (extruded profile, grounded on floor)
@@ -758,9 +758,9 @@ else:
         if 'Anisotropic' in gold.node_tree.nodes['Principled BSDF'].inputs:
             gold.node_tree.nodes['Principled BSDF'].inputs['Anisotropic'].default_value=0.75
         box((1.55,0.25,-1.78),(5.4,3.2,0.24),lime,bev=0.03)
-        box((0.55,0.15,-1.28),(1.85,2.15,0.78),gold,bev=0.045)
+        box((0.55,0.38,-1.28),(1.85,2.15,0.78),gold,bev=0.045)
         box((2.05,0.15,-0.86),(1.85,2.15,1.62),gold,bev=0.045)
-        box((3.55,0.15,-0.44),(1.85,2.15,2.46),gold,bev=0.045)
+        box((3.55,-0.08,-0.44),(1.85,2.15,2.46),gold,bev=0.045)
         area((-5,-4,5.4),3000,7,(1,0.93,0.82),look=(2.0,0,-0.7))
         area((6.5,-3.5,3.0),1000,6,(0.95,0.95,0.97),look=(2.0,0,-0.7))
         strip((0.5,-5.0,5.6),(9,2.2,1),(1,0.94,0.84),3.0,rot=(math.radians(48),0,0))
@@ -815,7 +815,7 @@ else:
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.50,0.45,0.38), fz=-2.6)
-        silk=mat('silk',(0.30,0.20,0.13),rough=0.40,**{'Sheen Weight':0.85,'Sheen Roughness':0.42,'Sheen Color':(0.95,0.82,0.64,1)})
+        silk=mat('silk',(0.17,0.105,0.065),rough=0.40,**{'Sheen Weight':0.85,'Sheen Roughness':0.42,'Sheen Color':(0.95,0.82,0.64,1)})
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
@@ -836,7 +836,7 @@ else:
         box((-3.1,1.25,0.35),(5.6,0.35,5.3),plaster)          # left copy wall
         box((2.75,1.30,0.35),(6.3,0.30,5.3),felt)             # charcoal backing
         oaks=[brushed(mat('oak%d'%i,c,rough=0.58),scale=(26,1.2,1.2),strength=0.10,rmin=0.48,rmax=0.68)
-              for i,c in enumerate([(0.26,0.15,0.07),(0.30,0.18,0.09),(0.23,0.13,0.06)])]
+              for i,c in enumerate([(0.15,0.085,0.04),(0.18,0.105,0.05),(0.13,0.07,0.035)])]
         for i in range(17):
             box((0.05+i*0.345,1.02,0.35),(0.235,0.22,5.05),oaks[i%3],bev=0.012)
         box((0.55,0.85,-1.95),(11.6,0.75,0.22),plaster,bev=0.02)  # baseboard/plinth, slats grounded
@@ -867,7 +867,7 @@ else:
         # Rule 1 exact tangent contacts (computed), 8 hero ~45%.
         cyclorama((0.47,0.45,0.41), fz=-1.95)
         trav=brushed(mat('travblock',(0.44,0.39,0.32),rough=0.74),scale=(8,8,8),strength=0.20,rmin=0.62,rmax=0.86)
-        lime=brushed(mat('limestoneball',(0.38,0.33,0.27),rough=0.68),scale=(12,12,12),strength=0.16,rmin=0.56,rmax=0.80)
+        lime=brushed(mat('limestoneball',(0.24,0.20,0.16),rough=0.68),scale=(12,12,12),strength=0.16,rmin=0.56,rmax=0.80)
         brass=brushed(mat('brass',(0.62,0.44,0.20),rough=0.26,metal=1.0),scale=(1.2,30,1.2),strength=0.03,rmin=0.18,rmax=0.32)
         box((2.0,0.15,-1.18),(3.3,2.2,1.15),trav,bev=0.04)   # block top z=-0.605
         # cradle: semicircle curve radius 0.82, centre z=0.28, tube 0.07 ->
@@ -905,7 +905,7 @@ else:
         # soft-alpha spectral fan on floor toward lower-right (gradient image)
         S=256; img=bpy.data.images.new('band',S,64,alpha=True); pix=[0.0]*(S*64*4)
         for py in range(64):
-            a=math.sin(math.pi*py/63)**1.5
+            a=math.sin(math.pi*py/63)**0.65
             for pxx in range(S):
                 fade=(1-pxx/S*0.55)*min(1,pxx/28)
                 idx=(py*S+pxx)*4; pix[idx:idx+4]=[1,1,1,a*fade]
@@ -915,7 +915,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=4.5
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=6.5
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
