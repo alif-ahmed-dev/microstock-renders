@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [glass, silk, liquid, crystal, chip, chrome, soap, metalwave, gold, droplet]
+        scene: [glass, silk, liquid, crystal, chip, chrome, soap, metalwave, gold, droplet, aperture, cnc, ribbedglass, plinth]
     steps:
       - uses: actions/checkout@v4
       - name: check selected
