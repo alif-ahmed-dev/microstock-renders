@@ -811,18 +811,18 @@ else:
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
         silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0.35,-0.55))
-        drape=bpy.context.object; drape.scale=(9.6,6.0,1)  # 2c3 fold wavelength restored; bpy.ops.object.transform_apply(scale=True)
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
+        drape=bpy.context.object; drape.scale=(8.6,5.2,1)  # 2c4 restore proven 2b geometry; bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
-            env=0.25+0.75/(1+math.exp(-(x*0.45-0.2)*0.7))  # calm left, folds right
-            _s=math.sin(x*2.45+y*0.85+0.7*math.sin(y*0.8)); _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
-            v.co.z += env*(0.52*_ridge+0.10*math.sin(x*4.6+y*1.2+1.8)) - 0.18*y*0.12
+            env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # 2c4 proven envelope
+            _s=math.sin(x*1.85+y*0.95+0.6)  # diagonal folds, proven wavelength; _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
+            v.co.z += env*(0.68*_ridge+0.16*math.sin(x*3.4+y*1.4+1.8))
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
         area((-6.5,-3.5,4.6),950,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))  # 2c3 half light, no pale wash
         area((5.5,-3,3.6),550,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
         strip((0.8,-5.0,5.8),(9.5,2.4,1),(1,0.95,0.88),3.0,rot=(math.radians(50),0,math.radians(-8)))
-        cam((-1.2,-11.8,2.2),(0.55,0.7,-0.65),lens=62,fstop=7.1)  # 2c lower camera: folds read as drape
+        cam((-1.4,-11.6,3.1),(0.55,0.7,-0.65),lens=62,fstop=7.1)  # 2c4 proven camera
     elif scene_name == 'woodslat':
         # BATCH2-6 Gemini: oak slats over charcoal felt right 60%, plaster left.
         # Rules 1 baseboard, 7 object-coord grain, 10 felt gradient.
@@ -924,7 +924,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=3.0  # 2c3 7.5 clipped white  # 2c saturated on dark floor
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=1.35  # 2c4 overlapping bands stack to white above this  # 2c saturated on dark floor
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
@@ -932,7 +932,7 @@ else:
             nt.links.new(mix.outputs[0],out.inputs['Surface'])
             bpy.ops.mesh.primitive_plane_add(size=1,location=(2.35+i*0.14,-0.75+i*0.30,-1.775+i*0.002),
                                              rotation=(0,0,math.radians(-20-i*5.5)))  # 2c fan spreads diagonally
-            o=bpy.context.object; o.scale=(3.7,0.40,1)  # 2c2 fan ends inside frame; o.data.materials.append(m)  # 2c crisper bands
+            o=bpy.context.object; o.scale=(3.7,0.30,1)  # 2c4 narrower bands, less overlap; o.data.materials.append(m)  # 2c crisper bands
             o.visible_shadow=False
         # 2b incoming beam: soft-alpha gradient plane, no hard 2D edges
         bm=bpy.data.materials.new('beam'); bm.use_nodes=True; nt=bm.node_tree; nt.nodes.clear()
