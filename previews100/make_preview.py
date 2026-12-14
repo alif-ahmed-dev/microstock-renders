@@ -1302,18 +1302,18 @@ else:
             for bp,co in zip(sp.points,pts): bp.co=(*co,1)
             o=bpy.data.objects.new('tube',cu); sc.collection.objects.link(o); o.data.materials.append(material); return o
         if scene_name=='steppingslabs':
-            cyclorama((0.52,0.49,0.43),fz=-1.95)
-            box((2.0,0.35,-1.90),(5.8,3.4,0.10),mat('pale_ground',(0.58,0.55,0.48),rough=0.92),bev=0.04)
-            slate=brushed(mat('slate',(0.075,0.085,0.10),rough=0.72),scale=(14,14,14),strength=0.30,rmin=0.62,rmax=0.86)
-            sand=brushed(mat('sandstone',(0.48,0.36,0.23),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
-            sand2=brushed(mat('sandstone2',(0.55,0.43,0.30),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
-            for (cx,cy,rx,ry,m,seed) in [(1.05,0.75,1.05,0.72,slate,3),(2.45,0.05,1.18,0.80,sand,7),(3.55,0.80,0.95,0.66,sand2,11)]:
+            cyclorama((0.28,0.26,0.22),fz=-1.95)
+            box((2.0,0.35,-1.90),(5.8,3.4,0.10),mat('pale_ground',(0.42,0.39,0.33),rough=0.92),bev=0.04)
+            slate=brushed(mat('slate',(0.045,0.060,0.075),rough=0.72),scale=(14,14,14),strength=0.30,rmin=0.62,rmax=0.86)
+            sand=brushed(mat('sandstone',(0.40,0.27,0.15),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
+            sand2=brushed(mat('sandstone2',(0.48,0.34,0.20),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
+            for (cx,cy,rx,ry,m,seed) in [(0.95,0.80,0.95,0.68,slate,3),(2.35,-0.05,1.05,0.75,sand,7),(3.70,0.85,0.85,0.62,sand2,11)]:
                 rng=random.Random(seed); seg=56; verts=[]; faces=[]
                 for zz in (-1.85,-1.66):
                     for i in range(seg):
                         a=i/seg*math.tau; w=1+0.07*math.sin(a*3+seed)+0.04*math.sin(a*5+seed*2)
                         verts.append((cx+rx*w*math.cos(a),cy+ry*w*math.sin(a),zz))
-                verts.append((cx,cy,-1.64))
+                verts.append((cx,cy,-1.66))
                 for i in range(seg):
                     k=(i+1)%seg; faces.append((i,k,k+seg,i+seg)); faces.append((seg+i,seg+k,2*seg))
                 me=bpy.data.meshes.new('slab'); me.from_pydata(verts,[],faces); me.update()
@@ -1322,7 +1322,7 @@ else:
                 o.data.materials.append(m)
             lights(); cam((-2.0,-12.0,2.3),(0.35,0,-0.7),lens=58,fstop=6.3)
         elif scene_name=='acrylicblocks':
-            cyclorama((0.50,0.47,0.42),fz=-1.95); sc.cycles.transmission_bounces=10; sc.cycles.caustics_refractive=False
+            cyclorama((0.26,0.24,0.21),fz=-1.95); sc.cycles.transmission_bounces=10; sc.cycles.caustics_refractive=False
             box((2.0,0.3,-1.88),(5.6,3.1,0.14),mat('ivory',(0.62,0.58,0.51),rough=0.82),bev=0.04)
             acr=glass('acrylic',(0.93,0.97,0.98),rough=0.05,ior=1.49)
             slate=brushed(mat('slate',(0.055,0.065,0.08),rough=0.78),scale=(14,14,14),strength=0.25,rmin=0.68,rmax=0.88)
@@ -1333,7 +1333,7 @@ else:
             strip((-0.2,-2.2,1.4),(0.45,4.0,1),(1,0.94,0.86),4,rot=(0,math.radians(42),0))
             lights(); cam((-2.0,-12.0,1.6),(0.35,0,-0.45),lens=58,fstop=6.3)
         elif scene_name=='terrazzotray':
-            cyclorama((0.53,0.50,0.45),fz=-1.95)
+            cyclorama((0.29,0.27,0.23),fz=-1.95)
             tz=bpy.data.materials.new('terrazzo'); tz.use_nodes=True; nt=tz.node_tree
             b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=0.62
             tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(3.2,3.2,3.2)
@@ -1370,7 +1370,7 @@ else:
             box((cx,cy-0.05,cz+1.85),(3.5,0.30,0.14),frame,bev=0.03); box((cx,cy-0.05,cz-1.85),(3.5,0.30,0.14),frame,bev=0.03)
             lights(e1=3400); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='whitecolumn':
-            cyclorama((0.36,0.35,0.33),fz=-1.95)
+            cyclorama((0.19,0.18,0.17),fz=-1.95)
             plaster=brushed(mat('plaster',(0.74,0.73,0.70),rough=0.65),scale=(20,20,20),strength=0.08,rmin=0.58,rmax=0.74)
             box((2.35,0.45,-1.82),(2.5,1.9,0.26),plaster,bev=0.04)
             box((2.35,0.45,-1.62),(2.1,1.6,0.16),plaster,bev=0.03)
@@ -1392,7 +1392,7 @@ else:
             strip((-0.6,-3.6,2.2),(0.5,5.0,1),(1,0.95,0.88),5,rot=(0,math.radians(40),0))
             cam((-2.0,-12.2,1.3),(0.35,0,-0.35),lens=58,fstop=7.1)
         elif scene_name=='quiltedlinen':
-            cyclorama((0.52,0.48,0.42),fz=-2.0)
+            cyclorama((0.28,0.25,0.21),fz=-2.0)
             linen=brushed(mat('linen',(0.62,0.55,0.44),rough=0.58,**{'Sheen Weight':0.8,'Sheen Roughness':0.55,'Sheen Color':(1,0.95,0.86,1)}),scale=(110,110,110),strength=0.28,rmin=0.52,rmax=0.72)
             seam=mat('seam',(0.40,0.34,0.26),rough=0.8)
             cx,cz,w,h=2.15,-0.25,3.3,3.5; nx,nz=120,120; verts=[]; faces=[]
@@ -1416,7 +1416,7 @@ else:
                 box((cx,0.50,cz-h/2+h*i/4),(w-0.1,0.06,0.035),seam)
             lights(e1=3200); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='brasslamp':
-            cyclorama((0.38,0.34,0.29),fz=-1.95)
+            cyclorama((0.20,0.18,0.15),fz=-1.95)
             box((2.0,0.3,-1.88),(5.6,3.1,0.14),mat('putty',(0.48,0.43,0.36),rough=0.85),bev=0.04)
             brass=brushed(mat('brass',(0.58,0.40,0.15),rough=0.28,metal=1.0),scale=(30,30,30),strength=0.04,rmin=0.22,rmax=0.36)
             dark=mat('dark',(0.08,0.07,0.06),rough=0.5,metal=0.6)
@@ -1448,7 +1448,7 @@ else:
             w=bpy.context.object; w.scale=(1,1,0.42); bpy.ops.object.shade_smooth(); w.data.materials.append(steel)
             lights(e1=3200,e2=1200); cam((-2.0,-12.0,1.9),(0.35,0,-0.7),lens=58,fstop=6.3)
         elif scene_name=='envelopetag':
-            cyclorama((0.46,0.43,0.39),fz=-1.95)
+            cyclorama((0.25,0.23,0.20),fz=-1.95)
             box((2.0,0.3,-1.90),(5.8,3.3,0.10),mat('surface',(0.55,0.51,0.46),rough=0.88),bev=0.04)
             paper=brushed(mat('paper',(0.76,0.73,0.68),rough=0.78),scale=(220,220,220),strength=0.22,rmin=0.72,rmax=0.86)
             kraft=brushed(mat('kraft',(0.48,0.34,0.20),rough=0.82),scale=(200,200,200),strength=0.25,rmin=0.76,rmax=0.90)
