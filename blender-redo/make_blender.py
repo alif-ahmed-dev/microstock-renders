@@ -384,7 +384,7 @@ elif scene_name == 'crystal':
 
 # ============ 6 GEL BLOBS ============
 elif scene_name == 'gelblobs':
-    backdrop((0.07,0.0,0.19),(0.24,0.02,0.25),(0.01,0.12,0.27), floor_color=(0.03,0.01,0.07), floor_rough=0.07)
+    backdrop((0.05,0.0,0.15),(0.18,0.01,0.20),(0.01,0.09,0.22), floor_color=(0.03,0.01,0.07), floor_rough=0.07)
     def gel(name,color):
         kw = {'Coat Weight':1.0,'Coat Roughness':0.08,'Subsurface Weight':0.22}
         m = mat(name,color,rough=0.14,**kw)
@@ -514,13 +514,13 @@ elif scene_name == 'metalwave':
     # liquid chrome with deep blue-teal tint via fresnel
     m = bpy.data.materials.new('metalwave'); m.use_nodes=True
     nt = m.node_tree; bsdf = nt.nodes['Principled BSDF']
-    bsdf.inputs['Metallic'].default_value = 0.72
-    bsdf.inputs['Roughness'].default_value = 0.20
+    bsdf.inputs['Metallic'].default_value = 0.86
+    bsdf.inputs['Roughness'].default_value = 0.16
     fres = nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value = 1.6
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.06,0.42,0.80,1)
-    ramp.color_ramp.elements[1].position=1.0; ramp.color_ramp.elements[1].color=(0.75,0.95,1.0,1)
-    el=ramp.color_ramp.elements.new(0.5); el.color=(0.05,0.62,0.80,1)
+    ramp.color_ramp.elements[0].position=0.0; ramp.color_ramp.elements[0].color=(0.015,0.22,0.55,1)
+    ramp.color_ramp.elements[1].position=1.0; ramp.color_ramp.elements[1].color=(0.55,0.85,0.98,1)
+    el=ramp.color_ramp.elements.new(0.5); el.color=(0.02,0.42,0.62,1)
     nt.links.new(fres.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs['Base Color'])
     cloth.data.materials.append(m)
     bpy.ops.mesh.primitive_plane_add(size=40,location=(0,3.5,-2.6))
@@ -530,7 +530,7 @@ elif scene_name == 'metalwave':
     strip((0,-3,6.5),(6,0.5,1),(1,1,1),10,rot=(math.radians(40),0,0))
     area((-5,-4,5),1400,6,(0.85,0.95,1)); area((5.5,-3,3.5),900,5,(0.6,0.85,1))
     strip((0,-6.5,2.2),(8,3,1),(0.5,0.78,0.95),3.0,rot=(math.radians(90),0,0))
-    strip((0,1.5,6.5),(8,3.5,1),(0.55,0.85,1.0),5.0,rot=(math.radians(50),0,0))
+    strip((0,1.5,6.5),(8,3.5,1),(0.55,0.85,1.0),2.6,rot=(math.radians(50),0,0))
     point((0,-4,2.5),70,(0.7,0.95,1))
     add_cam((0,-8.6,3.4),(0,0.35,0.0),lens=55,fstop=5.6)
     me = cloth.data
@@ -560,7 +560,7 @@ elif scene_name == 'prism':
     # white beam in from left, ending at prism left face
     beam_m = emit_mat('beam',(1,1,1),5.0)
     beam = box('beam',(-2.55,0,0.72),(1.05,0.028,0.028),beam_m,rot=(0,math.radians(-6),0))
-    glow = box('beamglow',(-2.55,0,0.72),(1.05,0.07,0.07),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-6),0))
+    glow = box('beamglow',(-2.55,0,0.72),(1.05,0.045,0.045),emit_mat('bg2',(0.9,0.95,1.0),0.7),rot=(0,math.radians(-6),0))
     # rainbow fan out right-down, kept inside frame
     rainbow = [(1,0.08,0.05),(1,0.45,0.02),(1,0.85,0.05),(0.1,0.9,0.25),(0.05,0.55,1),(0.25,0.15,0.95),(0.65,0.1,0.9)]
     fan=[]
