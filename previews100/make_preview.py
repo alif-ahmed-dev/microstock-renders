@@ -1130,7 +1130,7 @@ else:
             lights(); cam((-2.0,-12.0,1.5),(0.35,0,-0.45),lens=58,fstop=6.3)
         elif scene_name=='pitcher':
             # 3c Gemini exact: backdrop cooler/darker for tonal separation, handle bevel thicker. Original off-white ceramic kept.
-            cyclorama((0.36,0.35,0.33),fz=-1.95)
+            cyclorama((0.27,0.26,0.24),fz=-1.95)
             box((2.0,0.3,-1.86),(5.4,3.0,0.18),mat('slab',(0.55,0.52,0.47),rough=0.85),bev=0.04)
             cer=brushed(mat('ceramic',(0.74,0.71,0.66),rough=0.5),scale=(30,30,30),strength=0.05,rmin=0.42,rmax=0.58)
             lathe(1.6,0.35,-1.77,[(0.01,0),(0.54,0),(0.70,0.25),(0.75,0.95),(0.60,1.75),(0.43,2.2),(0.41,2.5),(0.52,2.62),(0.47,2.7)],cer)
@@ -1145,19 +1145,19 @@ else:
             # 3c Gemini exact: wider 4x5 array, chamfered rims, medium-dark slate backing (not pitch black), no dense moire grid.
             cyclorama((0.42,0.45,0.48),fz=-2.0)
             steel=brushed(mat('steel',(0.30,0.33,0.36),rough=0.26,metal=1.0),scale=(2,80,2),strength=0.05,rmin=0.18,rmax=0.34)
-            backing=mat('backing',(0.14,0.16,0.18),rough=0.55,metal=0.4)
+            backing=mat('backing',(0.045,0.055,0.065),rough=0.85,metal=0.0)
             box((2.05,0.62,-0.3),(3.4,0.10,3.4),backing,bev=0.03)
             box((2.05,0.55,-0.3),(3.4,0.14,3.4),steel,bev=0.03)
             for ix in range(4):
                 for iz in range(5):
                     x=2.05-0.93+ix*0.62; zz=-0.3-1.24+iz*0.62
-                    cyl((x,0.50,zz),0.165,0.18,backing,rot=(math.radians(90),0,0),verts=48)
+                    cyl((x,0.475,zz),0.165,0.05,backing,rot=(math.radians(90),0,0),verts=48)
                     bpy.ops.mesh.primitive_torus_add(major_radius=0.165,minor_radius=0.032,major_segments=48,minor_segments=12,location=(x,0.45,zz),rotation=(math.radians(90),0,0))
                     bpy.context.object.data.materials.append(steel)
             lights(e1=3200,e2=1200); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='folders':
             # 3c Gemini exact: original 4 kraft/ivory folders, warmer/darker backdrop, rim light, paper-fiber micro-bump rough 0.72.
-            cyclorama((0.38,0.35,0.31),fz=-1.95)
+            cyclorama((0.25,0.23,0.20),fz=-1.95)
             cols=[(0.52,0.36,0.22),(0.74,0.71,0.65),(0.55,0.38,0.24),(0.76,0.73,0.67)]
             z=-1.95
             for i in range(4):
@@ -1175,9 +1175,9 @@ else:
             alu=brushed(mat('alu',(0.40,0.43,0.46),rough=0.28,metal=1.0),scale=(40,40,40),strength=0.03,rmin=0.22,rmax=0.34)
             box((2.05,0.55,-0.45),(3.4,0.28,3.1),plate,bev=0.07)
             cyl((1.55,0.32,0.05),0.66,0.38,alu,rot=(math.radians(90),0,0),verts=96)
-            for i in range(44):
-                a=i/44*math.tau
-                box((1.55+0.67*math.cos(a),0.32,0.05+0.67*math.sin(a)),(0.055,0.40,0.055),alu,rot=(0,-a,0),bev=0.02)
+            for i in range(36):
+                a=i/36*math.tau
+                box((1.55+0.66*math.cos(a),0.32,0.05+0.66*math.sin(a)),(0.085,0.40,0.085),alu,rot=(0,-a,0),bev=0.035)
             sphere((1.55,0.08,0.05),0.16,plate)
             box((1.55,0.10,0.52),(0.06,0.06,0.34),mat('mark',(0.72,0.50,0.16),rough=0.4,metal=0.6))
             cyl((3.05,0.38,-0.75),0.30,0.22,alu,rot=(math.radians(90),0,0),verts=56)
