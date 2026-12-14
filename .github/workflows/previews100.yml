@@ -1,0 +1,43 @@
+name: previews100
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: "batch label"
+        required: true
+        default: "batch1"
+      scenes:
+        description: "comma list"
+        required: true
+        default: "glass,silk,liquid,crystal,chip,chrome,soap,metalwave,gold,droplet"
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [glass, silk, liquid, crystal, chip, chrome, soap, metalwave, gold, droplet]
+    steps:
+      - uses: actions/checkout@v4
+      - name: check selected
+        id: sel
+        run: |
+          if echo ",${{ inputs.scenes }}," | grep -q ",${{ matrix.scene }},"; then echo "run=yes" >> $GITHUB_OUTPUT; else echo "run=no" >> $GITHUB_OUTPUT; fi
+      - name: install blender
+        if: steps.sel.outputs.run == 'yes'
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render hero still
+        if: steps.sel.outputs.run == 'yes'
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python previews100/make_preview.py -- ${{ matrix.scene }} out/${{ matrix.scene }} previews100 48 1920 2>&1 | tail -3
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        if: steps.sel.outputs.run == 'yes'
+        with:
+          name: preview-${{ inputs.batch }}-${{ matrix.scene }}
+          path: out/
+          retention-days: 7
