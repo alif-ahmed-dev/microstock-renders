@@ -87,18 +87,18 @@ const drawMoire: DrawFn = (ctx, p) => {
   // Rocking (oscillating) gratings instead of full spins: seamless and
   // slow enough for 25 Mbps CBR to hold the fine lines at the loop point.
   const rock = Math.sin(a);
-  grating(rock * 0.55, 23, hsl(322, 100, 52, 1), 13, 0);
-  grating(-rock * 0.55 + 0.42, 23, hsl(42, 100, 50, 0.96), 13, 11.5);
-  grating(0.9 + Math.sin(a + 1.3) * 0.8, 37, hsl(172, 100, 52, 0.72), 7.5, 0);
+  grating(rock * 0.38, 27, hsl(322, 100, 52, 1), 15, 0);
+  grating(-rock * 0.38 + 0.42, 27, hsl(42, 100, 50, 0.96), 15, 13.5);
+  grating(0.9 + Math.sin(a + 1.3) * 0.55, 43, hsl(172, 100, 52, 0.66), 8.5, 0);
   // concentric ring moire, centre orbiting on a whole-cycle path
   const ox = CX + Math.cos(a) * 150, oy = CY + Math.sin(a) * 84;
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   for (const [cx, cy, hue] of [[CX, CY, 196], [ox, oy, 322]] as const) {
-    for (let r = 16; r < 760; r += 25) {
+    for (let r = 18; r < 760; r += 31) {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, TAU);
-      ctx.strokeStyle = hsl(hue, 97, 60, 0.42);
+      ctx.strokeStyle = hsl(hue, 97, 60, 0.34);
       ctx.lineWidth = 4.6;
       ctx.stroke();
     }
