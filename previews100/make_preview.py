@@ -123,13 +123,13 @@ else:
         cu.bevel_depth=0.20; cu.bevel_resolution=10; cu.use_fill_caps=True
         sp=cu.splines.new('POLY'); n=90; sp.points.add(n-1)
         for i in range(n):
-            t=i/(n-1); ang=t*math.pi*3.4+0.6; rad=0.78-0.18*t
-            x=2.05+rad*math.cos(ang); y=rad*math.sin(ang)*0.72; z=-1.35+2.9*t
+            t=i/(n-1); ang=t*math.pi*3.4+0.6; rad=0.72-0.16*t
+            x=1.95+rad*math.cos(ang); y=rad*math.sin(ang)*0.72; z=-1.12+2.35*t
             sp.points[i].co=(x,y,z,1)
             sp.points[i].radius=0.55+0.65*math.sin(math.pi*min(1,max(0,t)))**0.7
         ob=bpy.data.objects.new('helix',cu); sc.collection.objects.link(ob); ob.data.materials.append(gm)
         # slim dark plinth grounds the sculpture (intentional object, not floating blob)
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.95, depth=0.14, vertices=64, location=(2.05,0,-1.62))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.95, depth=0.14, vertices=64, location=(1.95,0,-1.40))
         ped=bpy.context.object; bev=ped.modifiers.new('bev','BEVEL'); bev.width=0.03; bev.segments=3
         ped.data.materials.append(mat('plinth',(0.018,0.020,0.026),rough=0.35,metal=0.4))
         area((-4, -4, 4.5), 3000, 6, (1, 0.94, 0.86), look=(2.05, 0, 0.1))
@@ -137,7 +137,7 @@ else:
         strip((-2.5,-3.5,2.2),(0.45,4.2,1),(1,0.95,0.88),9,rot=(0,math.radians(35),math.radians(8)))
         strip((6.2,-2.5,2.4),(0.4,4.0,1),(0.9,0.96,1),9,rot=(0,math.radians(-40),math.radians(-8)))
         strip((2.05,-4.0,5.6),(5.5,1.4,1),(1,0.97,0.92),7,rot=(math.radians(42),0,0))
-        cam((0, -11.5, 1.1), (0.1, 0, 0.0), lens=72, fstop=5.6)
+        cam((0, -11.5, 1.1), (0.1, 0, 0.0), lens=56, fstop=5.6)
     elif scene_name == 'liquid':
         # FINAL CHANCE: two intertwining chrome streams, hard bright/dark reflection
         # contrast (softbox + black negative cards), no hairy bump, no cartoon blob.
@@ -153,8 +153,6 @@ else:
             ob.data.materials.append(chrome); return ob
         stream([(-0.4,0.35,-1.0),(0.55,0.05,-0.05),(1.5,-0.15,0.72),(2.45,0.05,0.28),(3.15,0.3,-0.55)],
                [0.4,0.95,1.3,1.0,0.5], 0.34)
-        stream([(0.1,-0.55,0.95),(1.0,-0.35,0.35),(1.9,-0.5,-0.35),(2.8,-0.3,-0.95)],
-               [0.35,0.8,0.9,0.45], 0.20)
         sphere((3.22,0.3,-0.78),0.30,chrome,scale=(1,1,1.25))  # elongated merging droplet
         # reflection environment: one huge bright softbox overhead, black cards sides
         strip((1.6,-2.6,6.0),(7.5,1.7,1),(1,0.97,0.93),12,rot=(math.radians(38),0,math.radians(-10)))
@@ -209,13 +207,20 @@ else:
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         nt.links.new(fres.outputs['Fac'], mix.inputs['Fac'])
         nt.links.new(transp.outputs[0], mix.inputs[1]); nt.links.new(glossy.outputs[0], mix.inputs[2])
-        nt.links.new(mix.outputs[0], out.inputs['Surface'])
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
+        nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
+        add=nt.nodes.new('ShaderNodeAddShader')
+        nt.links.new(mix.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
+        nt.links.new(add.outputs[0], out.inputs['Surface'])
         sphere((1.95, 0, 0.15), 1.08, m)
         sphere((3.30, 1.9, 1.02), 0.34, m)
         sphere((0.30, 2.3, -0.80), 0.28, m)
-        area((-4, -4, 5), 2200, 7, (1, 0.95, 0.9), look=(1.95, 0, 0.15))
-        area((6, -3, 2.5), 1100, 6, (0.85, 0.92, 1), look=(1.95, 0, 0.15))
-        area((1.9, -2, 7), 900, 6, (1, 0.97, 0.94), look=(1.95, 0, 0.15))
+        for loc,r,col,st in [((-4.5,-4,4.5),1.6,(0.75,0.9,1.0),5),((6.5,-3.5,2.0),1.3,(1.0,0.8,0.95),4),
+                             ((1.9,-3,7),1.8,(1.0,0.95,0.85),4)]:
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=24)
+            sb=bpy.context.object; sb.data.materials.append(emit('softbox',col,st)); sb.visible_camera=False
+        area((-4, -4, 5), 700, 7, (0.8, 0.92, 1), look=(1.95, 0, 0.15))
+        area((6, -3, 2.5), 500, 6, (1, 0.82, 0.95), look=(1.95, 0, 0.15))
         cam((0, -11.5, 1.0), (0.2, 0, 0.0), lens=62, fstop=4.5)
     elif scene_name in ('metalwave', 'gold'):
         # FINAL CHANCE both: amplitude envelope = calm zone ~35% + one focal crest;
@@ -223,15 +228,15 @@ else:
         if scene_name == 'metalwave':
             cyclorama((0.030,0.038,0.050), fz=-2.8)
         else:
-            cyclorama((0.020,0.014,0.008), fz=-2.8)
+            cyclorama((0.040,0.028,0.015), fz=-2.8)
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=120, size=2, location=(0, 0, -0.55))
         wave = bpy.context.object; wave.scale = (7.5, 4.6, 1)
         bpy.ops.object.transform_apply(scale=True)
         for v in wave.data.vertices:
             x, y = v.co.x, v.co.y
             if scene_name == 'metalwave':
-                env = 0.12 + 0.88/(1+math.exp(-(x-0.4)*0.85))       # calm left, crest right
-                v.co.z += env*(0.55*math.sin(x*0.8 + y*0.35) + 0.20*math.sin(x*1.6 - y*0.6 + 1.4))
+                env = 0.18 + 0.82/(1+math.exp(-(x-0.2)*0.55))       # calm left, crest right
+                v.co.z += env*(0.50*math.sin(x*0.75 + y*0.30+0.8) + 0.16*math.sin(x*1.5 - y*0.55 + 1.4))
             else:
                 d = x*0.72 + y*0.55                                   # diagonal crest
                 env = 0.10 + 0.90/(1+math.exp(-(d-0.2)*0.8))         # calm upper-left
@@ -246,11 +251,11 @@ else:
             area((6, -3, 5.0), 800, 6, (0.85, 0.92, 1))
             strip((2.5,-4.5,6.2),(7,1.2,1),(1,0.96,0.90),6,rot=(math.radians(40),0,0))
         else:
-            mm = brushed(mat('gold', (0.83, 0.53, 0.12), rough=0.17, metal=1.0),
+            mm = brushed(mat('gold', (0.92, 0.60, 0.15), rough=0.15, metal=1.0),
                          scale=(1.2,30,1.2), strength=0.05, rmin=0.13, rmax=0.24)
-            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.10,0.07,0.035,1); wb.inputs[1].default_value=0.8
-            area((-5, -4, 5), 2000, 7, (1, 0.88, 0.70))
-            strip((1.5,-5.5,5.8),(8,1.1,1),(1,0.90,0.72),10,rot=(math.radians(48),0,math.radians(-8)))
+            wb=world.node_tree.nodes['Background']; wb.inputs[0].default_value=(0.30,0.20,0.09,1); wb.inputs[1].default_value=1.15
+            area((-5, -4, 5), 3400, 7, (1, 0.88, 0.70))
+            strip((1.5,-5.5,5.8),(8,1.1,1),(1,0.90,0.72),14,rot=(math.radians(48),0,math.radians(-8)))
             strip((-6.5,-3,2.8),(0.5,4.5,1),(1,0.86,0.62),7,rot=(0,math.radians(55),math.radians(10)))
             bpy.ops.mesh.primitive_plane_add(size=1, location=(7.4,-2.5,1.8), rotation=(0,math.radians(-55),0))
             card=bpy.context.object; card.scale=(7,4.5,1)
