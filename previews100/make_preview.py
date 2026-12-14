@@ -810,17 +810,17 @@ else:
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
         cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
-        silk=mat('silk',(0.075,0.032,0.026),rough=0.34,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0.9,-0.55))
-        drape=bpy.context.object; drape.scale=(11.5,7.5,1)  # 2c2 no exposed drape edge; bpy.ops.object.transform_apply(scale=True)
+        silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0.35,-0.55))
+        drape=bpy.context.object; drape.scale=(9.6,6.0,1)  # 2c3 fold wavelength restored; bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
             env=0.25+0.75/(1+math.exp(-(x*0.45-0.2)*0.7))  # calm left, folds right
-            _s=math.sin(x*1.55+y*0.55+0.7*math.sin(y*0.8)); _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
-            v.co.z += env*(0.62*_ridge+0.14*math.sin(x*3.3+y*0.9+1.8)) - 0.18*y*0.12
+            _s=math.sin(x*2.45+y*0.85+0.7*math.sin(y*0.8)); _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
+            v.co.z += env*(0.52*_ridge+0.10*math.sin(x*4.6+y*1.2+1.8)) - 0.18*y*0.12
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
-        area((-6.5,-3.5,4.6),1900,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))
-        area((5.5,-3,3.6),1100,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
+        area((-6.5,-3.5,4.6),950,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))  # 2c3 half light, no pale wash
+        area((5.5,-3,3.6),550,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
         strip((0.8,-5.0,5.8),(9.5,2.4,1),(1,0.95,0.88),3.0,rot=(math.radians(50),0,math.radians(-8)))
         cam((-1.2,-11.8,2.2),(0.55,0.7,-0.65),lens=62,fstop=7.1)  # 2c lower camera: folds read as drape
     elif scene_name == 'woodslat':
@@ -861,7 +861,7 @@ else:
                     k2=(k+1)%np_; faces.append((i*np_+k,j*np_+k,j*np_+k2,i*np_+k2))
             me=bpy.data.meshes.new('ring'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('ring',me); sc.collection.objects.link(o)
-            o.location=(2.05+dy*0.38,dy,0.10); o.rotation_euler=(math.radians(-32),0,math.radians(-16))  # 2c2 tilt about X/Z = ellipse 3/4, Y-spin was in-plane
+            o.location=(2.05+dy*0.38,dy,0.10); o.rotation_euler=(math.radians(-12),0,math.radians(34))  # 2c3 rotate about vertical Z: face turns sideways, true 3/4 ellipse
             o.data.materials.append(mm); return o
         ring(1.50,0.30,0.30,titan,0.42); ring(1.12,0.26,0.26,silver,0.02); ring(0.76,0.22,0.22,titan,-0.34)  # 2c stepped depths
         cyl((2.05,0.15,-1.76),0.95,0.18,titan)  # 2c slim base, no trophy
@@ -924,7 +924,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=7.5  # 2c saturated on dark floor
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=3.0  # 2c3 7.5 clipped white  # 2c saturated on dark floor
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
