@@ -431,127 +431,198 @@ else:
         cam((-2.9,-12.2,1.30),(0.45,0,-0.05),lens=62,fstop=7.1)
 
     elif scene_name == 'carbonseam':
-        # BATCH1g LESSON: tight macro, surface fills frame edge-to-edge.
-        # No floating panel/box, no empty studio backdrop. Carbon weave left,
-        # overlapping titanium plate + seam screws right, diagonal seam.
-        # --- carbon fibre twill shader (checker-masked crossed waves) ---
+        # BATCH1h (Gemini: no kitbash): PURE carbon panel, true 2x2 twill.
+        # Titanium plate + screws deleted. Procedural twill texture: warp tow
+        # floats over 2 weft, under 2, shifted 1 per row = diagonal rib.
+        # Filaments run along each tow; over-tow has no end gap (continuous).
+        S, N = 768, 8
+        cimg = bpy.data.images.new('twill_col', S, S, alpha=False)
+        bimg = bpy.data.images.new('twill_bump', S, S, alpha=False)
+        cpix = [0.0]*(S*S*4); bpix = [0.0]*(S*S*4)
+        for py in range(S):
+            v = py/S; j = int(v*N); fv = v*N-j
+            for pxx in range(S):
+                u = pxx/S; i = int(u*N); fu = u*N-i
+                warp = ((i-j) % 4) < 2
+                if warp:
+                    prof = math.sin(math.pi*fu)**0.75
+                    stripes = 0.88+0.12*math.sin(fu*9*2*math.pi)
+                    edge = min(fu, 1-fu); sheen = 0.80+0.35*fu
+                else:
+                    prof = math.sin(math.pi*fv)**0.75
+                    stripes = 0.88+0.12*math.sin(fv*9*2*math.pi)
+                    edge = min(fv, 1-fv); sheen = 1.12-0.35*fv
+                gap = min(1, edge/0.06)**0.6
+                val = (0.045+0.32*prof)*stripes*sheen*(0.25+0.75*gap)
+                idx = (py*S+pxx)*4
+                cpix[idx:idx+4] = [val*0.92, val*0.97, val*1.08, 1.0]
+                h = prof*gap
+                bpix[idx:idx+4] = [h, h, h, 1.0]
+        cimg.pixels.foreach_set(cpix); bimg.pixels.foreach_set(bpix)
+        bimg.colorspace_settings.name = 'Non-Color'
         cm = bpy.data.materials.new('carbon'); cm.use_nodes = True; nt = cm.node_tree
         b = nt.nodes['Principled BSDF']
-        b.inputs['Metallic'].default_value = 0.25; b.inputs['Roughness'].default_value = 0.34
-        if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.85
-        if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.12
+        b.inputs['Metallic'].default_value = 0.15; b.inputs['Roughness'].default_value = 0.38
+        if 'Coat Weight' in b.inputs: b.inputs['Coat Weight'].default_value = 0.9
+        if 'Coat Roughness' in b.inputs: b.inputs['Coat Roughness'].default_value = 0.10
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
-        mp.inputs['Scale'].default_value = (1, 1, 1)
-        chk = nt.nodes.new('ShaderNodeTexChecker'); chk.inputs['Scale'].default_value = 17
-        chk.inputs['Color1'].default_value = (0.020,0.022,0.026,1)
-        chk.inputs['Color2'].default_value = (0.055,0.060,0.068,1)
-        wv1 = nt.nodes.new('ShaderNodeTexWave'); wv1.wave_type='BANDS'; wv1.bands_direction='X'
-        wv1.inputs['Scale'].default_value = 17; wv1.inputs['Distortion'].default_value = 0
-        wv2 = nt.nodes.new('ShaderNodeTexWave'); wv2.wave_type='BANDS'; wv2.bands_direction='Y'
-        wv2.inputs['Scale'].default_value = 17
-        mixw = nt.nodes.new('ShaderNodeMix'); mixw.data_type='FLOAT'
-        bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.55; bump.inputs['Distance'].default_value=0.015
-        ramp = nt.nodes.new('ShaderNodeMapRange'); ramp.inputs[3].default_value=0.20; ramp.inputs[4].default_value=0.46
-        for src in (chk, wv1, wv2): nt.links.new(tc.outputs['Object'], src.inputs['Vector'])
-        nt.links.new(chk.outputs['Fac'], mixw.inputs[0])
-        nt.links.new(wv1.outputs['Fac'], mixw.inputs[2]); nt.links.new(wv2.outputs['Fac'], mixw.inputs[3])
-        nt.links.new(mixw.outputs[0], bump.inputs['Height']); nt.links.new(bump.outputs[0], b.inputs['Normal'])
-        nt.links.new(mixw.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Roughness'])
-        nt.links.new(chk.outputs['Color'], b.inputs['Base Color'])
-        # carbon sheet: oversized, cropped by frame on every side
-        box((0, 0.25, 0), (13, 0.5, 7.5), cm)
-        # titanium plate overlapping from right, diagonal leading edge
-        ti = brushed(mat('titanium2',(0.42,0.44,0.47),rough=0.30,metal=1.0),
-                     scale=(1.2,34,1.2),strength=0.012,rmin=0.24,rmax=0.34)
-        plate = box((3.55,-0.18,0),(6.4,0.36,8.2),ti,rot=(0,0,math.radians(-7)),bev=0.035)
-        # dark seam shadow strip under plate edge
-        box((0.62,-0.02,0),(0.10,0.06,8.2),mat('seamdark',(0.006,0.006,0.007),rough=0.8),rot=(0,0,math.radians(-7)))
-        # countersunk torx screws along seam (dark socket + slot cross)
-        screw = mat('screw',(0.16,0.17,0.19),rough=0.28,metal=1.0)
-        socket = mat('socket',(0.008,0.008,0.009),rough=0.6,metal=0.4)
-        for i,z in enumerate((-1.25,-0.42,0.42,1.25)):
-            x = 1.18 - math.tan(math.radians(7))*z
-            cyl((x,-0.40,z),0.21,0.10,screw,rot=(math.radians(90),0,0))
-            cyl((x,-0.46,z),0.095,0.06,socket,rot=(math.radians(90),0,0),verts=6)
-        area((-5,-4,3.2),2400,6,(1,0.93,0.84),look=(0.6,0,0))
-        area((5,-3.5,-2.5),700,5,(0.90,0.94,1),look=(2.5,0,0))
-        strip((-1.5,-4.2,3.4),(5.5,0.55,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-12)))
-        cam((-0.9,-9.8,1.0),(0.30,0,-0.05),lens=66,fstop=6.3)
+        mp.inputs['Scale'].default_value = (3.4, 1.9, 1)
+        tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = cimg; tex.extension = 'REPEAT'
+        btex = nt.nodes.new('ShaderNodeTexImage'); btex.image = bimg; btex.extension = 'REPEAT'
+        bump = nt.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value = 0.7; bump.inputs['Distance'].default_value = 0.02
+        ramp = nt.nodes.new('ShaderNodeMapRange')
+        ramp.inputs[1].default_value = 0; ramp.inputs[2].default_value = 1
+        ramp.inputs[3].default_value = 0.46; ramp.inputs[4].default_value = 0.24
+        nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+        nt.links.new(mp.outputs[0], tex.inputs['Vector'])
+        nt.links.new(mp.outputs[0], btex.inputs['Vector'])
+        nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
+        nt.links.new(btex.outputs['Color'], bump.inputs['Height'])
+        nt.links.new(bump.outputs[0], b.inputs['Normal'])
+        nt.links.new(btex.outputs['Color'], ramp.inputs[0])
+        nt.links.new(ramp.outputs[0], b.inputs['Roughness'])
+        # gently curved automotive-style panel, cropped by frame on all sides
+        NX, NZ = 96, 54; verts = []; faces = []; uvs = []
+        for iz in range(NZ+1):
+            z = -4.2 + 8.4*iz/NZ
+            for ix in range(NX+1):
+                x = -7.5 + 15.0*ix/NX
+                y = 0.85*(x/7.5)**2 + 0.22*math.sin(x*0.32+z*0.18) - 0.35
+                verts.append((x, y, z)); uvs.append((ix/NX, iz/NZ))
+        for iz in range(NZ):
+            for ix in range(NX):
+                a = iz*(NX+1)+ix
+                faces.append((a, a+1, a+NX+2, a+NX+1))
+        me = bpy.data.meshes.new('panel'); me.from_pydata(verts, [], faces); me.update()
+        uv = me.uv_layers.new(name='UV')
+        for loop in me.loops: uv.data[loop.index].uv = uvs[loop.vertex_index]
+        for poly in me.polygons: poly.use_smooth = True
+        panel = bpy.data.objects.new('panel', me); sc.collection.objects.link(panel)
+        panel.data.materials.append(cm)
+        # diagonal softbox sweep = clearcoat highlight travelling across weave
+        strip((-1.8,-4.6,3.6),(6.5,0.7,1),(1,0.95,0.88),11,rot=(math.radians(46),0,math.radians(-16)))
+        strip((4.6,-4.2,-2.6),(4.5,0.5,1),(0.88,0.93,1),6,rot=(math.radians(58),0,math.radians(-16)))
+        area((-5,-4.5,3.4),2000,6,(1,0.93,0.84),look=(0.4,0,0))
+        area((5.5,-4,-2.2),500,5,(0.90,0.94,1),look=(1.5,0,0))
+        cam((-1.1,-10.4,1.15),(0.35,0,-0.05),lens=64,fstop=7.1)
     elif scene_name == 'fiberport':
-        # BATCH1g: faceplate fills whole frame; port macro right-of-centre,
-        # cable exits frame bottom-right. No floating object, no backdrop.
-        face = brushed(mat('faceplate',(0.030,0.032,0.037),rough=0.42,metal=0.85),
+        # BATCH1h (Gemini: no kitbash): angled multiport patch panel, slim
+        # strands. Giant speaker-port + thick cable + corner screws deleted.
+        cyclorama((0.014,0.017,0.023), fz=-2.4)
+        face = brushed(mat('faceplate',(0.032,0.034,0.039),rough=0.42,metal=0.85),
                        scale=(55,1.5,1.5),strength=0.05,rmin=0.32,rmax=0.50)
-        box((0,0.30,0),(13,0.6,7.5),face)
-        steel = mat('portsteel',(0.48,0.50,0.54),rough=0.24,metal=1.0)
-        darkm = mat('portdark',(0.014,0.015,0.018),rough=0.34,metal=0.85)
-        px, pz = 1.35, 0.30
-        # recessed circular well + stepped rings (torus = open, no cap hiding centre)
-        cyl((px,-0.02,pz),1.72,0.10,mat('well',(0.010,0.011,0.013),rough=0.55,metal=0.5),rot=(math.radians(90),0,0))
-        for rr,mm,yy,m_ in [(1.62,0.14,-0.10,steel),(1.34,0.11,-0.20,darkm),(1.08,0.10,-0.30,steel)]:
-            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=mm,major_segments=128,minor_segments=20,location=(px,yy,pz),rotation=(math.radians(90),0,0))
-            bpy.context.object.data.materials.append(m_)
-        # knurl ticks on outer ring
-        for i in range(72):
-            a=i/72*math.tau
-            box((px+1.62*math.cos(a),-0.16,pz+1.62*math.sin(a)),(0.05,0.14,0.09),darkm,rot=(0,-a,0),bev=0.01)
-        # ceramic ferrule + fibre core (warm amber point, restrained)
-        cyl((px,-0.34,pz),0.46,0.22,mat('ceramic',(0.72,0.70,0.66),rough=0.32,metal=0.0),rot=(math.radians(90),0,0))
-        cyl((px,-0.47,pz),0.22,0.08,darkm,rot=(math.radians(90),0,0))
-        cyl((px,-0.52,pz),0.075,0.05,emit('fibre',(1.0,0.62,0.22),2.6),rot=(math.radians(90),0,0))
-        # second smaller port cropped by left frame edge (depth, not floating)
-        cyl((-2.75,-0.02,1.05),0.80,0.10,darkm,rot=(math.radians(90),0,0))
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.74,minor_radius=0.08,major_segments=96,minor_segments=16,location=(-2.75,-0.14,1.05),rotation=(math.radians(90),0,0))
-        bpy.context.object.data.materials.append(steel)
-        cyl((-2.75,-0.20,1.05),0.28,0.14,mat('ceramic2',(0.66,0.64,0.60),rough=0.35),rot=(math.radians(90),0,0))
-        # corner screws cropped by frame
-        for sx,sz in [(-3.35,1.55),(-3.35,-1.45)]:
-            cyl((sx,-0.06,sz),0.17,0.10,steel,rot=(math.radians(90),0,0))
-            box((sx,-0.12,sz),(0.22,0.05,0.045),darkm,rot=(0,math.radians(28),0))
-        # thick cable from port sweeping out bottom-right, grounded on plate
-        cu=bpy.data.curves.new('cable','CURVE'); cu.dimensions='3D'
-        cu.bevel_depth=0.20; cu.bevel_resolution=10; cu.use_fill_caps=True
-        sp=cu.splines.new('BEZIER'); pts=[(px+0.7,-0.75,pz-1.15),(3.1,-0.95,-1.15),(4.6,-1.0,-2.3),(6.2,-1.0,-3.4)]
-        sp.bezier_points.add(len(pts)-1)
-        for bp,co in zip(sp.bezier_points,pts):
-            bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
-        cob=bpy.data.objects.new('cable',cu); sc.collection.objects.link(cob)
-        cob.data.materials.append(mat('cablem',(0.016,0.016,0.018),rough=0.52,metal=0.05))
-        area((-4.5,-4,3.6),2300,6,(1,0.94,0.86),look=(px,0,pz))
-        area((5.5,-3,-2.0),650,5,(0.90,0.94,1),look=(px,0,pz))
-        strip((-2.2,-4.0,3.2),(4.8,0.5,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-10)))
-        cam((-1.0,-10.6,1.05),(0.35,0,0.05),lens=62,fstop=6.3)
+        box((0.9,0.42,0),(7.8,0.55,3.7),face,bev=0.03)
+        box((0.9,0.16,1.72),(7.8,0.10,0.16),mat('rail',(0.10,0.105,0.11),rough=0.35,metal=0.9),bev=0.02)
+        graphite = mat('socket',(0.016,0.017,0.020),rough=0.45,metal=0.4)
+        holem = mat('hole',(0.004,0.004,0.005),rough=0.7,metal=0.1)
+        plugm = mat('plug',(0.075,0.14,0.24),rough=0.38,metal=0.05)
+        labelm = mat('label',(0.42,0.43,0.42),rough=0.6,metal=0.1)
+        strand_mats = [mat('strand_y',(0.52,0.40,0.13),rough=0.45,metal=0.0),
+                       mat('strand_a',(0.09,0.32,0.33),rough=0.45,metal=0.0)]
+        for row, pz in enumerate((0.88, -0.58)):
+            for col in range(6):
+                px = -2.05 + col*1.18
+                box((px,0.12,pz),(0.94,0.10,0.82),graphite,bev=0.02)
+                box((px,0.06,pz+0.52),(0.52,0.04,0.075),labelm)
+                plugged = not (row == 1 and col >= 4)
+                for dx in (-0.22, 0.22):
+                    box((px+dx,0.05,pz),(0.34,0.14,0.48),graphite,bev=0.015)
+                    box((px+dx,-0.03,pz),(0.20,0.06,0.30),holem)
+                    if not plugged: continue
+                    box((px+dx,-0.26,pz),(0.26,0.42,0.34),plugm,bev=0.02)
+                    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.105, radius2=0.052,
+                        depth=0.40, location=(px+dx,-0.66,pz), rotation=(math.radians(90),0,0))
+                    boot = bpy.context.object; bpy.ops.object.shade_smooth()
+                    boot.data.materials.append(strand_mats[row])
+                    # slim strand: organised parallel sweep down out of frame
+                    sway = 0.10*math.sin(col*1.7+dx*4)
+                    cu = bpy.data.curves.new('strand','CURVE'); cu.dimensions = '3D'
+                    cu.bevel_depth = 0.030; cu.bevel_resolution = 6; cu.use_fill_caps = True
+                    sp = cu.splines.new('BEZIER')
+                    pts = [(px+dx,-0.86,pz),(px+dx+0.06,-1.25,pz-0.38),
+                           (px+dx+0.30+sway,-1.45,pz-1.25),(px+dx+0.72+sway,-1.55,pz-2.55)]
+                    sp.bezier_points.add(len(pts)-1)
+                    for bp,co in zip(sp.bezier_points,pts):
+                        bp.co = co; bp.handle_left_type = 'AUTO'; bp.handle_right_type = 'AUTO'
+                    sob = bpy.data.objects.new('strand',cu); sc.collection.objects.link(sob)
+                    sob.data.materials.append(strand_mats[row])
+        area((-4.5,-4.5,3.8),2400,6,(1,0.94,0.86),look=(0.9,0,0.1))
+        area((6,-3.5,-1.8),650,5,(0.90,0.94,1),look=(1.4,0,0))
+        strip((-2.4,-4.2,3.4),(5.0,0.5,1),(1,0.95,0.88),8,rot=(math.radians(45),0,math.radians(-10)))
+        cam((-5.4,-9.6,2.3),(0.85,0,-0.25),lens=58,fstop=5.6)
     elif scene_name == 'concretecorner':
-        # BATCH1g: architectural corner fills frame — concrete wall left,
-        # steel flange right, bolted seam, raking light. Nothing floats.
-        conc = brushed(mat('concrete',(0.125,0.122,0.115),rough=0.88,metal=0.0),
-                       scale=(16,16,16),strength=0.85,rmin=0.72,rmax=0.95)
-        # left wall plane oversized/cropped; slight angle = real corner
-        box((-2.6,0.55,0),(8.6,0.7,7.6),conc,rot=(0,0,0))
-        # formwork panel seams (thin recessed dark lines) + tie holes
-        seam = mat('formseam',(0.10,0.098,0.092),rough=0.9)
-        box((-2.2,0.17,0),(0.035,0.06,7.6),seam)
-        box((-2.6,0.17,1.35),(8.6,0.06,0.035),seam)
-        holem = mat('tiehole',(0.045,0.043,0.040),rough=0.95)
-        for hx,hz in [(-3.6,2.25),(-0.8,2.25),(-3.6,-0.55),(-0.8,-0.55),(-3.6,-2.2)]:
-            cyl((hx,0.16,hz),0.13,0.08,holem,rot=(math.radians(90),0,0))
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.13,minor_radius=0.018,major_segments=48,minor_segments=8,location=(hx,0.13,hz),rotation=(math.radians(90),0,0))
-            bpy.context.object.data.materials.append(seam)
-        # right steel flange plate, proud of wall, cropped right/top/bottom
-        steel = brushed(mat('flange',(0.085,0.088,0.092),rough=0.46,metal=1.0),
-                        scale=(1.4,42,1.4),strength=0.10,rmin=0.34,rmax=0.58)
-        box((3.55,-0.05,0),(4.6,0.55,8.0),steel,bev=0.03)
-        # shadow gap between concrete and steel
-        box((1.22,0.10,0),(0.14,0.30,8.0),mat('gap',(0.008,0.008,0.008),rough=0.95))
-        # hex bolts down the flange with washers
-        bolt = mat('bolt',(0.34,0.35,0.37),rough=0.30,metal=1.0)
-        for bz in (-1.25,-0.42,0.42,1.25):
-            cyl((2.05,-0.38,bz),0.30,0.10,bolt,rot=(math.radians(90),0,0))
-            cyl((2.05,-0.52,bz),0.21,0.20,bolt,rot=(math.radians(90),0,0),verts=6)
-        area((-6,-3.2,3.4),3000,6,(1,0.90,0.78),look=(0.4,0,0))   # raking key
-        area((5,-4,-2.6),600,5,(0.90,0.94,1),look=(3.2,0,0))
-        strip((-3.4,-3.6,3.6),(4.6,0.5,1),(1,0.92,0.80),7,rot=(math.radians(48),0,math.radians(-14)))
-        cam((-1.3,-10.2,1.05),(0.45,0,-0.05),lens=64,fstop=7.1)
+        # BATCH1h (Gemini: no kitbash): TRUE architectural corner — two
+        # concrete walls meeting, floor, diagonal shadow play. Steel flange
+        # + hex bolts deleted entirely.
+        # board-formed concrete texture (noise + plank lines + grain)
+        S = 512
+        rng = random.Random(11)
+        grids = {}
+        for oct_ in (4, 8, 16, 32, 64):
+            grids[oct_] = [[rng.random() for _ in range(oct_+1)] for _ in range(oct_+1)]
+        def vnoise(u, v, oct_):
+            g = grids[oct_]; x, y = u*oct_, v*oct_
+            ix, iy = int(x) % oct_, int(y) % oct_; fx, fy = x-int(x), y-int(y)
+            sx, sy = fx*fx*(3-2*fx), fy*fy*(3-2*fy)
+            a = g[iy][ix]*(1-sx)+g[iy][ix+1]*sx
+            bb = g[iy+1][ix]*(1-sx)+g[iy+1][ix+1]*sx
+            return a*(1-sy)+bb*sy
+        cimg = bpy.data.images.new('concrete_col', S, S, alpha=False)
+        cpix = [0.0]*(S*S*4)
+        for py in range(S):
+            v = py/S
+            plank = int(v*6); pv = v*6-plank
+            line = min(1, min(pv, 1-pv)/0.035)**0.5
+            for pxx in range(S):
+                u = pxx/S
+                n = (0.42*vnoise(u,v,4)+0.26*vnoise(u,v,8)+0.18*vnoise(u,v,16)
+                     +0.09*vnoise(u,v,32)+0.05*vnoise(u,v,64))
+                grain = 0.96+0.07*math.sin((u*220+18*vnoise(u,v,8))*2*math.pi)
+                val = (0.34+0.30*n)*grain*(0.55+0.45*line)
+                idx = (py*S+pxx)*4
+                cpix[idx:idx+4] = [val*1.02, val*0.99, val*0.94, 1.0]
+        cimg.pixels.foreach_set(cpix)
+        conc = bpy.data.materials.new('concrete'); conc.use_nodes = True; nt = conc.node_tree
+        b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.92
+        tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+        mp.inputs['Scale'].default_value = (1.6, 1.1, 1)
+        tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = cimg; tex.extension = 'REPEAT'
+        bump = nt.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.03
+        nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+        nt.links.new(mp.outputs[0], tex.inputs['Vector'])
+        nt.links.new(tex.outputs['Color'], b.inputs['Base Color'])
+        nt.links.new(tex.outputs['Color'], bump.inputs['Height'])
+        nt.links.new(bump.outputs[0], b.inputs['Normal'])
+        floor_m = brushed(mat('floorconc',(0.055,0.053,0.050),rough=0.55,metal=0.05),
+                          scale=(14,14,14),strength=0.4,rmin=0.40,rmax=0.68)
+        # front wall (left, warm) + side wall (right, receding) = real corner
+        box((-2.9,0.9,0.4),(8.4,0.8,6.0),conc)          # front face y=0.5, edge x=1.3
+        box((1.7,4.2,0.4),(0.8,7.4,6.0),conc)           # inner face x=1.3
+        box((-1.0,2.2,-2.62),(16,14,0.15),floor_m)      # floor meets both walls
+        seam = mat('formseam',(0.075,0.073,0.068),rough=0.92)
+        holem = mat('tiehole',(0.030,0.029,0.027),rough=0.95)
+        for hz in (1.05, -0.75):                        # formwork seams, front
+            box((-2.9,0.485,hz),(8.4,0.04,0.035),seam)
+            box((1.285,4.2,hz),(0.04,7.4,0.035),seam)   # ...and side, aligned
+        box((-2.6,0.485,0.4),(0.035,0.04,6.0),seam)
+        for hx in (-5.6,-3.6,-1.6,0.4):                 # tie holes, front grid
+            for hz in (1.95,0.15,-1.65):
+                cyl((hx,0.47,hz),0.09,0.07,holem,rot=(math.radians(90),0,0))
+        for hy in (2.1,4.1,6.1):                        # tie holes, side grid
+            for hz in (1.95,0.15,-1.65):
+                cyl((1.27,hy,hz),0.09,0.07,holem,rot=(0,math.radians(90),0))
+        # diagonal shadow: off-camera blocker between key light and front wall
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(-4.6,-3.4,3.1),
+                                         rotation=(math.radians(18),math.radians(24),math.radians(-32)))
+        blocker = bpy.context.object; blocker.scale = (5.5,3.2,1)
+        blocker.data.materials.append(mat('blocker',(0.01,0.01,0.01),rough=1.0))
+        blocker.visible_camera = False
+        area((-6.5,-4.5,5.2),4200,5,(1,0.89,0.76),look=(-0.6,0.4,0.2))  # warm key
+        area((4.5,-5.5,1.2),500,6,(0.88,0.93,1),look=(1.6,3.5,0.2))     # cool fill into corner
+        strip((-4.2,-4.0,4.4),(4.4,0.45,1),(1,0.92,0.80),6,rot=(math.radians(50),0,math.radians(-14)))
+        cam((-2.1,-10.6,1.25),(0.25,0.6,-0.15),lens=60,fstop=7.1)
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
