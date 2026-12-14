@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [glass, silk, liquid, crystal, chip, chrome, soap, metalwave, gold, droplet, aperture, cnc, ribbedglass, plinth, louvers, carbonseam, fiberport, concretecorner, flutedpedestal, goldsteps, glasscards, terracottaarch, silkdrape, woodslat, precisionrings, balancesculpture, prism, ceramictile, glassorbs, velvetfold, marbleslab, ceramicvases, icecrystal, pearlpyramid, glasstubes, inkswirl, coppertorus, linenwave]
+        scene: [glass, silk, liquid, crystal, chip, chrome, soap, metalwave, gold, droplet, aperture, cnc, ribbedglass, plinth, louvers, carbonseam, fiberport, concretecorner, flutedpedestal, goldsteps, glasscards, terracottaarch, silkdrape, woodslat, precisionrings, balancesculpture, prism, ceramictile, glassorbs, velvetfold, marbleslab, ceramicvases, icecrystal, pearlpyramid, glasstubes, inkswirl, coppertorus, linenwave, riverstones, pitcher, perforated, folders, toggle, rattan, beaker, pleatfan, coppervalve, pastcubes]
     steps:
       - uses: actions/checkout@v4
       - name: check selected
