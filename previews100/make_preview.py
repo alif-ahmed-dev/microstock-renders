@@ -77,6 +77,15 @@ else:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=64, ring_count=48)
         o = bpy.context.object; o.scale = scale; bpy.ops.object.shade_smooth()
         o.data.materials.append(material); return o
+    def box(loc, scale, material, rot=(0,0,0), bev=0.0):
+        bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
+        o=bpy.context.object; o.dimensions=scale; bpy.ops.object.transform_apply(scale=True)
+        if bev:
+            m=o.modifiers.new('bev','BEVEL'); m.width=bev; m.segments=3
+        o.data.materials.append(material); return o
+    def cyl(loc, r, depth, material, rot=(0,0,0), verts=72):
+        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, vertices=verts, location=loc, rotation=rot)
+        o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(material); return o
     def studio_strips(cx=1.6):
         strip((-4.5, -2.5, 3.2), (3.2, 0.5, 1), (1, 0.9, 0.78), 6, rot=(0, math.radians(58), math.radians(25)))
         strip((6.5, -2.5, 2.6), (3.2, 0.5, 1), (0.9, 0.94, 1), 5, rot=(0, math.radians(-58), math.radians(-25)))
@@ -287,6 +296,101 @@ else:
         strip((4.8,-2.5,3.6),(3,0.4,1),(0.9,0.96,1),7,rot=(0,math.radians(-55),math.radians(-18)))
         strip((0.5,-5.5,5.2),(10,3,1),(0.85,0.92,1),5,rot=(math.radians(50),0,0))
         cam((0, -10.8, 1.8), (0.2, 0, -0.4), lens=62, fstop=3.5)
+
+    elif scene_name == 'aperture':
+        # SPARE: macro lens aperture — buyer: photography/optics tech.
+        # Intentional grounded product, right-third, left negative space, no blob.
+        cyclorama((0.030,0.038,0.050), fz=-1.57)
+        cx, cz = 1.95, 0.05
+        barrel = brushed(mat('barrel',(0.020,0.021,0.024),rough=0.42,metal=0.65),scale=(30,2,30),strength=0.10,rmin=0.34,rmax=0.50)
+        darkm = mat('darkmetal',(0.012,0.013,0.016),rough=0.30,metal=0.8)
+        brass = mat('brass',(0.55,0.38,0.16),rough=0.28,metal=1.0)
+        cyl((cx,0.35,cz),1.55,1.7,barrel,rot=(math.radians(90),0,0))
+        cyl((cx,-0.62,cz),1.63,0.38,darkm,rot=(math.radians(90),0,0))
+        cyl((cx,-0.86,cz),1.34,0.16,darkm,rot=(math.radians(90),0,0))
+        # knurled focus ring
+        for i in range(72):
+            a=i/72*math.tau
+            box((cx+1.60*math.cos(a),-0.18,cz+1.60*math.sin(a)),(0.075,0.52,0.10),darkm,rot=(0,-a,0))
+        # brass accent ring
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.56,minor_radius=0.022,major_segments=96,minor_segments=12,location=(cx,-0.44,cz),rotation=(math.radians(90),0,0))
+        bpy.context.object.data.materials.append(brass)
+        # warm glow deep inside + aperture blades forming iris hole
+        cyl((cx,-0.70,cz),0.46,0.04,emit('glow',(1.0,0.62,0.28),2.6),rot=(math.radians(90),0,0))
+        bladem = mat('blade',(0.008,0.009,0.011),rough=0.38,metal=0.7)
+        for i in range(9):
+            a=i/9*math.tau
+            box((cx+0.78*math.cos(a),-0.80,cz+0.78*math.sin(a)),(1.05,0.03,0.62),bladem,rot=(0,-a+0.62,0))
+        # front glass element, coated teal tint
+        sc.cycles.transmission_bounces=12
+        cyl((cx,-0.96,cz),1.24,0.07,glass('lensglass',(0.72,0.92,0.90),rough=0.025,ior=1.52),rot=(math.radians(90),0,0))
+        area((-4,-4,4.5),2200,6,(1,0.94,0.86),look=(cx,0,cz))
+        area((6.5,-3,3),1100,5,(0.88,0.94,1),look=(cx,0,cz))
+        strip((-2.2,-3.5,2.6),(0.4,4.0,1),(1,0.95,0.88),8,rot=(0,math.radians(35),math.radians(10)))
+        cam((-1.4,-11.5,1.7),(0.35,0,-0.05),lens=60,fstop=5.6)
+    elif scene_name == 'cnc':
+        # SPARE: CNC machined aluminium part — buyer: industrial/manufacturing.
+        cyclorama((0.045,0.055,0.068), fz=-1.32)
+        alu = brushed(mat('alu',(0.62,0.65,0.68),rough=0.30,metal=1.0),scale=(1.5,40,1.5),strength=0.06,rmin=0.22,rmax=0.38)
+        alu_dark = mat('aludark',(0.30,0.32,0.35),rough=0.42,metal=1.0)
+        holem = mat('hole',(0.010,0.011,0.013),rough=0.5,metal=0.6)
+        box((1.75,0,-0.78),(3.5,2.25,1.08),alu,bev=0.05)
+        # milled pocket (recessed floor + walls read via darker inset)
+        box((1.75,0,-0.26),(2.55,1.45,0.10),alu_dark,bev=0.03)
+        box((1.75,0,-0.20),(2.35,1.28,0.06),alu,bev=0.02)
+        # central boss with bore
+        cyl((1.75,0,-0.02),0.58,0.34,alu)
+        cyl((1.75,0,0.10),0.30,0.14,holem)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.30,minor_radius=0.028,major_segments=64,minor_segments=10,location=(1.75,0,0.16))
+        bpy.context.object.data.materials.append(alu_dark)
+        # toolpath arcs on pocket floor
+        for r in (0.72,0.86,1.00):
+            bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=0.012,major_segments=96,minor_segments=8,location=(1.75,0,-0.165))
+            t=bpy.context.object; t.scale=(1.25,0.72,0.5); t.data.materials.append(alu_dark)
+        # corner bolt holes with chamfer rings
+        for dx,dy in [(-1.42,-0.82),(1.42,-0.82),(-1.42,0.82),(1.42,0.82)]:
+            cyl((1.75+dx,dy,-0.22),0.145,0.10,holem)
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.16,minor_radius=0.022,major_segments=48,minor_segments=10,location=(1.75+dx,dy,-0.20))
+            bpy.context.object.data.materials.append(alu_dark)
+        # side machining grooves
+        for i in range(4):
+            box((1.75,-1.135,-1.05+i*0.22),(3.3,0.02,0.035),alu_dark)
+        area((-5,-3,4.5),2600,7,(1,0.93,0.84),look=(1.75,0,-0.4))
+        area((6,-2.5,3.5),1000,5,(0.88,0.94,1),look=(1.75,0,-0.4))
+        strip((1.75,-4.5,5.8),(7,1.1,1),(1,0.96,0.90),7,rot=(math.radians(42),0,0))
+        cam((-2.2,-10.5,3.4),(0.25,0,-0.55),lens=60,fstop=5.6)
+    elif scene_name == 'ribbedglass':
+        # SPARE: frosted ribbed (fluted) glass panel — buyer: architecture/interior.
+        # Bright warm studio (palette variety), panel right, calm wall left.
+        cyclorama((0.20,0.185,0.16), fz=-1.92)
+        sc.cycles.transmission_bounces=12
+        frost = glass('frost',(0.96,0.93,0.86),rough=0.38,ior=1.5)
+        bronze = mat('bronze',(0.16,0.11,0.07),rough=0.35,metal=1.0)
+        # warm glow behind panel
+        box((2.15,0.62,0),(2.9,0.08,3.7),emit('backglow',(1.0,0.82,0.58),3.2))
+        for i in range(10):
+            cyl((0.95+i*0.27,0.18,0),0.155,3.62,frost,verts=48)
+        box((2.17,0.18,1.90),(3.05,0.34,0.16),bronze,bev=0.02)
+        box((2.17,0.18,-1.90),(3.05,0.34,0.16),bronze,bev=0.02)
+        box((0.68,0.18,0),(0.14,0.34,3.95),bronze,bev=0.02)
+        box((3.66,0.18,0),(0.14,0.34,3.95),bronze,bev=0.02)
+        area((-4.5,-4,4),1500,6,(1,0.95,0.88),look=(0.5,0,0))
+        area((5,-3,3),700,5,(1,0.92,0.80),look=(2.2,0,0))
+        cam((-0.6,-11.5,0.9),(0.35,0,-0.05),lens=58,fstop=6.0)
+    elif scene_name == 'plinth':
+        # SPARE: dark stone plinth — buyer: product display / luxury editorial.
+        # Bright warm studio, stepped basalt, left negative space for product/text.
+        cyclorama((0.30,0.27,0.23), fz=-1.72)
+        stone = brushed(mat('basalt',(0.028,0.029,0.032),rough=0.62,metal=0.05),scale=(7,7,7),strength=0.35,rmin=0.52,rmax=0.72)
+        stone2 = brushed(mat('basalt2',(0.040,0.041,0.045),rough=0.55,metal=0.05),scale=(9,9,9),strength=0.30,rmin=0.45,rmax=0.65)
+        brass = mat('brass',(0.55,0.38,0.16),rough=0.30,metal=1.0)
+        box((1.90,0,-1.54),(2.70,1.85,0.36),stone,bev=0.03)
+        box((1.90,0,-0.82),(2.15,1.48,1.10),stone2,bev=0.03)
+        box((1.90,0,-0.13),(2.42,1.66,0.30),stone,bev=0.025)
+        box((1.90,-0.845,-0.13),(2.42,0.02,0.045),brass)  # brass inlay line, front
+        area((-4.5,-4,5),2400,7,(1,0.94,0.86),look=(1.9,0,-0.6))
+        area((6,-3,3),800,5,(0.92,0.95,1),look=(1.9,0,-0.6))
+        cam((-1.2,-11.5,1.9),(0.30,0,-0.55),lens=60,fstop=5.6)
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
