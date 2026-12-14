@@ -181,7 +181,7 @@ else:
         SEG2=64; verts2=[]; faces2=[]
         for rr,zz in prof:
             for i in range(SEG2):
-                a=i/SEG2*math.tau; verts2.append((1.15+rr*math.cos(a),rr*math.sin(a),-0.24+zz))  # droplet fully inside frame
+                a=i/SEG2*math.tau; verts2.append((1.15+rr*math.cos(a),rr*math.sin(a),-0.02+zz))  # droplet aligned over dome WITH air gap (no pawn merge), inside frame
         for k in range(len(prof)-1):
             for i in range(SEG2):
                 a=k*SEG2+i; b=k*SEG2+(i+1)%SEG2; faces2.append((a,b,b+SEG2,a+SEG2))
