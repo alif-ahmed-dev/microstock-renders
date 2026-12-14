@@ -722,7 +722,7 @@ else:
         # floor, left 45% copy. Rules 1 anchored base, 3 samples, 8 hero ~45%.
         cyclorama((0.52,0.50,0.44), fz=-1.95)
         sc.cycles.transmission_bounces=12
-        frost=glass('frostsage',(0.62,0.74,0.68),rough=0.20,ior=1.48)
+        frost=glass('frostsage',(0.42,0.58,0.50),rough=0.28,ior=1.48)
         frost2=glass('frostclear',(0.90,0.96,0.94),rough=0.34,ior=1.48)
         cream=brushed(mat('ivorytrav',(0.58,0.54,0.46),rough=0.72),scale=(10,10,10),strength=0.18,rmin=0.6,rmax=0.85)
         # sage arch partition behind hero (extruded profile, grounded on floor)
@@ -745,7 +745,7 @@ else:
             cyl((2.15+0.74*math.cos(a),0.74*math.sin(a),-0.62),0.055,2.32,frost2,verts=20)
         cyl((2.15,0,0.62),0.94,0.16,cream)
         area((-5,-4.5,5.2),3200,7,(1,0.95,0.88),look=(2.15,0,-0.5))
-        area((2.15,3.4,1.6),1500,5,(0.88,0.97,0.92),look=(2.15,0,-0.6))  # backlight through flutes, no black ribs
+        area((2.15,3.4,1.6),650,5,(0.88,0.97,0.92),look=(2.15,0,-0.6))  # backlight through flutes, no black ribs
         area((6.5,-3.5,2.6),900,6,(0.92,0.97,1),look=(2.15,0,-0.5))
         strip((-3.2,-4.6,4.4),(5.5,1.6,1),(1,0.96,0.90),3.2,rot=(math.radians(46),0,math.radians(-10)))  # wide softbox, rule 5/9
         cam((-2.0,-12.6,1.5),(0.30,0,-0.25),lens=58,fstop=6.3)
@@ -765,6 +765,7 @@ else:
         area((6.5,-3.5,3.0),1000,6,(0.95,0.95,0.97),look=(2.0,0,-0.7))
         strip((0.5,-5.0,5.6),(9,2.2,1),(1,0.94,0.84),3.0,rot=(math.radians(48),0,0))
         strip((-4.8,-4.2,2.4),(2.4,5,1),(1,0.92,0.80),2.4,rot=(0,math.radians(48),math.radians(10)))
+        strip((1.8,-7.2,1.4),(11,5.5,1),(0.98,0.90,0.78),1.5,rot=(math.radians(90),0,0))  # big front card: metal sides never reflect black world
         area((0.5,-7.5,1.2),2200,8,(1,0.94,0.86),look=(2.0,0,-0.7))  # front fill kills black side gaps
         cam((-1.7,-12.8,1.9),(0.55,0,-0.55),lens=58,fstop=6.3)
     elif scene_name == 'glasscards':
@@ -790,7 +791,7 @@ else:
         # BATCH2-4 Gemini: terracotta archway, sand niche, diagonal sun.
         # Rule 2 shadow only from visible arch; left copy space.
         cyclorama((0.55,0.47,0.38), fz=-2.0)
-        terra=brushed(mat('terracotta',(0.34,0.145,0.085),rough=0.92),scale=(14,14,14),strength=0.30,rmin=0.82,rmax=0.98)
+        terra=brushed(mat('terracotta',(0.27,0.105,0.06),rough=0.92),scale=(14,14,14),strength=0.30,rmin=0.82,rmax=0.98)
         sand=brushed(mat('sandplaster',(0.62,0.54,0.42),rough=0.95),scale=(16,16,16),strength=0.22,rmin=0.86,rmax=1.0)
         # niche back panel (sand) + terracotta arch frame: pillars + arch band
         box((2.35,1.35,0.15),(3.7,0.35,4.6),sand,bev=0.03)
@@ -813,8 +814,8 @@ else:
     elif scene_name == 'silkdrape':
         # BATCH2-5 Gemini: matte champagne-taupe silk wave, alabaster copy UL.
         # Rule 9 sheen + large overhead, high subdiv no facets.
-        cyclorama((0.58,0.54,0.47), fz=-2.6)
-        silk=mat('silk',(0.40,0.29,0.20),rough=0.38,**{'Sheen Weight':0.85,'Sheen Roughness':0.42,'Sheen Color':(0.95,0.82,0.64,1)})
+        cyclorama((0.50,0.45,0.38), fz=-2.6)
+        silk=mat('silk',(0.30,0.20,0.13),rough=0.40,**{'Sheen Weight':0.85,'Sheen Roughness':0.42,'Sheen Color':(0.95,0.82,0.64,1)})
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
         drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)
         for v in drape.data.vertices:
@@ -822,7 +823,7 @@ else:
             env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # calm UL, folds LR
             v.co.z += env*(0.78*math.sin(x*0.70+y*1.55+0.6)+0.24*math.sin(x*1.7-y*0.9+1.8)+0.08*math.sin(x*3.6+y*2.2))
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
-        area((-6.5,-3.5,4.6),3000,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))
+        area((-6.5,-3.5,4.6),1900,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))
         area((5.5,-3,3.6),1100,6,(0.96,0.94,0.92),look=(1.4,0.4,-0.5))
         strip((0.8,-5.0,5.8),(9.5,2.4,1),(1,0.95,0.88),3.0,rot=(math.radians(50),0,math.radians(-8)))
         cam((-1.4,-11.6,3.1),(0.55,0.7,-0.65),lens=62,fstop=7.1)
@@ -835,7 +836,7 @@ else:
         box((-3.1,1.25,0.35),(5.6,0.35,5.3),plaster)          # left copy wall
         box((2.75,1.30,0.35),(6.3,0.30,5.3),felt)             # charcoal backing
         oaks=[brushed(mat('oak%d'%i,c,rough=0.58),scale=(26,1.2,1.2),strength=0.10,rmin=0.48,rmax=0.68)
-              for i,c in enumerate([(0.36,0.22,0.11),(0.40,0.25,0.13),(0.32,0.19,0.10)])]
+              for i,c in enumerate([(0.26,0.15,0.07),(0.30,0.18,0.09),(0.23,0.13,0.06)])]
         for i in range(17):
             box((0.05+i*0.345,1.02,0.35),(0.235,0.22,5.05),oaks[i%3],bev=0.012)
         box((0.55,0.85,-1.95),(11.6,0.75,0.22),plaster,bev=0.02)  # baseboard/plinth, slats grounded
@@ -865,8 +866,8 @@ else:
         # BATCH2-8 Gemini: limestone sphere in brass cradle on travertine block.
         # Rule 1 exact tangent contacts (computed), 8 hero ~45%.
         cyclorama((0.47,0.45,0.41), fz=-1.95)
-        trav=brushed(mat('travblock',(0.56,0.51,0.43),rough=0.74),scale=(8,8,8),strength=0.20,rmin=0.62,rmax=0.86)
-        lime=brushed(mat('limestoneball',(0.50,0.45,0.38),rough=0.68),scale=(12,12,12),strength=0.16,rmin=0.56,rmax=0.80)
+        trav=brushed(mat('travblock',(0.44,0.39,0.32),rough=0.74),scale=(8,8,8),strength=0.20,rmin=0.62,rmax=0.86)
+        lime=brushed(mat('limestoneball',(0.38,0.33,0.27),rough=0.68),scale=(12,12,12),strength=0.16,rmin=0.56,rmax=0.80)
         brass=brushed(mat('brass',(0.62,0.44,0.20),rough=0.26,metal=1.0),scale=(1.2,30,1.2),strength=0.03,rmin=0.18,rmax=0.32)
         box((2.0,0.15,-1.18),(3.3,2.2,1.15),trav,bev=0.04)   # block top z=-0.605
         # cradle: semicircle curve radius 0.82, centre z=0.28, tube 0.07 ->
@@ -889,7 +890,7 @@ else:
     elif scene_name == 'prism':
         # BATCH2-9 Gemini: glass prism + clean spectral fan, bright copy UL.
         # Rule 3 fake dispersion (no firefly caustics), 6 crisp bands.
-        cyclorama((0.52,0.54,0.56), fz=-1.80)
+        cyclorama((0.40,0.43,0.47), fz=-1.80)
         sc.cycles.transmission_bounces=12
         gm=glass('prismglass',(0.92,0.97,0.98),rough=0.02,ior=1.52)
         # triangular prism resting on floor, axis along Y, apex up
@@ -914,7 +915,7 @@ else:
             m=bpy.data.materials.new('spec%d'%i); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
             out=nt.nodes.new('ShaderNodeOutputMaterial')
             tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=img
-            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=2.4
+            emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Color'].default_value=(*col,1); emis.inputs['Strength'].default_value=4.5
             transp=nt.nodes.new('ShaderNodeBsdfTransparent')
             mix=nt.nodes.new('ShaderNodeMixShader')
             nt.links.new(tex.outputs['Alpha'],mix.inputs['Fac'])
