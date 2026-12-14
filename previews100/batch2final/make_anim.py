@@ -990,8 +990,8 @@ else:
 # ===== Batch2 animation: seamless 300f loop, frame1 = approved still =====
 from mathutils import Matrix
 START=int(argv[5]) if len(argv)>5 else 1
-END=int(argv[6]) if len(argv)>6 else 300
-TOTAL=300
+END=int(argv[6]) if len(argv)>6 else 240
+TOTAL=240  # Gemini plan: 8s x 30fps seamless
 cam_obj=sc.camera
 cam_base=cam_obj.location.copy(); cam_rot=cam_obj.rotation_euler.copy()
 lights=[o for o in sc.objects if o.type=='LIGHT']
