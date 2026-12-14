@@ -151,14 +151,14 @@ else:
         # BATCH1q BIG CHANGE: mercury puddle + rising teardrop on dark slate.
         # Old crossing chrome hoses deleted entirely.
         cyclorama((0.010,0.014,0.022), fz=-1.55)
-        chrome = mat('mercury',(0.78,0.82,0.87),rough=0.10,metal=1.0)
+        chrome = mat('mercury',(0.78,0.82,0.87),rough=0.26,metal=1.0)  # 1s: soft satin reflections, no hard white stripes
         # ONE wavy-edged puddle disc (overlapping discs read as flower petals)
-        SEG=128; verts=[(1.85,0,-1.28)]; faces=[]
-        rings=[(0.45,-1.24),(0.95,-1.30),(1.45,-1.36),(1.85,-1.42)]
+        SEG=128; verts=[(1.15,0,-1.28)]; faces=[]
+        rings=[(0.45,-1.24),(0.95,-1.30),(1.45,-1.36),(1.15,-1.42)]
         for rr,zz in rings:
             for i in range(SEG):
                 a=i/SEG*math.tau; w=1+0.10*math.sin(a*3+0.7)+0.06*math.sin(a*5+2.0)
-                verts.append((1.85+rr*w*math.cos(a),rr*w*0.76*math.sin(a),zz))
+                verts.append((1.15+rr*w*math.cos(a),rr*w*0.76*math.sin(a),zz))
         for i in range(SEG): faces.append((0,1+(i+1)%SEG,1+i))
         for k in range(len(rings)-1):
             base=1+k*SEG
@@ -172,16 +172,16 @@ else:
         # ripple rings
         for r in (0.78,1.18):
             bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=0.018,
-                major_segments=96,minor_segments=12,location=(1.85,0,-1.27))
+                major_segments=96,minor_segments=12,location=(1.15,0,-1.27))
             t=bpy.context.object; t.scale=(1,0.76,0.5); t.data.materials.append(chrome)
         # LOW rebound dome + detached droplet (no tall column)
-        sphere((1.85,0,-1.08),0.58,chrome,scale=(1,1,0.72))
+        sphere((1.15,0,-1.02),0.70,chrome,scale=(1,1,0.74))  # larger hero dome
         # natural falling teardrop: round belly, tapered top (lathe profile)
-        prof=[(0.001,-0.26),(0.11,-0.23),(0.17,-0.13),(0.185,0.0),(0.16,0.12),(0.115,0.22),(0.06,0.30),(0.001,0.34)]  # blunt natural drop, no flame tip
+        prof=[(0.001,-0.33),(0.14,-0.29),(0.215,-0.16),(0.235,0.0),(0.20,0.15),(0.145,0.28),(0.075,0.38),(0.001,0.43)]  # bigger drop, same x as dome = aligned  # blunt natural drop, no flame tip
         SEG2=64; verts2=[]; faces2=[]
         for rr,zz in prof:
             for i in range(SEG2):
-                a=i/SEG2*math.tau; verts2.append((1.85+rr*math.cos(a),rr*math.sin(a),-0.18+zz))
+                a=i/SEG2*math.tau; verts2.append((1.15+rr*math.cos(a),rr*math.sin(a),-0.24+zz))  # droplet fully inside frame
         for k in range(len(prof)-1):
             for i in range(SEG2):
                 a=k*SEG2+i; b=k*SEG2+(i+1)%SEG2; faces2.append((a,b,b+SEG2,a+SEG2))
@@ -189,15 +189,15 @@ else:
         for poly in me2.polygons: poly.use_smooth=True
         drop=bpy.data.objects.new('drop',me2); sc.collection.objects.link(drop)
         drop.data.materials.append(chrome)
-        strip((0.2,-3.4,5.8),(9,1.4,1),(1,0.97,0.93),6,rot=(math.radians(40),0,0))
-        strip((-4.8,-3.4,2.0),(0.55,5,1),(1,0.92,0.82),10,rot=(0,math.radians(45),math.radians(12)))
-        strip((6.2,-3.0,1.2),(0.5,4.6,1),(0.85,0.93,1),8,rot=(0,math.radians(-48),math.radians(-10)))
-        strip((0.4,-6.4,0.6),(8.5,3.2,1),(0.90,0.93,0.97),2.4,rot=(math.radians(90),0,0))  # front card, no white stripe
-        strip((-2.2,-4.2,3.4),(0.35,4.2,1),(1.0,0.72,0.42),12,rot=(0,math.radians(38),math.radians(20)))  # warm reflection accent
-        strip((5.6,-4.0,3.0),(0.35,4.0,1),(0.45,0.75,1.0),12,rot=(0,math.radians(-42),math.radians(-18)))  # cool reflection accent
-        strip((1.85,4.6,1.8),(6.5,2.6,1),(0.55,0.65,0.85),3.5,rot=(math.radians(90),0,0))  # back rim glow
-        area((-3.5,-4.5,4.6),1800,6,(1,0.94,0.88),look=(1.85,0,-0.4))
-        cam((-1.0,-9.4,2.0),(0.35,0,-0.72),lens=62,fstop=5.6)  # closer than 1q, puddle edge inside frame
+        strip((0.2,-3.4,5.8),(9,1.4,1),(1,0.97,0.93),3.2,rot=(math.radians(40),0,0))
+        strip((-4.8,-3.4,2.0),(0.55,5,1),(1,0.92,0.82),5,rot=(0,math.radians(45),math.radians(12)))
+        strip((6.2,-3.0,1.2),(0.5,4.6,1),(0.85,0.93,1),4,rot=(0,math.radians(-48),math.radians(-10)))
+        strip((0.4,-6.4,0.6),(8.5,3.2,1),(0.90,0.93,0.97),1.35,rot=(math.radians(90),0,0))  # front card, no white stripe
+        strip((-2.2,-4.2,3.4),(0.35,4.2,1),(1.0,0.72,0.42),5,rot=(0,math.radians(38),math.radians(20)))  # warm reflection accent
+        strip((5.6,-4.0,3.0),(0.35,4.0,1),(0.45,0.75,1.0),5,rot=(0,math.radians(-42),math.radians(-18)))  # cool reflection accent
+        strip((1.15,4.6,1.8),(6.5,2.6,1),(0.55,0.65,0.85),2.0,rot=(math.radians(90),0,0))  # back rim glow
+        area((-3.5,-4.5,4.6),1800,6,(1,0.94,0.88),look=(1.15,0,-0.4))
+        cam((-0.75,-6.95,1.45),(0.42,0,-0.66),lens=60,fstop=5.6)  # 1s MUCH closer: subject fills frame
     elif scene_name == 'crystal':
         # dark basalt pedestal (not light disc), backlit quartz, right third
         cyclorama((0.012,0.016,0.024), fz=-1.75); studio_strips(1.9)
@@ -225,11 +225,11 @@ else:
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(1,1,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.14
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.34  # 1s broad soft highlight, no scratch dashes
         lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.30
         ramp=nt.nodes.new('ShaderNodeValToRGB')
-        stops=[(0.0,(0.55,0.92,1.0,1)),(0.28,(0.75,0.65,1.0,1)),(0.50,(1.0,0.65,0.88,1)),
-               (0.72,(1.0,0.90,0.55,1)),(1.0,(0.60,1.0,0.80,1))]  # bright pastel iridescence
+        stops=[(0.0,(0.25,0.85,1.0,1)),(0.28,(0.62,0.42,1.0,1)),(0.50,(1.0,0.42,0.82,1)),
+               (0.72,(1.0,0.82,0.30,1)),(1.0,(0.35,1.0,0.72,1))]  # 1s saturated iridescence  # bright pastel iridescence
         ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = stops[0]
         ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = stops[-1]
         for pos,col in stops[1:-1]:
@@ -237,26 +237,26 @@ else:
         fres=nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value=1.33
         mix=nt.nodes.new('ShaderNodeMixShader')
         tc2=nt.nodes.new('ShaderNodeTexCoord')
-        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=2.2; nz2.inputs['Detail'].default_value=3
+        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=1.7  # large cohesive colour patches; nz2.inputs['Detail'].default_value=3
         nt.links.new(tc2.outputs['Object'], nz2.inputs['Vector'])
         nt.links.new(nz2.outputs['Fac'], ramp.inputs['Fac'])  # rainbow patches, not uniform white rim
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         boost=nt.nodes.new('ShaderNodeMath'); boost.operation='POWER'
-        boost.inputs[1].default_value=2.0  # broader fresnel = spherical VOLUME, not flat ring
+        boost.inputs[1].default_value=1.9  # broader fresnel = spherical VOLUME, not flat ring
         clamp=nt.nodes.new('ShaderNodeClamp')
         geo=nt.nodes.new('ShaderNodeNewGeometry')
         inv=nt.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0
         nt.links.new(geo.outputs['Backfacing'], inv.inputs[1])
         gate=nt.nodes.new('ShaderNodeMath'); gate.operation='MULTIPLY'
         nt.links.new(fres.outputs['Fac'], boost.inputs[0])
-        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.55
+        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.68
         nt.links.new(boost.outputs[0], scale.inputs[0])
         nt.links.new(scale.outputs[0], gate.inputs[0]); nt.links.new(inv.outputs[0], gate.inputs[1])
-        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.035
+        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.038
         nt.links.new(gate.outputs[0], floor.inputs[0])
         nt.links.new(floor.outputs[0], clamp.inputs['Value'])  # centre never fully empty = volume
         nt.links.new(clamp.outputs['Result'], mix.inputs['Fac'])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.60  # boosted film glow (below solid-disc 1.15)
         nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
         add=nt.nodes.new('ShaderNodeAddShader')
         nt.links.new(glossy.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
@@ -267,9 +267,11 @@ else:
                  (4.05,1.3,-0.02,0.28),(-0.55,1.1,0.32,0.22),(2.45,1.9,-1.68,0.24),
                  (-1.25,0.6,-0.70,0.16),(4.15,0.8,1.72,0.18)]  # all inside frame, no edge clip
         for x,y,z,r in bubbles: sphere((x,y,z),r,m)
-        strip((-5.5,-4.5,4.4),(0.5,5.5,1),(0.55,0.85,1.0),14,rot=(0,math.radians(42),math.radians(18)))
-        strip((7.5,-4.2,2.4),(0.45,4.6,1),(1.0,0.55,0.80),12,rot=(0,math.radians(-46),math.radians(-14)))
-        strip((2.0,-4.6,6.6),(6.5,0.6,1),(1.0,0.92,0.70),12,rot=(math.radians(48),0,math.radians(-8)))
+        # 1s ONE cohesive lighting story: big softbox upper-left + soft rim right.
+        # Thin strips made identical scratch-dashes on every bubble.
+        strip((-4.6,-5.0,4.6),(4.6,3.4,1),(0.75,0.90,1.0),5.5,rot=(math.radians(38),math.radians(28),math.radians(10)))
+        strip((7.6,-4.4,1.6),(3.4,4.4,1),(1.0,0.62,0.85),3.6,rot=(0,math.radians(-50),math.radians(-10)))
+        strip((1.6,-5.2,6.4),(7.5,2.2,1),(1.0,0.92,0.72),3.4,rot=(math.radians(48),0,math.radians(-6)))
         strip((2.0,5.8,2.4),(7.5,3.4,1),(0.10,0.22,0.45),4.0,rot=(math.radians(90),0,0))
         # NO area light: rectangle reflected as square spots in bubbles
         cam((-0.9,-12.4,0.9),(0.55,0,0.0),lens=62,fstop=4.5)  # wider safe margin
@@ -432,7 +434,7 @@ else:
     elif scene_name == 'plinth':
         # BATCH1q BIG CHANGE: ROUND travertine cylinder plinth, cream editorial
         # studio + clay arch niche. Old square shoebox pedestal deleted.
-        cyclorama((0.42,0.36,0.28), fz=-1.95)
+        cyclorama((0.44,0.42,0.385), fz=-1.95)  # 1s neutral cream, no brown cast
         # travertine texture: horizontal bands + pits + veins
         S=512; rng=random.Random(5)
         grids={}
@@ -451,20 +453,20 @@ else:
                 u=pxx/S
                 band=0.5+0.5*math.sin((v*9+0.35*vn(u,v,4))*2*math.pi)
                 pit=vn(u,v,64)
-                val=0.40+0.018*band+0.022*vn(u,v,32)+0.014*vn(u,v,64)-0.05*max(0,pit-0.86)*3  # clean fine grain, no blotch
+                val=0.435+0.017*band+0.018*vn(u,v,32)+0.012*vn(u,v,64)-0.04*max(0,pit-0.86)*3  # brighter, uniform  # clean fine grain, no blotch
                 idx=(py*S+pxx)*4
-                tpix[idx:idx+4]=[val*1.08,val*0.96,val*0.80,1.0]
+                tpix[idx:idx+4]=[val*1.06,val*1.0,val*0.91,1.0]  # neutral stone, not brown
         timg.pixels.foreach_set(tpix)
         trav=bpy.data.materials.new('travertine'); trav.use_nodes=True; nt=trav.node_tree
         b=nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=0.72
         tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value=(2,1,1)  # clean UV wrap, no seam stretch
         tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=timg; tex.extension='REPEAT'
-        bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.28; bump.inputs['Distance'].default_value=0.015
+        bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.48; bump.inputs['Distance'].default_value=0.015
         nt.links.new(tc.outputs['UV'],mp.inputs['Vector']); nt.links.new(mp.outputs[0],tex.inputs['Vector'])
         nt.links.new(tex.outputs['Color'],b.inputs['Base Color'])
         nt.links.new(tex.outputs['Color'],bump.inputs['Height']); nt.links.new(bump.outputs[0],b.inputs['Normal'])
-        clay=mat('clay',(0.30,0.16,0.10),rough=0.9)
+        clay=mat('clay',(0.235,0.115,0.072),rough=0.9)  # deeper terracotta arch
         # arch niche: ONE extruded profile mesh (panel+disc showed seam/black slivers)
         prof=[(-1.55,-2.0),(1.55,-2.0),(1.55,0.55)]
         for i in range(1,24):
@@ -478,9 +480,9 @@ else:
         arch=bpy.data.objects.new('arch',me); sc.collection.objects.link(arch)
         arch.data.materials.append(clay)
         # round plinth: taller narrower column, minimal overhang (not wooden spool)
-        cyl((2.05,0,-1.84),1.12,0.22,trav)
-        cyl((2.05,0,-0.62),0.92,2.25,trav)
-        cyl((2.05,0,0.60),1.02,0.22,trav)
+        # 1s ONE unified cylinder (cap/base discs read as wooden spool + gradient seams)
+        _pl=cyl((2.05,0,-0.60),0.98,2.70,trav)
+        _bv=_pl.modifiers.new('bev','BEVEL'); _bv.width=0.035; _bv.segments=3; _bv.limit_method='ANGLE'
         # soft contact shadow disc grounding the base
         bpy.ops.mesh.primitive_circle_add(vertices=64,radius=1.42,fill_type='NGON',location=(2.05,0,-1.935))
         cs=bpy.context.object; cs.scale=(1,0.82,1)
@@ -488,11 +490,12 @@ else:
         cout=cnt.nodes.new('ShaderNodeOutputMaterial')
         ctrans=cnt.nodes.new('ShaderNodeBsdfTransparent')
         cdiff=cnt.nodes.new('ShaderNodeBsdfDiffuse'); cdiff.inputs['Color'].default_value=(0.05,0.035,0.025,1)
-        cmix=cnt.nodes.new('ShaderNodeMixShader'); cmix.inputs['Fac'].default_value=0.42
+        cmix=cnt.nodes.new('ShaderNodeMixShader'); cmix.inputs['Fac'].default_value=0.24
         cnt.links.new(ctrans.outputs[0],cmix.inputs[1]); cnt.links.new(cdiff.outputs[0],cmix.inputs[2])
         cnt.links.new(cmix.outputs[0],cout.inputs['Surface']); cs.data.materials.append(csm)
-        area((-5.5,-4,5.0),3200,6,(1,0.92,0.82),look=(2.05,0,-0.5))
-        area((6,-3.5,2.5),700,5,(1,0.95,0.90),look=(2.05,0,-0.5))
+        area((-5.5,-4,5.0),3000,6,(1,0.97,0.93),look=(2.05,0,-0.5))
+        area((6,-3.5,2.5),800,5,(0.98,0.97,0.96),look=(2.05,0,-0.5))
+        area((0.4,-7.5,-1.6),850,7,(1,0.98,0.95),look=(2.05,0,-1.3))  # low front fill kills brown bottom gradient
         strip((-3.6,-4.4,4.8),(4.6,0.5,1),(1,0.94,0.86),5,rot=(math.radians(48),0,math.radians(-12)))
         cam((-2.1,-13.0,1.7),(0.35,0,-0.35),lens=58,fstop=6.3)  # full arch inside frame
     elif scene_name == 'louvers':
@@ -669,11 +672,11 @@ else:
         tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping')
         mp.inputs['Scale'].default_value=(2.2,2.2,1)
         tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=cimg; tex.extension='REPEAT'
-        bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.65; bump.inputs['Distance'].default_value=0.03
+        bump=nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value=0.38; bump.inputs['Distance'].default_value=0.02  # 1s clean, less speckle grain
         nt.links.new(tc.outputs['UV'],mp.inputs['Vector']); nt.links.new(mp.outputs[0],tex.inputs['Vector'])
         nt.links.new(tex.outputs['Color'],b.inputs['Base Color'])
         nt.links.new(tex.outputs['Color'],bump.inputs['Height']); nt.links.new(bump.outputs[0],b.inputs['Normal'])
-        conc2=brushed(mat('concstep',(0.125,0.125,0.13),rough=0.95),scale=(16,16,16),strength=0.7,rmin=0.85,rmax=1.0)  # steps not blown white
+        conc2=brushed(mat('concstep',(0.125,0.125,0.13),rough=0.95),scale=(16,16,16),strength=0.32,rmin=0.85,rmax=1.0)  # 1s smoother steps  # steps not blown white
         # back wall fills frame (no black void) + floor
         box((0,1.6,0.6),(15,0.8,7.5),conc)
         box((0,-1.5,-2.55),(15,9,0.15),conc2)
@@ -695,31 +698,27 @@ else:
         pts=[(-4.55,-1.05,-1.22),(3.95,-1.05,2.52)]
         sp.points.add(len(pts)-1)
         for bp,co in zip(sp.points,pts): bp.co=(*co,1)
-        rail=bpy.data.objects.new('rail',cu); sc.collection.objects.link(rail); rail.data.materials.append(steel)
+        rail=bpy.data.objects.new('rail',cu); sc.collection.objects.link(rail); rail.data.materials.append(steel); rail.visible_shadow=False  # 1s no telescope shadow on right wall
         for i in (0,2,4,6):
             top=-2.05+i*0.52; railz=-0.93+i*0.52  # posts meet rail underside
-            cyl((-3.9+i*1.18,-1.05,(top+railz)/2),0.036,railz-top,steel)
+            _post=cyl((-3.9+i*1.18,-1.05,(top+railz)/2),0.036,railz-top,steel); _post.visible_shadow=False
             cyl((-3.9+i*1.18,-1.05,top+0.02),0.11,0.04,steel)  # base plate seated on tread
-        # window mullion gobos -> sun stripes on wall/steps
-        for gx in (-3.4,-1.7,0.0):
-            bpy.ops.mesh.primitive_plane_add(size=1,location=(gx,-3.2,3.1),
-                rotation=(math.radians(12),math.radians(14),math.radians(-26)))
-            mull=bpy.context.object; mull.scale=(0.30,4.2,1)
-            mull.data.materials.append(mat('mullion',(0.01,0.01,0.01),rough=1.0))
-            mull.visible_camera=False
-        sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=4.6; sun_d.angle=math.radians(0.25)  # crisp shadow edges
+        # 1s NO mullion gobos: they threw messy telescope-like shadows on the
+        # right wall (Gemini 1r blocker). Clean sun + rail shadows only.
+        sun_d=bpy.data.lights.new('sun','SUN'); sun_d.energy=4.2; sun_d.angle=math.radians(0.7)  # softer clean shadow edges  # crisp shadow edges
         sun_d.color=(1,0.88,0.74)
         sun=bpy.data.objects.new('sun',sun_d); sc.collection.objects.link(sun)
         sun.rotation_euler=(math.radians(52),math.radians(-18),math.radians(-32))  # crisp gobo stripes
         area((-6.5,-4.5,6.0),650,4.5,(1,0.88,0.74),look=(0.3,0.6,-0.2))  # less wash, shadows stay crisp
-        area((6.5,-4.5,2.2),900,6,(0.88,0.93,1),look=(0.5,0.8,0))        # cool fill
+        area((7.5,-5.0,2.6),1900,7,(0.90,0.94,1),look=(2.8,1.0,-0.2))  # 1s lift right wall, no dark shadow mass
         cam((-3.2,-16.2,1.9),(0.15,0.5,-0.30),lens=56,fstop=7.1)  # wider: whole stair + rail ends + margin
 
     else:
         print('UNKNOWN', scene_name); sys.exit(1)
 
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX*9/16); sc.render.resolution_percentage = 100
-sc.cycles.samples = max(SAMPLES,128) if scene_name in ('concretecorner','soap','plinth','liquid') else SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
+sc.cycles.samples = max(SAMPLES,256) if scene_name=='concretecorner' else max(SAMPLES,160) if scene_name in ('soap','plinth','liquid') else SAMPLES
+sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.012 if scene_name=='concretecorner' else 0.02  # 1s clean samples, no grain
 if os.environ.get('G4_DENOISE', '1') == '1':
     try:
         sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.use_denoising = True
