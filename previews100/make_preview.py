@@ -1164,7 +1164,7 @@ else:
             # 3d Gemini a9fd exact: top ivory (0.86,0.83,0.78) Roughness 0.74 + delicate paper
             # grain bump (amplified so crop shows it); backdrop deepened a clear step.
             cyclorama((0.14,0.12,0.10),fz=-1.95)
-            cols=[(0.42,0.27,0.15),(0.66,0.62,0.55),(0.45,0.29,0.16),(0.62,0.58,0.52)]
+            cols=[(0.36,0.22,0.12),(0.60,0.55,0.47),(0.39,0.24,0.13),(0.56,0.51,0.44)]
             z=-1.95
             for i in range(4):
                 m=brushed(mat('folder',cols[i],rough=0.74),scale=(240,240,240),strength=0.35,rmin=0.68,rmax=0.84)
@@ -1197,9 +1197,9 @@ else:
             # 3d Gemini a9fd exact (most work): backing warm mid-tone (0.52,0.42,0.30), fill
             # light inside weave so gaps stay soft, frame bevel softened; backdrop deeper warm.
             cyclorama((0.26,0.22,0.17),fz=-2.0)
-            canes=[brushed(mat('cane',(0.42,0.28,0.14),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60),
-                   brushed(mat('cane2',(0.36,0.23,0.11),rough=0.52),scale=(40,8,8),strength=0.10,rmin=0.46,rmax=0.60),
-                   brushed(mat('cane3',(0.47,0.32,0.17),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60)]
+            canes=[brushed(mat('cane',(0.34,0.20,0.09),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60),
+                   brushed(mat('cane2',(0.28,0.155,0.065),rough=0.52),scale=(40,8,8),strength=0.10,rmin=0.46,rmax=0.60),
+                   brushed(mat('cane3',(0.39,0.24,0.11),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60)]
             frame=mat('frame',(0.34,0.23,0.13),rough=0.55)
             cx,cy,cz=2.05,0.55,-0.3
             box((cx,cy+0.14,cz),(3.45,0.06,3.45),mat('backing',(0.30,0.20,0.11),rough=0.8),bev=0.02)
@@ -1211,7 +1211,7 @@ else:
                     front=((ix+iz)%2==0)
                     cyl((cx-1.65+dx*(ix+0.5),cy+(-0.07 if front else 0.07),cz-1.65+dz*(iz+0.5)),0.085,dz*1.02,canes[(ix+iz)%3],verts=20)
                     cyl((cx-1.65+dx*(ix+0.5),cy+(0.07 if front else -0.07),cz-1.65+dz*(iz+0.5)),0.085,dx*1.02,canes[(ix+2*iz)%3],rot=(0,math.radians(90),0),verts=20)
-            lights(e1=3000,e2=1200); area((2.05,-3.0,-0.3),900,6,(1,0.95,0.88),look=(2.05,0.55,-0.3)); cam((-2.0,-12.4,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
+            lights(e1=3000,e2=1200); area((2.05,-3.0,-0.3),450,6,(1,0.95,0.88),look=(2.05,0.55,-0.3)); cam((-2.0,-12.4,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='beaker':
             # 3d Gemini a9fd exact: base slab edge defined (bevel + contact shadow) - slab a
             # clear step darker than floor/wall; pastel liquids + glass kept as approved-look.
