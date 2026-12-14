@@ -151,7 +151,7 @@ else:
         # BATCH1q BIG CHANGE: mercury puddle + rising teardrop on dark slate.
         # Old crossing chrome hoses deleted entirely.
         cyclorama((0.010,0.014,0.022), fz=-1.55)
-        chrome = mat('mercury',(0.78,0.82,0.87),rough=0.07,metal=1.0)
+        chrome = mat('mercury',(0.78,0.82,0.87),rough=0.10,metal=1.0)
         # ONE wavy-edged puddle disc (overlapping discs read as flower petals)
         SEG=128; verts=[(1.85,0,-1.28)]; faces=[]
         rings=[(0.45,-1.24),(0.95,-1.30),(1.45,-1.36),(1.85,-1.42)]
@@ -177,7 +177,7 @@ else:
         # LOW rebound dome + detached droplet (no tall column)
         sphere((1.85,0,-1.08),0.58,chrome,scale=(1,1,0.72))
         # natural falling teardrop: round belly, tapered top (lathe profile)
-        prof=[(0.001,-0.30),(0.10,-0.27),(0.165,-0.16),(0.185,-0.02),(0.155,0.12),(0.10,0.24),(0.045,0.34),(0.001,0.42)]
+        prof=[(0.001,-0.26),(0.11,-0.23),(0.17,-0.13),(0.185,0.0),(0.16,0.12),(0.115,0.22),(0.06,0.30),(0.001,0.34)]  # blunt natural drop, no flame tip
         SEG2=64; verts2=[]; faces2=[]
         for rr,zz in prof:
             for i in range(SEG2):
@@ -197,7 +197,7 @@ else:
         strip((5.6,-4.0,3.0),(0.35,4.0,1),(0.45,0.75,1.0),12,rot=(0,math.radians(-42),math.radians(-18)))  # cool reflection accent
         strip((1.85,4.6,1.8),(6.5,2.6,1),(0.55,0.65,0.85),3.5,rot=(math.radians(90),0,0))  # back rim glow
         area((-3.5,-4.5,4.6),1800,6,(1,0.94,0.88),look=(1.85,0,-0.4))
-        cam((-0.7,-8.6,1.9),(0.55,0,-0.72),lens=62,fstop=5.6)  # closer framing, puddle fills right 2/3
+        cam((-1.0,-9.4,2.0),(0.35,0,-0.72),lens=62,fstop=5.6)  # closer than 1q, puddle edge inside frame
     elif scene_name == 'crystal':
         # dark basalt pedestal (not light disc), backlit quartz, right third
         cyclorama((0.012,0.016,0.024), fz=-1.75); studio_strips(1.9)
@@ -225,7 +225,7 @@ else:
         m=bpy.data.materials.new('film'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
         out=nt.nodes.new('ShaderNodeOutputMaterial')
         transp=nt.nodes.new('ShaderNodeBsdfTransparent'); transp.inputs['Color'].default_value=(1,1,1,1)
-        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.05
+        glossy=nt.nodes.new('ShaderNodeBsdfGlossy'); glossy.inputs['Roughness'].default_value=0.14
         lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.30
         ramp=nt.nodes.new('ShaderNodeValToRGB')
         stops=[(0.0,(0.55,0.92,1.0,1)),(0.28,(0.75,0.65,1.0,1)),(0.50,(1.0,0.65,0.88,1)),
@@ -237,26 +237,26 @@ else:
         fres=nt.nodes.new('ShaderNodeFresnel'); fres.inputs['IOR'].default_value=1.33
         mix=nt.nodes.new('ShaderNodeMixShader')
         tc2=nt.nodes.new('ShaderNodeTexCoord')
-        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=0.9; nz2.inputs['Detail'].default_value=3
+        nz2=nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value=2.2; nz2.inputs['Detail'].default_value=3
         nt.links.new(tc2.outputs['Object'], nz2.inputs['Vector'])
         nt.links.new(nz2.outputs['Fac'], ramp.inputs['Fac'])  # rainbow patches, not uniform white rim
         nt.links.new(ramp.outputs['Color'], glossy.inputs['Color'])
         boost=nt.nodes.new('ShaderNodeMath'); boost.operation='POWER'
-        boost.inputs[1].default_value=1.5  # broader fresnel = spherical VOLUME, not flat ring
+        boost.inputs[1].default_value=2.0  # broader fresnel = spherical VOLUME, not flat ring
         clamp=nt.nodes.new('ShaderNodeClamp')
         geo=nt.nodes.new('ShaderNodeNewGeometry')
         inv=nt.nodes.new('ShaderNodeMath'); inv.operation='SUBTRACT'; inv.inputs[0].default_value=1.0
         nt.links.new(geo.outputs['Backfacing'], inv.inputs[1])
         gate=nt.nodes.new('ShaderNodeMath'); gate.operation='MULTIPLY'
         nt.links.new(fres.outputs['Fac'], boost.inputs[0])
-        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.25
+        scale=nt.nodes.new('ShaderNodeMath'); scale.operation='MULTIPLY'; scale.inputs[1].default_value=1.55
         nt.links.new(boost.outputs[0], scale.inputs[0])
         nt.links.new(scale.outputs[0], gate.inputs[0]); nt.links.new(inv.outputs[0], gate.inputs[1])
-        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.10
+        floor=nt.nodes.new('ShaderNodeMath'); floor.operation='MAXIMUM'; floor.inputs[1].default_value=0.035
         nt.links.new(gate.outputs[0], floor.inputs[0])
         nt.links.new(floor.outputs[0], clamp.inputs['Value'])  # centre never fully empty = volume
         nt.links.new(clamp.outputs['Result'], mix.inputs['Fac'])
-        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=1.15
+        emis=nt.nodes.new('ShaderNodeEmission'); emis.inputs['Strength'].default_value=0.55
         nt.links.new(ramp.outputs['Color'], emis.inputs['Color'])
         add=nt.nodes.new('ShaderNodeAddShader')
         nt.links.new(glossy.outputs[0], add.inputs[0]); nt.links.new(emis.outputs[0], add.inputs[1])
@@ -450,7 +450,7 @@ else:
             for pxx in range(S):
                 u=pxx/S
                 band=0.5+0.5*math.sin((v*9+0.35*vn(u,v,4))*2*math.pi)
-                pit=vn(u,v,128)
+                pit=vn(u,v,64)
                 val=0.40+0.018*band+0.022*vn(u,v,32)+0.014*vn(u,v,64)-0.05*max(0,pit-0.86)*3  # clean fine grain, no blotch
                 idx=(py*S+pxx)*4
                 tpix[idx:idx+4]=[val*1.08,val*0.96,val*0.80,1.0]
@@ -691,11 +691,10 @@ else:
         steel=mat('steel',(0.10,0.105,0.11),rough=0.28,metal=1.0)
         cu=bpy.data.curves.new('rail','CURVE'); cu.dimensions='3D'
         cu.bevel_depth=0.055; cu.bevel_resolution=8; cu.use_fill_caps=True
-        sp=cu.splines.new('BEZIER')
-        pts=[(-4.55,-1.05,-1.95),(-4.45,-1.05,-1.28),(-1.6,-1.05,0.09),(1.6,-1.05,1.49),(3.9,-1.05,2.50),(4.05,-1.05,1.85)]  # returns seat rail on newels, ends inside frame
-        sp.bezier_points.add(len(pts)-1)
-        for bp,co in zip(sp.bezier_points,pts):
-            bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
+        sp=cu.splines.new('POLY')  # straight rail, no bezier cane-hook/sag
+        pts=[(-4.55,-1.05,-1.22),(3.95,-1.05,2.52)]
+        sp.points.add(len(pts)-1)
+        for bp,co in zip(sp.points,pts): bp.co=(*co,1)
         rail=bpy.data.objects.new('rail',cu); sc.collection.objects.link(rail); rail.data.materials.append(steel)
         for i in (0,2,4,6):
             top=-2.05+i*0.52; railz=-0.93+i*0.52  # posts meet rail underside
