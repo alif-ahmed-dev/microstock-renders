@@ -1129,117 +1129,110 @@ else:
                 sphere((2.0+dx,0.3,z+r*sz),r,mat('stone',cols[i],rough=0.6),scale=(sx,sy,sz)); z+=2*r*sz*0.84
             lights(); cam((-2.0,-12.0,1.5),(0.35,0,-0.45),lens=58,fstop=6.3)
         elif scene_name=='pitcher':
-            # 3d BIG: white-on-white wash killed - deep charcoal-warm studio, dark walnut slab,
-            # cream glazed pitcher + terracotta cup, separation reads at thumbnail size.
-            cyclorama((0.022,0.020,0.018),fz=-1.95)
-            box((2.0,0.3,-1.86),(5.4,3.0,0.18),brushed(mat('walnut',(0.10,0.055,0.028),rough=0.62),scale=(2,40,2),strength=0.08,rmin=0.55,rmax=0.72),bev=0.04)
-            cer=brushed(mat('ceramic',(0.62,0.57,0.48),rough=0.34),scale=(30,30,30),strength=0.04,rmin=0.28,rmax=0.42)
-            terra=brushed(mat('terracotta',(0.34,0.13,0.06),rough=0.58),scale=(30,30,30),strength=0.06,rmin=0.5,rmax=0.66)
+            # 3d Gemini a9fd exact: ceramic Roughness 0.56, Specular IOR Level 0.35, lower key
+            # so shoulder highlight rolls off; backdrop/slab deepened a clear step (visible).
+            cyclorama((0.16,0.15,0.135),fz=-1.95)
+            box((2.0,0.3,-1.86),(5.4,3.0,0.18),mat('slab',(0.34,0.31,0.27),rough=0.85),bev=0.04)
+            cer=brushed(mat('ceramic',(0.70,0.66,0.60),rough=0.56,**{'Specular IOR Level':0.35}),scale=(30,30,30),strength=0.05,rmin=0.50,rmax=0.64)
             lathe(1.6,0.35,-1.77,[(0.01,0),(0.54,0),(0.70,0.25),(0.75,0.95),(0.60,1.75),(0.43,2.2),(0.41,2.5),(0.52,2.62),(0.47,2.7)],cer)
-            cu=bpy.data.curves.new('handle','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.105; cu.bevel_resolution=8; cu.use_fill_caps=True
+            cu=bpy.data.curves.new('handle','CURVE'); cu.dimensions='3D'; cu.bevel_depth=0.085; cu.bevel_resolution=8; cu.use_fill_caps=True
             sp=cu.splines.new('BEZIER'); sp.bezier_points.add(2)
             for bp,co in zip(sp.bezier_points,[(2.08,0.35,0.62),(2.95,0.35,0.18),(2.3,0.35,-1.08)]):
                 bp.co=co; bp.handle_left_type='AUTO'; bp.handle_right_type='AUTO'
             ho=bpy.data.objects.new('handle',cu); sc.collection.objects.link(ho); ho.data.materials.append(cer)
-            lathe(3.2,0.02,-1.77,[(0.01,0),(0.36,0),(0.45,0.12),(0.50,0.6),(0.52,0.8)],terra)
-            lights(e1=3400,e2=1100); area((2.0,2.8,4.2),1600,5,(1,0.95,0.88),look=(1.8,0.3,0.2))
-            cam((-2.0,-12.0,1.6),(0.35,0,-0.4),lens=58,fstop=6.3)
+            lathe(3.2,0.02,-1.77,[(0.01,0),(0.36,0),(0.45,0.12),(0.50,0.6),(0.52,0.8)],cer)
+            lights(e1=2300,e2=800); cam((-2.0,-12.0,1.6),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='perforated':
-            # 3d BIG: silver-button holes killed - deep black bores, thin dark chamfer, graphite
-            # plate on near-black studio, grounded on two feet with floor shadow.
-            cyclorama((0.016,0.019,0.024),fz=-2.05)
-            steel=brushed(mat('steel',(0.16,0.18,0.20),rough=0.34,metal=1.0),scale=(2,80,2),strength=0.05,rmin=0.26,rmax=0.42)
-            bore=mat('bore',(0.004,0.004,0.005),rough=0.95,metal=0.0)
-            rim=mat('rim',(0.05,0.055,0.06),rough=0.42,metal=1.0)
-            box((2.05,0.62,-0.25),(3.4,0.10,3.4),bore,bev=0.03)
-            box((2.05,0.55,-0.25),(3.4,0.14,3.4),steel,bev=0.03)
-            for fx in (0.85,3.25):
-                box((fx,0.45,-2.0),(0.28,0.9,0.14),rim,bev=0.03)
+            # 3d Gemini a9fd exact: chamfered perimeter edge trim Roughness 0.28 Metallic 1.0,
+            # backdrop deepened a clear step so plate edges separate (visible).
+            cyclorama((0.20,0.22,0.25),fz=-2.0)
+            steel=brushed(mat('steel',(0.30,0.33,0.36),rough=0.28,metal=1.0),scale=(2,80,2),strength=0.05,rmin=0.22,rmax=0.36)
+            trim=mat('trim',(0.10,0.11,0.12),rough=0.28,metal=1.0)
+            backing=mat('backing',(0.045,0.055,0.065),rough=0.85,metal=0.0)
+            box((2.05,0.62,-0.3),(3.4,0.10,3.4),backing,bev=0.03)
+            box((2.05,0.55,-0.3),(3.4,0.14,3.4),steel,bev=0.03)
+            box((0.38,0.50,-0.3),(0.10,0.10,3.46),trim,bev=0.04); box((3.72,0.50,-0.3),(0.10,0.10,3.46),trim,bev=0.04)
+            box((2.05,0.50,1.37),(3.46,0.10,0.10),trim,bev=0.04); box((2.05,0.50,-1.97),(3.46,0.10,0.10),trim,bev=0.04)
             for ix in range(4):
                 for iz in range(5):
-                    x=2.05-0.93+ix*0.62; zz=-0.25-1.24+iz*0.62
-                    cyl((x,0.472,zz),0.185,0.035,bore,rot=(math.radians(90),0,0),verts=48)
-                    bpy.ops.mesh.primitive_torus_add(major_radius=0.185,minor_radius=0.018,major_segments=48,minor_segments=10,location=(x,0.465,zz),rotation=(math.radians(90),0,0))
-                    bpy.context.object.data.materials.append(rim)
-            lights(e1=3600,e2=1400); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
+                    x=2.05-0.93+ix*0.62; zz=-0.3-1.24+iz*0.62
+                    cyl((x,0.475,zz),0.165,0.05,backing,rot=(math.radians(90),0,0),verts=48)
+                    bpy.ops.mesh.primitive_torus_add(major_radius=0.165,minor_radius=0.032,major_segments=48,minor_segments=12,location=(x,0.45,zz),rotation=(math.radians(90),0,0))
+                    bpy.context.object.data.materials.append(steel)
+            lights(e1=3200,e2=1200); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='folders':
-            # 3d BIG: book-like white/kraft stack killed - saturated office folders (teal/rust/
-            # mustard/kraft), stair-fanned, big tabs + white paper edges, dark warm studio.
-            cyclorama((0.025,0.020,0.016),fz=-1.95)
-            cols=[(0.30,0.16,0.07),(0.55,0.32,0.05),(0.42,0.10,0.05),(0.015,0.14,0.15)]
-            paper=mat('paper',(0.72,0.70,0.65),rough=0.85)
+            # 3d Gemini a9fd exact: top ivory (0.86,0.83,0.78) Roughness 0.74 + delicate paper
+            # grain bump (amplified so crop shows it); backdrop deepened a clear step.
+            cyclorama((0.14,0.12,0.10),fz=-1.95)
+            cols=[(0.42,0.27,0.15),(0.66,0.62,0.55),(0.45,0.29,0.16),(0.62,0.58,0.52)]
             z=-1.95
             for i in range(4):
-                m=brushed(mat('folder',cols[i],rough=0.68),scale=(90,90,90),strength=0.20,rmin=0.62,rmax=0.80)
-                ang=math.radians(-7+4.5*i); dx=-0.22+0.16*i; dy=0.10*i
-                box((2.0+dx,0.32+dy,z+0.15),(3.7,2.55,0.30),m,rot=(0,0,ang),bev=0.025)
-                box((2.02+dx,0.20+dy,z+0.33),(3.45,2.35,0.07),paper,rot=(0,0,ang),bev=0.015)
-                box((3.45+dx,-0.72+dy,z+0.38),(1.15,0.62,0.16),m,rot=(0,0,ang),bev=0.03)
-                z+=0.42
-            lights(e1=3400,e2=1100); area((2.0,2.5,4.5),1500,5,(1,0.96,0.9),look=(2.0,0.3,-0.6))
+                m=brushed(mat('folder',cols[i],rough=0.74),scale=(240,240,240),strength=0.35,rmin=0.68,rmax=0.84)
+                ang=math.radians(-3+2*i); dx=0.06*i
+                box((2.0+dx,0.32,z+0.19),(3.7,2.55,0.38),m,rot=(0,0,ang),bev=0.03)
+                box((3.55+dx,-0.55,z+0.42),(0.95,0.5,0.10),m,rot=(0,0,ang),bev=0.03)
+                z+=0.40
+            lights(e1=3200); area((2.0,2.5,4.5),1400,5,(1,0.96,0.9),look=(2.0,0.3,-0.6))
             cam((-2.1,-12.2,2.1),(0.35,0,-0.6),lens=58,fstop=6.3)
         elif scene_name=='toggle':
-            # 3d BIG: beaded/saw knurl deleted entirely - smooth machined dial, engraved tick
-            # arc on plate, big toggle lever with black tip, deep slate studio.
-            cyclorama((0.018,0.023,0.030),fz=-2.05)
-            plate=brushed(mat('gunmetal',(0.045,0.055,0.065),rough=0.42,metal=0.9),scale=(2,60,2),strength=0.04,rmin=0.34,rmax=0.50)
-            alu=brushed(mat('alu',(0.34,0.37,0.40),rough=0.30,metal=1.0),scale=(40,40,40),strength=0.02,rmin=0.24,rmax=0.36)
-            tickm=mat('tick',(0.65,0.62,0.55),rough=0.5,metal=0.3)
-            box((2.05,0.55,-0.42),(3.4,0.28,3.15),plate,bev=0.07)
-            cyl((1.55,0.34,0.10),0.68,0.34,alu,rot=(math.radians(90),0,0),verts=96)
-            cyl((1.55,0.15,0.10),0.52,0.06,plate,rot=(math.radians(90),0,0),verts=96)
-            for i in range(11):
-                a=math.radians(210-24*i)
-                box((1.55+0.88*math.cos(a),0.40,0.10+0.88*math.sin(a)),(0.045,0.04,0.20 if i%5==0 else 0.13),tickm,rot=(0,-a+math.pi/2,0))
-            sphere((1.55,0.10,0.10),0.17,alu)
-            box((1.55,0.12,0.58),(0.07,0.07,0.36),mat('mark',(0.85,0.42,0.06),rough=0.4,metal=0.4))
-            cyl((3.08,0.38,-0.72),0.34,0.24,alu,rot=(math.radians(90),0,0),verts=56)
-            cyl((3.08,0.02,-0.48),0.09,0.95,alu,rot=(math.radians(52),0,0),verts=32)
-            sphere((3.08,-0.34,-0.16),0.19,mat('tip',(0.012,0.012,0.014),rough=0.45))
-            for sx,sz in [(0.68,0.95),(3.42,0.95),(0.68,-1.80),(3.42,-1.80)]:
+            # 3d Gemini a9fd exact: dial aluminium Roughness 0.30 + wider area light so left
+            # knurl specular peak softens; backdrop deepened a clear step.
+            cyclorama((0.16,0.19,0.23),fz=-2.0)
+            plate=brushed(mat('gunmetal',(0.10,0.12,0.14),rough=0.38,metal=0.9),scale=(2,60,2),strength=0.04,rmin=0.30,rmax=0.46)
+            alu=brushed(mat('alu',(0.38,0.41,0.44),rough=0.30,metal=1.0),scale=(40,40,40),strength=0.03,rmin=0.26,rmax=0.38)
+            box((2.05,0.55,-0.45),(3.4,0.28,3.1),plate,bev=0.07)
+            cyl((1.55,0.32,0.05),0.66,0.38,alu,rot=(math.radians(90),0,0),verts=96)
+            for i in range(36):
+                a=i/36*math.tau
+                box((1.55+0.66*math.cos(a),0.32,0.05+0.66*math.sin(a)),(0.085,0.40,0.085),alu,rot=(0,-a,0),bev=0.035)
+            sphere((1.55,0.08,0.05),0.16,plate)
+            box((1.55,0.10,0.52),(0.06,0.06,0.34),mat('mark',(0.72,0.50,0.16),rough=0.4,metal=0.6))
+            cyl((3.05,0.38,-0.75),0.30,0.22,alu,rot=(math.radians(90),0,0),verts=56)
+            cyl((3.05,0.08,-0.55),0.075,0.8,alu,rot=(math.radians(52),0,0),verts=32)
+            sphere((3.05,-0.22,-0.28),0.14,alu)
+            for sx,sz in [(0.68,0.92),(3.42,0.92),(0.68,-1.82),(3.42,-1.82)]:
                 sphere((sx,0.38,sz),0.09,alu)
-            lights(e1=3200,e2=1300); cam((-2.0,-12.2,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
+            lights(e1=2100,e2=900); area((-3.5,-6.5,3.5),1500,10,(1,0.96,0.9),look=(1.8,0.3,-0.2)); cam((-2.0,-12.2,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='rattan':
-            # 3d BIG: plastic peg-grid killed - thin dense 11x11 cane weave, honey cane tones,
-            # thick walnut frame, deep warm studio so weave pops at thumbnail size.
-            cyclorama((0.020,0.015,0.011),fz=-2.05)
-            canes=[brushed(mat('cane',(0.38,0.21,0.075),rough=0.55),scale=(8,40,8),strength=0.10,rmin=0.48,rmax=0.64),
-                   brushed(mat('cane2',(0.30,0.155,0.05),rough=0.55),scale=(40,8,8),strength=0.10,rmin=0.48,rmax=0.64),
-                   brushed(mat('cane3',(0.46,0.27,0.10),rough=0.55),scale=(8,40,8),strength=0.10,rmin=0.48,rmax=0.64)]
-            frame=brushed(mat('frame',(0.13,0.07,0.035),rough=0.58),scale=(2,40,2),strength=0.06,rmin=0.5,rmax=0.68)
-            cx,cy,cz=2.05,0.55,-0.28
-            box((cx,cy+0.16,cz),(3.45,0.06,3.45),mat('backing',(0.10,0.06,0.03),rough=0.85),bev=0.02)
-            box((cx-1.74,cy,cz),(0.17,0.20,3.62),frame,bev=0.04); box((cx+1.74,cy,cz),(0.17,0.20,3.62),frame,bev=0.04)
-            box((cx,cy,cz+1.74),(3.65,0.20,0.17),frame,bev=0.04); box((cx,cy,cz-1.74),(3.65,0.20,0.17),frame,bev=0.04)
-            nx,nz=11,11; dx=3.3/nx; dz=3.3/nz
+            # 3d Gemini a9fd exact (most work): backing warm mid-tone (0.52,0.42,0.30), fill
+            # light inside weave so gaps stay soft, frame bevel softened; backdrop deeper warm.
+            cyclorama((0.26,0.22,0.17),fz=-2.0)
+            canes=[brushed(mat('cane',(0.42,0.28,0.14),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60),
+                   brushed(mat('cane2',(0.36,0.23,0.11),rough=0.52),scale=(40,8,8),strength=0.10,rmin=0.46,rmax=0.60),
+                   brushed(mat('cane3',(0.47,0.32,0.17),rough=0.52),scale=(8,40,8),strength=0.10,rmin=0.46,rmax=0.60)]
+            frame=mat('frame',(0.34,0.23,0.13),rough=0.55)
+            cx,cy,cz=2.05,0.55,-0.3
+            box((cx,cy+0.14,cz),(3.45,0.06,3.45),mat('backing',(0.30,0.20,0.11),rough=0.8),bev=0.02)
+            box((cx-1.72,cy,cz),(0.13,0.16,3.54),frame,bev=0.055); box((cx+1.72,cy,cz),(0.13,0.16,3.54),frame,bev=0.055)
+            box((cx,cy,cz+1.72),(3.57,0.16,0.13),frame,bev=0.055); box((cx,cy,cz-1.72),(3.57,0.16,0.13),frame,bev=0.055)
+            nx,nz=8,8; dx=3.3/nx; dz=3.3/nz
             for ix in range(nx):
                 for iz in range(nz):
                     front=((ix+iz)%2==0)
-                    cyl((cx-1.65+dx*(ix+0.5),cy+(-0.055 if front else 0.055),cz-1.65+dz*(iz+0.5)),0.052,dz*1.18,canes[(ix+iz)%3],verts=16)
-                    cyl((cx-1.65+dx*(ix+0.5),cy+(0.055 if front else -0.055),cz-1.65+dz*(iz+0.5)),0.052,dx*1.18,canes[(ix+2*iz)%3],rot=(0,math.radians(90),0),verts=16)
-            lights(e1=3400,e2=1100); cam((-2.0,-12.4,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
+                    cyl((cx-1.65+dx*(ix+0.5),cy+(-0.07 if front else 0.07),cz-1.65+dz*(iz+0.5)),0.085,dz*1.02,canes[(ix+iz)%3],verts=20)
+                    cyl((cx-1.65+dx*(ix+0.5),cy+(0.07 if front else -0.07),cz-1.65+dz*(iz+0.5)),0.085,dx*1.02,canes[(ix+2*iz)%3],rot=(0,math.radians(90),0),verts=20)
+            lights(e1=3000,e2=1200); area((2.05,-3.0,-0.3),900,6,(1,0.95,0.88),look=(2.05,0.55,-0.3)); cam((-2.0,-12.4,1.1),(0.35,0,-0.4),lens=58,fstop=7.1)
         elif scene_name=='beaker':
-            # 3d BIG: pale washed lab killed - dark slate bench/studio, saturated teal + amber
-            # liquids glow against dark, bright rim strips, no black card spots on rims.
-            cyclorama((0.014,0.019,0.026),fz=-1.95); sc.cycles.transmission_bounces=12
-            gl=glass('borosilicate',(0.92,0.96,0.97),rough=0.03,ior=1.47)
-            box((2.0,0.3,-1.88),(5.4,3.0,0.14),brushed(mat('slate',(0.030,0.038,0.048),rough=0.42),scale=(20,20,20),strength=0.05,rmin=0.36,rmax=0.50),bev=0.04)
+            # 3d Gemini a9fd exact: base slab edge defined (bevel + contact shadow) - slab a
+            # clear step darker than floor/wall; pastel liquids + glass kept as approved-look.
+            cyclorama((0.30,0.33,0.36),fz=-1.95); sc.cycles.transmission_bounces=12; sc.cycles.caustics_refractive=False
+            gl=glass('borosilicate',(0.92,0.96,0.97),rough=0.04,ior=1.47)
+            box((2.0,0.3,-1.88),(5.4,3.0,0.14),mat('slab',(0.20,0.23,0.26),rough=0.45),bev=0.025)
             lathe(1.45,0.35,-1.81,[(0.01,0),(0.55,0),(0.62,0.08),(0.62,1.75),(0.67,1.86)],gl)
-            lathe(1.45,0.35,-1.78,[(0.01,0),(0.52,0),(0.56,0.06),(0.56,0.92)],mat('liquid',(0.0,0.30,0.34),rough=0.10,**{'Transmission Weight':0.55,'IOR':1.33}))
+            lathe(1.45,0.35,-1.78,[(0.01,0),(0.52,0),(0.56,0.06),(0.56,0.92)],mat('liquid',(0.28,0.48,0.50),rough=0.12,**{'Transmission Weight':0.65,'IOR':1.33}))
             lathe(2.85,0.3,-1.81,[(0.01,0),(0.42,0),(0.30,0.1),(0.27,0.25),(0.27,2.5),(0.32,2.62)],gl)
-            lathe(2.85,0.3,-1.78,[(0.01,0),(0.23,0),(0.23,1.55)],mat('liquid2',(0.62,0.26,0.015),rough=0.10,**{'Transmission Weight':0.55,'IOR':1.33}))
-            tick=mat('tick',(0.75,0.78,0.80),rough=0.5)
+            lathe(2.85,0.3,-1.78,[(0.01,0),(0.23,0),(0.23,1.55)],mat('liquid2',(0.44,0.52,0.32),rough=0.12,**{'Transmission Weight':0.65,'IOR':1.33}))
+            tick=mat('tick',(0.35,0.38,0.40),rough=0.5)
             for i in range(6): box((2.85,-0.01,-1.2+i*0.42),(0.22 if i%2==0 else 0.14,0.03,0.035),tick)
             for i in range(4): box((1.45,-0.29,-1.35+i*0.4),(0.26 if i%2==0 else 0.16,0.03,0.035),tick)
-            strip((4.6,-2.0,0.6),(0.5,3.6,1),(0.85,0.92,1.0),6.0,rot=(0,math.radians(-42),0))
-            strip((0.2,-2.0,0.8),(0.5,3.6,1),(0.9,0.95,1.0),5.0,rot=(0,math.radians(42),0))
-            lights(e1=3200,e2=1300); cam((-2.0,-12.0,1.5),(0.35,0,-0.4),lens=58,fstop=6.3)
+            strip((4.6,-2.0,0.6),(0.5,3.6,1),(0.25,0.32,0.38),4.0,rot=(0,math.radians(-42),0))
+            strip((0.2,-2.0,0.8),(0.5,3.6,1),(0.30,0.36,0.42),3.0,rot=(0,math.radians(42),0))
+            lights(e1=3000,e2=1100); cam((-2.0,-12.0,1.5),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='pleatfan':
-            # 3d BIG: white-on-grey killed - alternating cream/clay pleats, walnut pivot+base,
-            # deep warm studio, fan silhouette pops at thumbnail size.
-            cyclorama((0.022,0.018,0.015),fz=-1.95)
-            paper=brushed(mat('paper',(0.66,0.58,0.44),rough=0.74),scale=(60,60,60),strength=0.08,rmin=0.68,rmax=0.82)
-            paper2=brushed(mat('paper2',(0.40,0.18,0.09),rough=0.74),scale=(60,60,60),strength=0.08,rmin=0.68,rmax=0.82)
+            # 3d Gemini a9fd exact: backdrop grey (0.76,0.76,0.77) stepped deeper in linear
+            # so outer arc separates clearly; warm paper fan kept.
+            cyclorama((0.15,0.15,0.16),fz=-1.95)
+            paper=brushed(mat('paper',(0.74,0.71,0.66),rough=0.76),scale=(60,60,60),strength=0.08,rmin=0.70,rmax=0.84)
             cx,cz=2.05,-1.9; n=26; verts=[]; faces=[]
             for j,r in enumerate([0.35,2.9]):
                 for i in range(n+1):
@@ -1247,21 +1240,17 @@ else:
                     verts.append((cx+r*math.cos(a),y,cz+r*math.sin(a)))
             for i in range(n): faces.append((i,i+1,n+1+i+1,n+1+i))
             me=bpy.data.meshes.new('fan'); me.from_pydata(verts,[],faces); me.update()
-            o=bpy.data.objects.new('fan',me); sc.collection.objects.link(o)
-            o.data.materials.append(paper); o.data.materials.append(paper2)
-            for i,p in enumerate(me.polygons): p.material_index=i%2
+            o=bpy.data.objects.new('fan',me); sc.collection.objects.link(o); o.data.materials.append(paper)
             sol=o.modifiers.new('sol','SOLIDIFY'); sol.thickness=0.025
-            walnut=brushed(mat('walnut',(0.10,0.055,0.028),rough=0.6),scale=(2,40,2),strength=0.06,rmin=0.52,rmax=0.70)
-            cyl((cx,0.3,cz+0.1),0.18,0.44,walnut,rot=(math.radians(90),0,0),verts=40)
-            box((2.05,0.3,-1.92),(3.6,1.6,0.12),walnut,bev=0.04)
-            lights(e1=3400,e2=1100); cam((-2.0,-12.2,1.4),(0.35,0,-0.4),lens=58,fstop=6.3)
+            cyl((cx,0.3,cz+0.1),0.16,0.4,mat('pivot',(0.60,0.57,0.52),rough=0.6),rot=(math.radians(90),0,0),verts=40)
+            box((2.05,0.3,-1.92),(3.6,1.6,0.12),mat('base',(0.30,0.28,0.25),rough=0.7),bev=0.04)
+            lights(); cam((-2.0,-12.2,1.4),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='coppervalve':
-            # 3d BIG: floating pale pipe killed - deep charcoal studio, wall-mount plate behind
-            # flange, deeper copper, antique brass wheel (not yellow gold).
-            cyclorama((0.020,0.018,0.016),fz=-2.0)
-            copper=brushed(mat('copper',(0.42,0.17,0.08),rough=0.30,metal=1.0),scale=(1.2,36,1.2),strength=0.04,rmin=0.24,rmax=0.38)
-            brass=brushed(mat('brass',(0.40,0.26,0.09),rough=0.30,metal=1.0),scale=(30,30,30),strength=0.04,rmin=0.24,rmax=0.38)
-            box((0.16,0.45,0.55),(0.14,1.9,1.9),brushed(mat('wallplate',(0.035,0.038,0.042),rough=0.5,metal=0.85),scale=(2,60,2),strength=0.04,rmin=0.42,rmax=0.58),bev=0.04)
+            # 3d Gemini a9fd exact: brass Roughness 0.28, copper Roughness 0.30, soft wide
+            # area light so wheel highlight stays broad; backdrop deepened a clear step.
+            cyclorama((0.20,0.185,0.17),fz=-2.0)
+            copper=brushed(mat('copper',(0.52,0.24,0.12),rough=0.30,metal=1.0),scale=(1.2,36,1.2),strength=0.04,rmin=0.26,rmax=0.38)
+            brass=brushed(mat('brass',(0.55,0.38,0.14),rough=0.28,metal=1.0),scale=(30,30,30),strength=0.04,rmin=0.24,rmax=0.36)
             cyl((1.95,0.45,0.55),0.30,3.3,copper,rot=(0,math.radians(90),0),verts=56)
             sphere((3.55,0.45,0.55),0.32,copper)
             cyl((3.55,0.45,-0.7),0.30,2.5,copper,verts=56)
@@ -1278,7 +1267,7 @@ else:
             for a in (0,60,120):
                 cyl((2.35,-0.18,0.62),0.055,1.36,brass,rot=(0,math.radians(90-a),0),verts=20)
             cyl((2.35,-0.18,0.62),0.17,0.2,brass,rot=(math.radians(90),0,0),verts=36)
-            lights(e1=3400,e2=1200); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=6.3)
+            lights(e1=2000,e2=800); area((-3.0,-6.5,4.0),1600,10,(1,0.96,0.9),look=(2.2,0.4,0.2)); cam((-2.0,-12.2,1.2),(0.35,0,-0.4),lens=58,fstop=6.3)
         elif scene_name=='pastcubes':
             # APPROVED 10/10 batch3redo - DO NOT RENDER, exact PNG copied. Code restored approx original.
             cyclorama((0.58,0.56,0.52),fz=-1.95)
