@@ -812,11 +812,11 @@ else:
         cyclorama((0.075,0.058,0.048), fz=-2.6)  # 2c deep backdrop
         silk=mat('silk',(0.10,0.042,0.032),rough=0.36,**{'Sheen Weight':0.7,'Sheen Roughness':0.5,'Sheen Color':(0.92,0.70,0.52,1)})  # 2c deep rose-taupe, no aniso zigzag
         bpy.ops.mesh.primitive_grid_add(x_subdivisions=340,y_subdivisions=200,size=2,location=(0,0,-0.55))
-        drape=bpy.context.object; drape.scale=(8.6,5.2,1)  # 2c4 restore proven 2b geometry; bpy.ops.object.transform_apply(scale=True)
+        drape=bpy.context.object; drape.scale=(8.6,5.2,1); bpy.ops.object.transform_apply(scale=True)  # 2c7 comment must not swallow code
         for v in drape.data.vertices:
             x,y=v.co.x,v.co.y
             env=0.18+0.82/(1+math.exp(-(x*0.55-y*0.35-0.4)*0.75))  # 2c4 proven envelope
-            _s=math.sin(x*1.85+y*0.95+0.6)  # diagonal folds, proven wavelength; _ridge=math.copysign(abs(_s)**0.7,_s)  # 2c VERTICAL diagonal drape folds, not horizontal dunes
+            _s=math.sin(x*1.85+y*0.95+0.6); _ridge=math.copysign(abs(_s)**0.7,_s)  # diagonal drape folds
             v.co.z += env*(0.68*_ridge+0.16*math.sin(x*3.4+y*1.4+1.8))
         bpy.ops.object.shade_smooth(); drape.data.materials.append(silk)
         area((-6.5,-3.5,4.6),950,7,(1,0.93,0.84),look=(1.4,0.4,-0.5))  # 2c3 half light, no pale wash
