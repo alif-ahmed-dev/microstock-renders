@@ -306,8 +306,10 @@ else:
         darkm = mat('darkmetal',(0.012,0.013,0.016),rough=0.30,metal=0.8)
         brass = mat('brass',(0.55,0.38,0.16),rough=0.28,metal=1.0)
         cyl((cx,0.35,cz),1.55,1.7,barrel,rot=(math.radians(90),0,0))
-        cyl((cx,-0.62,cz),1.63,0.38,darkm,rot=(math.radians(90),0,0))
-        cyl((cx,-0.86,cz),1.34,0.16,darkm,rot=(math.radians(90),0,0))
+        # open rings (torus), NOT solid capped cylinders — caps hid the iris
+        for rr,mm,yy in [(1.48,0.17,-0.62),(1.30,0.09,-0.84)]:
+            bpy.ops.mesh.primitive_torus_add(major_radius=rr,minor_radius=mm,major_segments=96,minor_segments=24,location=(cx,yy,cz),rotation=(math.radians(90),0,0))
+            bpy.context.object.data.materials.append(darkm)
         # knurled focus ring
         for i in range(72):
             a=i/72*math.tau
