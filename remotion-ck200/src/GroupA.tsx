@@ -84,9 +84,12 @@ const drawMoire: DrawFn = (ctx, p) => {
     ctx.restore();
   };
   const a = TAU * hb(p);
-  grating(a * 0.5, 23, hsl(322, 100, 52, 1), 13, 0);
-  grating(-a * 0.5 + 0.42, 23, hsl(42, 100, 50, 0.96), 13, 11.5);
-  grating(a * 1 + 0.9, 37, hsl(172, 100, 52, 0.72), 7.5, 0);
+  // Rocking (oscillating) gratings instead of full spins: seamless and
+  // slow enough for 25 Mbps CBR to hold the fine lines at the loop point.
+  const rock = Math.sin(a);
+  grating(rock * 0.55, 23, hsl(322, 100, 52, 1), 13, 0);
+  grating(-rock * 0.55 + 0.42, 23, hsl(42, 100, 50, 0.96), 13, 11.5);
+  grating(0.9 + Math.sin(a + 1.3) * 0.8, 37, hsl(172, 100, 52, 0.72), 7.5, 0);
   // concentric ring moire, centre orbiting on a whole-cycle path
   const ox = CX + Math.cos(a) * 150, oy = CY + Math.sin(a) * 84;
   ctx.save();
