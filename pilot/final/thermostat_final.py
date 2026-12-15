@@ -41,7 +41,7 @@ def mat(name,color,rough=0.5,metal=0.0,emit=None,emit_str=0):
 def noise_bump(m,scale,strength,rough_var=0.0):
     nt=m.node_tree; b=nt.nodes['Principled BSDF']
     tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise')
-    nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=6; nz.inputs['Roughness'].default_value=0.8
+    nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=2; nz.inputs['Roughness'].default_value=0.8
     bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength; bp.inputs['Distance'].default_value=0.002
     nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'],bp.inputs['Height'])
     nt.links.new(bp.outputs['Normal'],b.inputs['Normal'])
@@ -131,7 +131,7 @@ ui_plane=bpy.context.object; ui_plane.name='ui'; ui_plane.data.materials.append(
 glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.14
-b.inputs['Transmission Weight'].default_value=0.94; b.inputs['IOR'].default_value=1.5
+b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.5
 b.inputs['Alpha'].default_value=0.010
 glass=cyl('glass',(DX,-0.0018,0),0.046,0.0012,glass_m,128); glass.visible_glossy=False
 # dial empty: ring+ridges rotate around Y (device axis)
@@ -194,9 +194,9 @@ for fc in ui_m.node_tree.animation_data.action.fcurves:
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
 try: sc.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception: sc.cycles.use_denoising=False
-sc.cycles.max_bounces=6; sc.cycles.diffuse_bounces=3; sc.cycles.glossy_bounces=4
+sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
-sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.01; sc.cycles.adaptive_min_samples=16
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.03; sc.cycles.adaptive_min_samples=16
 sc.cycles.sample_clamp_direct=10; sc.cycles.sample_clamp_indirect=5
 sc.render.use_persistent_data=True
 sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
