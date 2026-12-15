@@ -53,7 +53,7 @@ def noise_bump(m,scale,strength,rough_var=0.0):
 # wall with real PBR
 wall_m=bpy.data.materials.new('wall'); wall_m.use_nodes=True
 nt=wall_m.node_tree; bsdf=nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value=0.94
-tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(0.55,0.55,0.55)
+tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(2.4,2.4,2.4)
 nt.links.new(tc.outputs['UV'],mp.inputs['Vector'])
 def tex(path,srgb=True):
     t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path)
@@ -64,7 +64,7 @@ if 'diff' in wall_tex:
     # warm painted tint multiply
     mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
     mix.inputs['Color2'].default_value=(1.25,1.18,1.05,1)
-    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.32; hs.inputs['Value'].default_value=1.18
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.18; hs.inputs['Value'].default_value=1.32
     nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1']); nt.links.new(mix.outputs['Color'],bsdf.inputs['Base Color'])
 else: bsdf.inputs['Base Color'].default_value=(0.72,0.69,0.64,1)
 if 'nor' in wall_tex:
@@ -98,14 +98,14 @@ box('skirting',(0,0.035,-0.46),(2.4,0.05,0.09),skirt_m,0.004)
 box('skirt_top',(0,0.028,-0.412),(2.4,0.064,0.012),skirt_m,0.003)
 # picture frame edge right, blurred foreground depth cue
 frame_m=noise_bump(mat('frame_wood',(0.16,0.10,0.06),0.45),60,0.2,0.15)
-box('frame_r',(0.52,-0.10,0.05),(0.035,0.03,0.62),frame_m,0.004)
-box('frame_art',(0.545,-0.085,0.05),(0.02,0.012,0.56),mat('art',(0.55,0.58,0.52),0.85),0.002)
+box('frame_r',(0.40,-0.10,0.05),(0.035,0.03,0.62),frame_m,0.004)
+box('frame_art',(0.425,-0.085,0.05),(0.02,0.012,0.56),mat('art',(0.55,0.58,0.52),0.85),0.002)
 # thermostat: trim plate, housing, ring, glass, display
 plate_m=noise_bump(mat('plate',(0.82,0.81,0.78),0.42),300,0.12,0.08)
 box('trim_plate',(0,0.045,0),(0.132,0.012,0.132),plate_m,0.008)
 housing_m=noise_bump(mat('housing',(0.75,0.74,0.72),0.38),260,0.1,0.08)
 cyl('housing',(0,0.028,0),0.052,0.034,housing_m)
-ring_m=noise_bump(mat('ring_metal',(0.62,0.63,0.65),0.32,1.0),420,0.35,0.18)
+ring_m=noise_bump(mat('ring_metal',(0.62,0.63,0.65),0.30,1.0),180,0.10,0.10)
 ring=cyl('ring',(0,0.006,0),0.0505,0.020,ring_m,160)
 # knurl ridges around ring
 ridge_m=mat('ridge',(0.55,0.56,0.58),0.38,1.0)
@@ -199,14 +199,14 @@ def cam_at(frame,loc,target=(0,0,0.005)):
     sc.frame_set(frame); cam.location=loc
     cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
-cam_at(1,(-0.20,-0.58,0.06)); cam_at(90,(-0.14,-0.50,0.04))
+cam_at(1,(-0.20,-0.58,0.06)); cam_at(60,(-0.14,-0.50,0.04))
 # render settings: Cycles, AgX, high samples, motion blur
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
 sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.max_bounces=10
 sc.cycles.transmission_bounces=8; sc.cycles.transparent_max_bounces=8
 sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
 sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.resolution_percentage=100
-sc.render.fps=30; sc.frame_start=1; sc.frame_end=90
+sc.render.fps=30; sc.frame_start=1; sc.frame_end=60
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=0.45
