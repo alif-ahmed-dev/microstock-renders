@@ -55,7 +55,7 @@ def noise_bump(m,scale,strength,rough_var=0.0):
 # wall with real PBR
 wall_m=bpy.data.materials.new('wall'); wall_m.use_nodes=True
 nt=wall_m.node_tree; bsdf=nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value=0.94
-tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.1,1.1,1.1)
+tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(0.55,0.55,0.55); mp.inputs['Location'].default_value=(0.35,0.25,0)
 nt.links.new(tc.outputs['UV'],mp.inputs['Vector'])
 def tex(path,srgb=True):
     t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path)
@@ -66,7 +66,7 @@ if 'diff' in wall_tex:
     # warm painted tint multiply
     mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
     mix.inputs['Color2'].default_value=(1.12,1.11,1.09,1)
-    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.04; hs.inputs['Value'].default_value=1.55
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.0; hs.inputs['Value'].default_value=1.95
     nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1']); nt.links.new(mix.outputs['Color'],bsdf.inputs['Base Color'])
 else: bsdf.inputs['Base Color'].default_value=(0.85,0.84,0.82,1)
 if 'nor' in wall_tex:
@@ -104,10 +104,10 @@ ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
 # knurl ridges around ring
 ridges=[]
 ridge_m=mat('ridge',(0.55,0.56,0.58),0.38,1.0)
-for i in range(72):
-    a=i/72*2*math.pi
+for i in range(96):
+    a=i/96*2*math.pi
     bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0505,0.010,math.sin(a)*0.0505))
-    o=bpy.context.object; o.dimensions=(0.0016,0.019,0.0028); o.rotation_euler=(0,-a,0)
+    o=bpy.context.object; o.dimensions=(0.0011,0.017,0.0017); o.rotation_euler=(0,-a,0)
     o.data.materials.append(ridge_m); ridges.append(o)
 # display: crisp 2048 UI texture planes (72->71->70), flat glass, no bubble
 cyl('display_back',(DX,0.002,0),0.046,0.004,mat('disp_back',(0.01,0.03,0.08),0.25),128)
@@ -125,9 +125,9 @@ for idx,temp in enumerate((72,71,70)):
 # flat glass cover, subtle
 glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
-b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.04
-b.inputs['Transmission Weight'].default_value=0.92; b.inputs['IOR'].default_value=1.5
-b.inputs['Alpha'].default_value=0.10
+b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.08
+b.inputs['Transmission Weight'].default_value=0.85; b.inputs['IOR'].default_value=1.5
+b.inputs['Alpha'].default_value=0.05
 noise_bump(glass_m,160,0.008,0.04)
 glass=cyl('glass',(DX,-0.0018,0),0.046,0.0012,glass_m,128)
 # dial empty: ring+ridges rotate around Y (device axis)
@@ -165,7 +165,7 @@ def area(name,loc,energy,size,color):
     d=bpy.data.lights.new(name,'AREA'); d.energy=energy; d.shape='RECTANGLE'; d.size=size; d.size_y=size*1.6; d.color=color
     o=bpy.data.objects.new(name,d); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=((Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y')).to_euler(); return o
-area('window',(-0.70,-0.80,0.45),11,0.8,(1.0,0.99,0.97))
+area('window',(-0.70,-0.80,0.45),16,0.8,(1.0,0.99,0.97))
 area('fill',(0.85,-0.65,0.10),2.2,0.5,(0.98,0.99,1.0))
 # camera macro, slight angle, DOF
 cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
@@ -193,7 +193,7 @@ sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.reso
 sc.render.fps=30; sc.frame_start=1; sc.frame_end=90
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
-sc.view_settings.exposure=0.25
+sc.view_settings.exposure=0.60
 sc.render.image_settings.file_format='PNG'
 if mode=='still':
     sc.frame_set(start); sc.render.filepath=os.path.join(out,f'still_{start:03d}.png')
