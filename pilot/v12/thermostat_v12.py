@@ -101,8 +101,9 @@ side=bpy.context.object; side.data.materials.append(wall_m)
 plate_m=noise_bump(mat('plate',(0.82,0.81,0.78),0.42),300,0.12,0.08)
 # v8: recess box removed - it was the rectangular outline root cause
 box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006)
-housing_m=noise_bump(mat('housing',(0.75,0.74,0.72),0.38),260,0.1,0.08)
+housing_m=noise_bump(mat('housing',(0.73,0.72,0.70),0.52),260,0.16,0.10)
 cyl('housing',(DX,0.032,0),0.052,0.030,housing_m)
+cyl('housing_groove',(DX,0.020,0),0.0522,0.0016,mat('groove',(0.45,0.45,0.44),0.6),128)
 ring_m=noise_bump(mat('ring_metal',(0.72,0.74,0.77),0.32,0.94),220,0.04,0.04)
 ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
 # knurl ridges around ring
@@ -169,7 +170,7 @@ bpy.ops.mesh.primitive_plane_add(size=1.1,location=(0.45,-0.42,-0.18),rotation=(
 refl=bpy.context.object; refl.name='reflector'
 refl.rotation_euler=((Vector((DX,0,0))-refl.location).to_track_quat('Z','Y')).to_euler()
 rm=bpy.data.materials.new('refl'); rm.use_nodes=True
-em=rm.node_tree.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.94,0.97,1.0,1); em.inputs['Strength'].default_value=1.21
+em=rm.node_tree.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.94,0.97,1.0,1); em.inputs['Strength'].default_value=1.0
 rm.node_tree.links.new(em.outputs['Emission'],rm.node_tree.nodes['Material Output'].inputs['Surface'])
 refl.data.materials.append(rm)
 refl.visible_camera=False; refl.visible_shadow=False; refl.visible_diffuse=False; refl.visible_transmission=False
