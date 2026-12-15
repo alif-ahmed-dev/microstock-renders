@@ -118,20 +118,20 @@ def cyl(name,loc,radius,depth,material,verts=128):
 # wall + side return for depth (corner left, blurred)
 bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,0.06,0),rotation=(math.pi/2,0,0))
 wall=bpy.context.object; wall.name='wall'; wall.data.materials.append(wall_m)
-bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.62,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.42,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
 side=bpy.context.object; side.data.materials.append(wall_m)
 if angle.startswith('a'): wall.hide_render=True; side.hide_render=True
 # v29 hero wall context: skirting board, floor strip, wall panel moulding (hero only)
 _ctx=[]
 _skirt_m=noise_bump(mat('skirting',(0.86,0.85,0.82),0.42),420,0.18,0.05)
-_ctx.append(box('skirting',(0,0.048,-0.225),(2.4,0.024,0.070),_skirt_m,0.003))
-_ctx.append(box('skirting_cap',(0,0.042,-0.188),(2.4,0.036,0.010),_skirt_m,0.003))
-_ctx.append(box('skirting_groove',(0,0.040,-0.202),(2.4,0.040,0.004),mat('skirt_groove',(0.62,0.61,0.58),0.55),0.001))
+_ctx.append(box('skirting',(0,0.048,-0.208),(2.4,0.024,0.070),_skirt_m,0.003))
+_ctx.append(box('skirting_cap',(0,0.042,-0.171),(2.4,0.036,0.010),_skirt_m,0.003))
+_ctx.append(box('skirting_groove',(0,0.040,-0.185),(2.4,0.040,0.004),mat('skirt_groove',(0.62,0.61,0.58),0.55),0.001))
 _floor_m=noise_bump(mat('floor_oak',(0.55,0.42,0.30),0.48),260,0.35,0.10)
-bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,-0.55,-0.262))
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,-0.55,-0.245))
 _fl=bpy.context.object; _fl.name='floor'; _fl.data.materials.append(_floor_m); _ctx.append(_fl)
 for _i in range(7):  # floor plank seams
-    _ctx.append(box(f'plank_seam_{_i}',(-0.9+_i*0.30,-0.55,-0.2614),(0.003,1.8,0.0012),mat(f'ps{_i}',(0.32,0.24,0.17),0.7)))
+    _ctx.append(box(f'plank_seam_{_i}',(-0.9+_i*0.30,-0.55,-0.2444),(0.003,1.8,0.0012),mat(f'ps{_i}',(0.32,0.24,0.17),0.7)))
 if angle!='hero':
     for _o in _ctx: _o.hide_render=True
 
