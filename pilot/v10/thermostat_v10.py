@@ -174,7 +174,7 @@ refl.data.materials.append(rm)
 refl.visible_camera=False; refl.visible_shadow=False; refl.visible_diffuse=False; refl.visible_transmission=False
 # camera macro, slight angle, DOF
 cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
-cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05; cam_d.shift_x=0.24; cam_d.shift_y=0.0
+cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05; cam_d.shift_x=-0.24; cam_d.shift_y=0.0
 cam_d.dof.use_dof=True; cam_d.dof.focus_distance=0.72; cam_d.dof.aperture_fstop=8.0
 def cam_at(frame,loc,target=(DX,0,0.0)):
     sc.frame_set(frame); cam.location=loc
