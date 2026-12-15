@@ -182,7 +182,7 @@ for _sx,_sz in [(-0.044,0.0),(0.044,0.0)]:
 for _i in range(28):
     _a=_i/28*2*math.pi
     if abs(math.sin(_a))<0.25: continue
-    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0515,0.038,math.sin(_a)*0.0515))
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0517,0.038,math.sin(_a)*0.0517))
     _v=bpy.context.object; _v.dimensions=(0.0008,0.009,0.0045); _v.rotation_euler=(0,-_a,0)
     _v.data.materials.append(mat(f'vent{_i}',(0.28,0.28,0.27),0.8))
 housing_m=dust_specks(noise_bump(mat('housing',(0.73,0.72,0.70),0.52),260,0.16,0.10),750,0.11)
