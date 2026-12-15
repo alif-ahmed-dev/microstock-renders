@@ -187,7 +187,7 @@ for fr in range(0,240,10):
 for fr,f1,f2 in [(0,0,0),(52,0,0),(53,1,0),(112,1,0),(113,1,1),(172,1,1),(173,1,0),(212,1,0),(213,0,0),(239,0,0)]:
     mix1.inputs['Fac'].default_value=f1; mix1.inputs['Fac'].keyframe_insert('default_value',frame=fr)
     mix2.inputs['Fac'].default_value=f2; mix2.inputs['Fac'].keyframe_insert('default_value',frame=fr)
-for fc in list(mix1.inputs['Fac'].animation_data.action.fcurves)+list(mix2.inputs['Fac'].animation_data.action.fcurves):
+for fc in ui_m.node_tree.animation_data.action.fcurves:
     for kp in fc.keyframe_points: kp.interpolation='CONSTANT'
 # render settings: Cycles, AgX, high samples, motion blur
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
