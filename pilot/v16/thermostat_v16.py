@@ -140,14 +140,14 @@ _lab_m=bpy.data.materials.new('label_tex'); _lab_m.use_nodes=True
 _lb=_lab_m.node_tree.nodes['Principled BSDF']; _lb.inputs['Roughness'].default_value=0.85
 _lt=_lab_m.node_tree.nodes.new('ShaderNodeTexImage'); _lt.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,'label_back.png'))
 _lab_m.node_tree.links.new(_lt.outputs['Color'],_lb.inputs['Base Color'])
-bpy.ops.mesh.primitive_plane_add(size=1,location=(DX,0.0553,0.018),rotation=(-math.pi/2,0,math.pi))
+bpy.ops.mesh.primitive_plane_add(size=1,location=(DX,0.0553,0.018),rotation=(-math.pi/2,0,0))
 _lab=bpy.context.object; _lab.name='rating_label_tex'; _lab.dimensions=(0.058,0.034,0); _lab.data.materials.append(_lab_m)
 # housing vent slots around side
 for _i in range(28):
     _a=_i/28*2*math.pi
     if abs(math.sin(_a))<0.25: continue
-    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0522,0.038,math.sin(_a)*0.0522))
-    _v=bpy.context.object; _v.dimensions=(0.004,0.010,0.0012); _v.rotation_euler=(0,-_a,0)
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0519,0.038,math.sin(_a)*0.0519))
+    _v=bpy.context.object; _v.dimensions=(0.0010,0.010,0.005); _v.rotation_euler=(0,-_a,0)
     _v.data.materials.append(mat(f'vent{_i}',(0.38,0.38,0.37),0.7))
 housing_m=dust_specks(noise_bump(mat('housing',(0.73,0.72,0.70),0.52),260,0.16,0.10),750,0.11)
 cyl('housing',(DX+0.0004,0.032,-0.0003),0.052,0.030,housing_m)  # v15 sub-mm asymmetry
