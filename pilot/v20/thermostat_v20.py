@@ -1,0 +1,352 @@
+import bpy, math, os, sys, json, urllib.request, random
+from mathutils import Vector
+argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+mode=argv[0] if argv else 'still'; out=argv[1] if len(argv)>1 else 'out'
+start=int(argv[2]) if len(argv)>2 else 1; samples=int(argv[3]) if len(argv)>3 else 256
+res=int(argv[4]) if len(argv)>4 else 1280; end=int(argv[5]) if len(argv)>5 else start
+angle=argv[6] if len(argv)>6 else 'front'
+os.makedirs(out,exist_ok=True); random.seed(7)
+DX=0.14  # device right of centre, copy space left
+SCRIPT_DIR=os.path.dirname(os.path.abspath(__file__))
+# --- CC0 assets from Poly Haven API (plastered_wall_04, lebombo HDRI) ---
+def fetch(asset,want):
+    try:
+        req=urllib.request.Request(f'https://api.polyhaven.com/files/{asset}',headers={'User-Agent':'Mozilla/5.0'}); d=json.load(urllib.request.urlopen(req,timeout=30))
+        def walk(o):
+            if isinstance(o,dict):
+                if 'url' in o: yield o['url']
+                for v in o.values(): yield from walk(v)
+        urls=list(walk(d)); got={}
+        for key,pat in want.items():
+            c=[u for u in urls if pat in u and ('2k' in u or '1k' in u)]
+            c.sort(key=lambda u:(0 if '2k' in u else 1,len(u)))
+            if c:
+                p=os.path.join(out,os.path.basename(c[0].split('?')[0]))
+                if not os.path.exists(p): open(p,'wb').write(urllib.request.urlopen(urllib.request.Request(c[0],headers={'User-Agent':'Mozilla/5.0'}),timeout=120).read())
+                got[key]=p; print('ASSET',key,c[0])
+        return got
+    except Exception as e:
+        print('ASSET FAIL',asset,e); return {}
+wall_tex=fetch('plastered_wall_04',{'diff':'_diff_','nor':'_nor_gl_','arm':'_arm_'})
+hdri=fetch('lebombo',{'hdri':'.hdr'})
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene
+# materials helpers
+def mat(name,color,rough=0.5,metal=0.0,emit=None,emit_str=0):
+    m=bpy.data.materials.new(name); m.use_nodes=True
+    b=m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value=(*color,1); b.inputs['Roughness'].default_value=rough
+    b.inputs['Metallic'].default_value=metal
+    if emit: b.inputs['Emission Color'].default_value=(*emit,1); b.inputs['Emission Strength'].default_value=emit_str
+    return m
+def noise_bump(m,scale,strength,rough_var=0.0):
+    nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=2; nz.inputs['Roughness'].default_value=0.8
+    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength; bp.inputs['Distance'].default_value=0.002
+    nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'],bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'],b.inputs['Normal'])
+    if rough_var:
+        ramp=nt.nodes.new('ShaderNodeValToRGB')
+        base=b.inputs['Roughness'].default_value
+        ramp.color_ramp.elements[0].color=(max(0,base-rough_var),)*3+(1,)
+        ramp.color_ramp.elements[1].color=(min(1,base+rough_var),)*3+(1,)
+        nt.links.new(nz.outputs['Fac'],ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'],b.inputs['Roughness'])
+    return m
+
+def dust_specks(m,scale=900,amount=0.16,tone=(0.52,0.50,0.47)):
+    # sparse micro dust: high-freq noise thresholded, mixes base colour slightly darker
+    nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    base=tuple(b.inputs['Base Color'].default_value[:3])
+    tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=2; nz.inputs['Roughness'].default_value=0.9
+    ramp=nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position=0.82; ramp.color_ramp.elements[0].color=(0,0,0,1)
+    ramp.color_ramp.elements[1].position=0.92; ramp.color_ramp.elements[1].color=(amount,amount,amount,1)
+    mix=nt.nodes.new('ShaderNodeMixRGB'); mix.inputs['Color1'].default_value=(*base,1); mix.inputs['Color2'].default_value=(*tone,1)
+    nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'],ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'],mix.inputs['Fac']); nt.links.new(mix.outputs['Color'],b.inputs['Base Color'])
+    return m
+# wall with real PBR
+wall_m=bpy.data.materials.new('wall'); wall_m.use_nodes=True
+nt=wall_m.node_tree; bsdf=nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value=0.94
+tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(0.55,0.55,0.55); mp.inputs['Location'].default_value=(0.20,0.70,0)
+nt.links.new(tc.outputs['UV'],mp.inputs['Vector'])
+def tex(path,srgb=True):
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path)
+    if not srgb: t.image.colorspace_settings.name='Non-Color'
+    nt.links.new(mp.outputs['Vector'],t.inputs['Vector']); return t
+if 'diff' in wall_tex:
+    d=tex(wall_tex['diff'])
+    # warm painted tint multiply
+    mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
+    mix.inputs['Color2'].default_value=(1.20,1.14,1.03,1)
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.32; hs.inputs['Value'].default_value=1.52
+    nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1'])
+    flat=nt.nodes.new('ShaderNodeMixRGB'); flat.inputs['Fac'].default_value=0.45; flat.inputs['Color2'].default_value=(0.87,0.85,0.81,1)
+    nt.links.new(mix.outputs['Color'],flat.inputs['Color1'])
+    # v15 organic wall tonal variation: very large-scale, +-3% only, no streak/box
+    wtc=nt.nodes.new('ShaderNodeTexCoord'); wnz=nt.nodes.new('ShaderNodeTexNoise')
+    wnz.inputs['Scale'].default_value=2.2; wnz.inputs['Detail'].default_value=3; wnz.inputs['Roughness'].default_value=0.75
+    wramp=nt.nodes.new('ShaderNodeValToRGB')
+    wramp.color_ramp.elements[0].color=(0.965,0.960,0.950,1); wramp.color_ramp.elements[1].color=(1.025,1.020,1.010,1)
+    wmix=nt.nodes.new('ShaderNodeMixRGB'); wmix.blend_type='MULTIPLY'; wmix.inputs['Fac'].default_value=1
+    nt.links.new(wtc.outputs['Object'],wnz.inputs['Vector']); nt.links.new(wnz.outputs['Fac'],wramp.inputs['Fac'])
+    nt.links.new(flat.outputs['Color'],wmix.inputs['Color1']); nt.links.new(wramp.outputs['Color'],wmix.inputs['Color2'])
+    nt.links.new(wmix.outputs['Color'],bsdf.inputs['Base Color'])
+else: bsdf.inputs['Base Color'].default_value=(0.85,0.84,0.82,1)
+if 'nor' in wall_tex:
+    n=tex(wall_tex['nor'],False); nm=nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.34
+    nt.links.new(n.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
+if 'arm' in wall_tex:
+    a=tex(wall_tex['arm'],False); sep=nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(a.outputs['Color'],sep.inputs['Color']); nt.links.new(sep.outputs['Green'],bsdf.inputs['Roughness'])
+# geometry helpers
+def box(name,loc,scale,material,bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=name; o.dimensions=scale
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    if bevel:
+        mod=o.modifiers.new('bev','BEVEL'); mod.width=bevel; mod.segments=4
+        bpy.ops.object.shade_smooth()
+    if material: o.data.materials.append(material)
+    return o
+def cyl(name,loc,radius,depth,material,verts=128):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=radius,depth=depth,location=loc,rotation=(math.pi/2,0,0))
+    o=bpy.context.object; o.name=name; bpy.ops.object.shade_smooth()
+    if material: o.data.materials.append(material)
+    return o
+# wall + side return for depth (corner left, blurred)
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,0.06,0),rotation=(math.pi/2,0,0))
+wall=bpy.context.object; wall.name='wall'; wall.data.materials.append(wall_m)
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.62,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
+side=bpy.context.object; side.data.materials.append(wall_m)
+if angle.startswith('a'): wall.hide_render=True; side.hide_render=True
+# thermostat: trim plate, housing, ring, glass, display
+plate_m=dust_specks(noise_bump(mat('plate',(0.82,0.81,0.78),0.42),300,0.12,0.08),900,0.13)
+# v8: recess box removed - it was the rectangular outline root cause
+_plate=box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006); _plate.rotation_euler=(0,0,0)  # v18 exact symmetry rear holes
+
+# v17 rear: generic clean (NO label text/barcode/brand), refined terminal block, micro-detail
+_dark=mat('rear_dark',(0.07,0.07,0.075),0.72)
+_steel=mat('rear_steel',(0.62,0.63,0.65),0.34,0.9)
+# recessed rear panel inset + perimeter groove (blank, generic)
+_panel_m=dust_specks(noise_bump(mat('rear_panel',(0.235,0.23,0.215),0.62),320,0.10,0.06),900,0.08)  # v20 panel contrast: clear step vs white plate/label
+box('rear_panel',(DX,0.0542,0),(0.096,0.0016,0.096),_panel_m,0.004)
+# v20 groove segments stop short of corner screws (no overlap), fully symmetric
+for _gx,_gz,_sx,_sz in [(0,0.0435,0.070,0.0014),(0,-0.0435,0.070,0.0014),(-0.0435,0,0.0014,0.070),(0.0435,0,0.0014,0.070)]:
+    box('rear_groove',(DX+_gx,0.0552,_gz),(_sx,0.0007,_sz),mat('groove_r',(0.10,0.10,0.095),0.70))
+# blank rating area: clean matte inset, thin border only - no text, no barcode, no logo
+_blank_m=noise_bump(mat('blank_label',(0.80,0.80,0.77),0.82),500,0.05)  # v20 label brighter vs dark panel
+_lab=box('blank_label',(DX,0.0549,0.024),(0.056,0.0006,0.030),_blank_m,0.0015); _lab.visible_shadow=False
+for _gx,_gz,_sx,_sz in [(0,0.0395,0.052,0.0009),(0,0.0085,0.052,0.0009),(-0.0265,0.024,0.0009,0.030),(0.0265,0.024,0.0009,0.030)]:
+    _lb=box('blank_border',(DX+_gx,0.05505,_gz),(_sx,0.0003,_sz),mat('blank_edge',(0.16,0.16,0.15),0.7)); _lb.visible_shadow=False
+# small generic embossed dots row (no symbols/text)
+for _i in range(5):
+    _ed=cyl(f'emboss_dot_{_i}',(DX-0.016+_i*0.008,0.0551,0.013),0.0011,0.0004,mat(f'ed{_i}',(0.30,0.30,0.29),0.6),24); _ed.visible_shadow=False
+# cable channel groove from terminal block to bottom edge + strain-relief ribs
+box('cable_channel',(DX,0.0550,-0.047),(0.030,0.0010,0.012),mat('channel',(0.15,0.15,0.145),0.65),0.001)
+for _i in range(3):
+    box(f'strain_rib_{_i}',(DX,0.0558,-0.0435-_i*0.0035),(0.026,0.0012,0.0014),mat(f'sr{_i}',(0.48,0.47,0.45),0.6))
+# alignment notch top centre + QC dot (plain)
+box('align_notch',(DX,0.0554,0.052),(0.008,0.0012,0.0022),_dark)
+# --- refined terminal block: plinth, 6 individual cells, dividers, wire tunnels, screw wells ---
+_term_m=noise_bump(mat('terminals',(0.13,0.14,0.15),0.52),420,0.08,0.05)
+_term_top=mat('term_top',(0.18,0.19,0.20),0.48)
+# v19 terminal flush INSIDE plate: recessed pocket, rim rear y=0.0578, all terminal parts below rim
+box('pocket_floor',(DX,0.0551,-0.032),(0.084,0.0006,0.030),mat('pocket_floor',(0.16,0.16,0.17),0.72),0.002)
+_rim_m=noise_bump(mat('pocket_rim',(0.36,0.355,0.34),0.48),300,0.08,0.05)  # v20 rim mid tone between panel and terminal
+for _rx,_rz,_sx,_sz in [(0,-0.0165,0.086,0.003),(0,0.0165,0.086,0.003),(-0.0415,0,0.003,0.030),(0.0415,0,0.003,0.030)]:
+    box('pocket_rim',(DX+_rx,0.0564,-0.032+_rz),(_sx,0.0028,_sz),_rim_m,0.001)
+box('terminal_plinth',(DX,0.0548,-0.032),(0.078,0.0012,0.026),mat('plinth',(0.24,0.25,0.26),0.55),0.002)
+box('terminal_block',(DX,0.0548,-0.032),(0.072,0.0024,0.021),_term_m,0.0025)
+box('terminal_lid',(DX,0.0561,-0.032),(0.070,0.0006,0.019),_term_top,0.0015)
+for _i in range(7):  # cell divider ribs
+    box(f'term_divider_{_i}',(DX-0.033+_i*0.011,0.0552,-0.032),(0.0016,0.0028,0.020),mat(f'td{_i}',(0.10,0.11,0.12),0.6))
+for _i in range(6):
+    _x=DX-0.0275+_i*0.011
+    # screw well (recess ring) + washer + screw head + phillips cross
+    cyl(f'term_well_{_i}',(_x,0.0562,-0.032),0.0043,0.0008,_dark,40)
+    cyl(f'term_washer_{_i}',(_x,0.0565,-0.032),0.0037,0.0006,mat(f'twa{_i}',(0.52,0.53,0.55),0.42,0.85),40)
+    cyl(f'term_screw_{_i}',(_x,0.0567,-0.032),0.0031,0.0009,_steel,40)
+    box(f'term_cross_a_{_i}',(_x,0.05715,-0.032),(0.0042,0.0004,0.0011),_dark)
+    box(f'term_cross_b_{_i}',(_x,0.05715,-0.032),(0.0011,0.0004,0.0042),_dark)
+    # wire entry tunnel on top edge: dark mouth + inner throat + guide ribs
+    box(f'wire_mouth_{_i}',(_x,0.0549,-0.0208),(0.0072,0.0024,0.0028),_dark,0.001)
+    box(f'wire_throat_{_i}',(_x,0.0544,-0.0222),(0.0048,0.0016,0.002),mat(f'wt{_i}',(0.02,0.02,0.02),0.85))
+    box(f'wire_guide_{_i}',(_x,0.0559,-0.0198),(0.0082,0.0010,0.0016),_term_top)
+    # tiny cell index pip (generic, no numbers)
+    cyl(f'cell_pip_{_i}',(_x,0.0563,-0.0415),0.0009,0.0006,mat(f'cp{_i}',(0.60,0.61,0.62),0.55),20)
+# mounting screws: countersink washer + head + phillips cross + rubber pads beside
+# v20 corner screws on outer flange: washer x 0.046..0.054 clears groove(0.0435) and pocket rim(<=0.043), z 0.040..0.048 clears plate edge(0.059)
+for _sx,_sz in [(-0.049,0.044),(0.049,0.044),(-0.049,-0.044),(0.049,-0.044)]:
+    cyl('mount_washer',(DX+_sx,0.0546,_sz),0.0040,0.0010,mat('mw',(0.30,0.30,0.29),0.55),40)
+    cyl('mount_screw',(DX+_sx,0.0555,_sz),0.0032,0.0018,_steel,40)
+    box('mount_cross_a',(DX+_sx,0.05655,_sz),(0.0044,0.0005,0.0011),_dark)
+    box('mount_cross_b',(DX+_sx,0.05655,_sz),(0.0011,0.0005,0.0044),_dark)
+# v20 side mounting holes aligned with screw columns, mirror symmetric pair
+for _sx in (-0.049,0.049):
+    cyl('mount_hole_rim',(DX+_sx,0.0544,0.0),0.0034,0.0008,mat('mhr',(0.30,0.30,0.29),0.55),36)
+    cyl('mount_hole',(DX+_sx,0.0549,0.0),0.0024,0.0012,mat('pad',(0.05,0.05,0.05),0.85),36)
+# v19 vent DEEP recessed holes: real boolean cuts through housing wall to dark inner core
+housing_m=dust_specks(noise_bump(mat('housing',(0.68,0.67,0.65),0.52),260,0.16,0.10),750,0.11)
+_housing=cyl('housing',(DX,0.032,0),0.052,0.030,housing_m,160)
+cyl('vent_core',(DX,0.032,0),0.0478,0.028,mat('vent_core',(0.06,0.06,0.065),0.92),128)
+_cutters=bpy.data.collections.new('vent_cutters'); sc.collection.children.link(_cutters)
+for _row,_vy in enumerate((0.0260,0.0380)):  # v20 rows symmetric about housing centre 0.032 (+-0.006)
+    for _i in range(28):
+        _a=(_i+0.5*_row)/28*2*math.pi
+        bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0500,_vy,math.sin(_a)*0.0500))
+        _v=bpy.context.object; _v.name=f'vent_cut_{_row}_{_i}'
+        _v.dimensions=(0.012,0.0062,0.0038); _v.rotation_euler=(0,-_a,0)
+        bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+        for _c in list(_v.users_collection): _c.objects.unlink(_v)
+        _cutters.objects.link(_v); _v.hide_render=True
+_bool=_housing.modifiers.new('vents','BOOLEAN'); _bool.operation='DIFFERENCE'
+try:
+    _bool.operand_type='COLLECTION'; _bool.collection=_cutters
+except Exception as _e:
+    print('VENT BOOL collection fail',_e)
+_bool.solver='EXACT'
+bpy.context.view_layer.objects.active=_housing
+bpy.ops.object.modifier_apply(modifier=_bool.name)
+print('VENT HOLES applied, housing verts',len(_housing.data.vertices))
+cyl('housing_groove',(DX,0.020,0),0.0522,0.0016,mat('groove',(0.45,0.45,0.44),0.6),128)
+ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.42,0.88),460,0.035,0.030)  # v19 bezel even satin, no dashed white
+ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
+# knurl ridges around ring
+ridges=[]
+ridge_m=noise_bump(mat('ridge_satin',(0.46,0.48,0.51),0.40,0.90),460,0.02,0.02)  # v20 grip ribs darker than ring for read
+for i in range(72):
+    a=i/72*2*math.pi
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0510,0.010,math.sin(a)*0.0510))
+    o=bpy.context.object; o.dimensions=(0.0026,0.0155,0.0017); o.rotation_euler=(0,-a,0)  # outer 0.0523 > ring 0.0505, protrudes 1.8mm
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    _bm=o.modifiers.new('bev','BEVEL'); _bm.width=0.00035; _bm.segments=2
+    o.data.materials.append(ridge_m); ridges.append(o)
+# display: crisp 2048 UI texture planes (72->71->70), flat glass, no bubble
+cyl('display_back',(DX,0.002,0),0.046,0.004,mat('disp_back',(0.01,0.03,0.08),0.25),128)
+ui_m=bpy.data.materials.new('ui_mix'); ui_m.use_nodes=True
+nt=ui_m.node_tree; b=nt.nodes['Principled BSDF']
+b.inputs['Roughness'].default_value=0.60; b.inputs['Emission Strength'].default_value=1.9; b.inputs['Base Color'].default_value=(0,0,0,1)
+texs=[]
+for temp in (72,71,70):
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); texs.append(t)
+mix1=nt.nodes.new('ShaderNodeMixRGB'); mix2=nt.nodes.new('ShaderNodeMixRGB')
+nt.links.new(texs[0].outputs['Color'],mix1.inputs['Color1']); nt.links.new(texs[1].outputs['Color'],mix1.inputs['Color2'])
+nt.links.new(mix1.outputs['Color'],mix2.inputs['Color1']); nt.links.new(texs[2].outputs['Color'],mix2.inputs['Color2'])
+nt.links.new(mix2.outputs['Color'],b.inputs['Emission Color'])
+nt.links.new(texs[0].outputs['Alpha'],b.inputs['Alpha'])
+bpy.ops.mesh.primitive_plane_add(size=0.089,location=(DX,-0.0005,0),rotation=(math.pi/2,0,0))
+ui_plane=bpy.context.object; ui_plane.name='ui'; ui_plane.data.materials.append(ui_m)
+# flat glass cover, subtle
+glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
+nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
+b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.04
+b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.46
+b.inputs['Alpha'].default_value=0.002
+try: b.inputs['Specular IOR Level'].default_value=0.03
+except Exception: pass
+# v15 fingerprint smudge: sparse soft patch, alpha 0.002->0.030 + roughness up, lower-right of glass
+gtc=nt.nodes.new('ShaderNodeTexCoord'); gmap=nt.nodes.new('ShaderNodeMapping')
+gmap.inputs['Location'].default_value=(0.35,0,0.30); gmap.inputs['Scale'].default_value=(1,1,1)
+gnz=nt.nodes.new('ShaderNodeTexNoise'); gnz.inputs['Scale'].default_value=14; gnz.inputs['Detail'].default_value=5; gnz.inputs['Roughness'].default_value=0.85
+gramp=nt.nodes.new('ShaderNodeValToRGB')
+gramp.color_ramp.elements[0].position=0.62; gramp.color_ramp.elements[0].color=(0.002,0.002,0.002,1)
+gramp.color_ramp.elements[1].position=0.85; gramp.color_ramp.elements[1].color=(0.030,0.030,0.030,1)
+nt.links.new(gtc.outputs['Object'],gmap.inputs['Vector']); nt.links.new(gmap.outputs['Vector'],gnz.inputs['Vector'])
+nt.links.new(gnz.outputs['Fac'],gramp.inputs['Fac']); nt.links.new(gramp.outputs['Color'],b.inputs['Alpha'])
+glass=cyl('glass',(DX,-0.0018,0),0.046,0.0012,glass_m,128); glass.visible_glossy=False
+# dial empty: ring+ridges rotate around Y (device axis)
+dial=bpy.data.objects.new('dial',None); sc.collection.objects.link(dial); dial.location=(DX,0.010,0)
+bpy.context.view_layer.update()
+for o in [ring]+ridges:
+    o.parent=dial
+    o.matrix_parent_inverse=dial.matrix_world.inverted()
+# v7: contact-shadow plane removed (rectangular box artifact); real shadow only
+# no LED/sensor protrusions (v6)
+# world HDRI
+world=bpy.data.worlds.new('W'); sc.world=world; world.use_nodes=True
+bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.42
+if False and 'hdri' in hdri:
+    env=world.node_tree.nodes.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load(hdri['hdri'])
+    mpw=world.node_tree.nodes.new('ShaderNodeMapping'); mpw.inputs['Rotation'].default_value=(0,0,4.2)
+    tcw=world.node_tree.nodes.new('ShaderNodeTexCoord')
+    world.node_tree.links.new(tcw.outputs['Generated'],mpw.inputs['Vector'])
+    world.node_tree.links.new(mpw.outputs['Vector'],env.inputs['Vector'])
+    world.node_tree.links.new(env.outputs['Color'],bg.inputs['Color'])
+else: bg.inputs['Color'].default_value=(0.80,0.82,0.85,1)
+# lights: window left (cool), warm practical right
+def area(name,loc,energy,size,color):
+    d=bpy.data.lights.new(name,'AREA'); d.energy=energy; d.shape='RECTANGLE'; d.size=size; d.size_y=size*1.6; d.color=color
+    o=bpy.data.objects.new(name,d); sc.collection.objects.link(o); o.location=loc
+    o.rotation_euler=((Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y')).to_euler(); return o
+area('window',(-0.70,-0.80,0.70),13,1.3,(1.0,1.0,1.0))
+area('bounce',(0.10,-0.85,-0.55),4.6,1.3,(0.98,0.97,0.95))
+area('fill',(1.00,-0.65,-0.20),5.2,0.9,(0.92,0.96,1.0))
+area('backfill',(0.30,0.85,0.45),7,1.1,(1.0,0.99,0.97))
+area('backfill2',(-0.55,0.80,-0.30),4,1.0,(0.95,0.97,1.0))
+# neutral reflector card right-front: glossy-only, invisible to camera (kills warm/dark ring arc)
+bpy.ops.mesh.primitive_plane_add(size=1.1,location=(0.45,-0.42,-0.18),rotation=(0,0,0))
+refl=bpy.context.object; refl.name='reflector'
+refl.rotation_euler=((Vector((DX,0,0))-refl.location).to_track_quat('Z','Y')).to_euler()
+rm=bpy.data.materials.new('refl'); rm.use_nodes=True
+em=rm.node_tree.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.94,0.97,1.0,1); em.inputs['Strength'].default_value=0.75
+rm.node_tree.links.new(em.outputs['Emission'],rm.node_tree.nodes['Material Output'].inputs['Surface'])
+refl.data.materials.append(rm)
+refl.visible_camera=False; refl.visible_shadow=False; refl.visible_diffuse=False; refl.visible_transmission=False
+# v19 mirrored left reflector for even bezel shading both sides
+bpy.ops.mesh.primitive_plane_add(size=1.1,location=(-0.20,-0.42,0.22),rotation=(0,0,0))
+refl2=bpy.context.object; refl2.name='reflector_left'
+refl2.rotation_euler=((Vector((DX,0,0))-refl2.location).to_track_quat('Z','Y')).to_euler()
+refl2.data.materials.append(rm)
+refl2.visible_camera=False; refl2.visible_shadow=False; refl2.visible_diffuse=False; refl2.visible_transmission=False
+# camera macro, slight angle, DOF
+cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
+cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05; cam_d.shift_x=0.0; cam_d.shift_y=0.0
+cam_d.dof.use_dof=True; cam_d.dof.focus_distance=0.72; cam_d.dof.aperture_fstop=8.0
+def cam_at(frame,loc,target=(DX-0.085,0,0.0)):
+    sc.frame_set(frame); cam.location=loc
+    cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
+    cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
+import math as _m
+_angs={f'a{d:03d}':(d,8,0.44) for d in range(0,360,30)}
+_az,_el,_d=_angs.get(angle,(0,0,0.69))
+_loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
+_tgt=(DX-0.085,0,0.0) if angle=='hero' else (DX,0,0.0)
+cam_at(0,_loc,_tgt); cam_at(239,_loc,_tgt)
+cam_d.dof.focus_distance=_d
+
+# animation frames 0..239 seamless loop: dial harmonic, digit hard-step (real thermostat, no ghost)
+for fr in range(0,240,10):
+    ph=fr/240*2*math.pi
+    dial.rotation_euler=(0,-0.16*(0.5-0.5*math.cos(ph)),0)
+    dial.keyframe_insert('rotation_euler',frame=fr)
+for fr,f1,f2 in [(0,0,0),(52,0,0),(53,1,0),(112,1,0),(113,1,1),(172,1,1),(173,1,0),(212,1,0),(213,0,0),(239,0,0)]:
+    mix1.inputs['Fac'].default_value=f1; mix1.inputs['Fac'].keyframe_insert('default_value',frame=fr)
+    mix2.inputs['Fac'].default_value=f2; mix2.inputs['Fac'].keyframe_insert('default_value',frame=fr)
+for fc in ui_m.node_tree.animation_data.action.fcurves:
+    for kp in fc.keyframe_points: kp.interpolation='CONSTANT'
+# render settings: Cycles, AgX, high samples, motion blur
+sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
+try: sc.cycles.denoiser='OPENIMAGEDENOISE'
+except Exception: sc.cycles.use_denoising=False
+sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
+sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.05; sc.cycles.adaptive_min_samples=16
+sc.cycles.sample_clamp_direct=10; sc.cycles.sample_clamp_indirect=5
+sc.render.use_persistent_data=True
+sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
+sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.resolution_percentage=100
+sc.render.fps=30; sc.frame_start=0; sc.frame_end=239
+sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
+sc.view_settings.exposure=0.60
+sc.render.image_settings.file_format='PNG'
+if mode=='still':
+    sc.frame_set(start); sc.render.filepath=os.path.join(out,f'still_{angle}.png')
+    bpy.ops.render.render(write_still=True)
+else:
+    sc.frame_start=start; sc.frame_end=end
+    sc.render.filepath=os.path.join(out,'f_')
+    bpy.ops.render.render(animation=True)
+print('DONE',mode,start,end)
