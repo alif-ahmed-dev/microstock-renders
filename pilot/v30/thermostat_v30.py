@@ -203,7 +203,7 @@ for _rx in (-0.0185,0.0185):
 for _i in range(4):  # strain-relief ribs across channel floor
     box(f'strain_rib_{_i}',(DX,0.0548,-0.0445-_i*0.0032),(0.030,0.0014,0.0016),mat(f'sr{_i}',(0.55,0.54,0.51),0.55))
 # strain-relief clamp bar over wire bundle + 2 screws (wires pass under it)
-box('strain_clamp',(DX,0.0615,-0.052),(0.046,0.0032,0.007)  # v30b clamp spans all 6 wires,noise_bump(mat('clamp',(0.38,0.38,0.37),0.48),340,0.25,0.07),0.0012)
+box('strain_clamp',(DX,0.0615,-0.052),(0.046,0.0032,0.007),noise_bump(mat('clamp',(0.38,0.38,0.37),0.48),340,0.25,0.07),0.0012)
 for _cx in (-0.0195,0.0195):  # v30b clamp screws outside outer wires
     cyl('clamp_screw',(DX+_cx,0.0635,-0.052),0.0026,0.0016,_steel,32)
     box('clamp_cross',(DX+_cx,0.0644,-0.052),(0.0036,0.0004,0.0009),_dark)
