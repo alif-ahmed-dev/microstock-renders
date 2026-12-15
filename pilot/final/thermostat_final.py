@@ -194,8 +194,11 @@ for fc in ui_m.node_tree.animation_data.action.fcurves:
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
 try: sc.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception: sc.cycles.use_denoising=False
-sc.cycles.max_bounces=10
-sc.cycles.transmission_bounces=8; sc.cycles.transparent_max_bounces=8
+sc.cycles.max_bounces=6; sc.cycles.diffuse_bounces=3; sc.cycles.glossy_bounces=4
+sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.01; sc.cycles.adaptive_min_samples=16
+sc.cycles.sample_clamp_direct=10; sc.cycles.sample_clamp_indirect=5
+sc.render.use_persistent_data=True
 sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
 sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.resolution_percentage=100
 sc.render.fps=30; sc.frame_start=0; sc.frame_end=239
