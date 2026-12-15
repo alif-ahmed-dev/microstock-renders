@@ -158,28 +158,28 @@ for _i in range(3):
 box('align_notch',(DX,0.0539,0.052),(0.008,0.0012,0.0022),_dark)
 # --- refined terminal block: plinth, 6 individual cells, dividers, wire tunnels, screw wells ---
 _term_m=noise_bump(mat('terminals',(0.21,0.22,0.23),0.55),700,0.14,0.05)  # v23 grain + deeper tone
-_term_top=mat('term_top',(0.18,0.19,0.20),0.48)
+_term_top=mat('term_top',(0.32,0.33,0.34),0.48)
 # v19 terminal flush INSIDE plate: recessed pocket, rim rear y=0.0578, all terminal parts below rim
 box('pocket_base',(DX,0.0543,-0.032),(0.086,0.0016,0.032),mat('pocket_base',(0.36,0.355,0.34),0.55),0.002)  # v22 fills plate-to-pocket gap after shroud removal
 box('pocket_floor',(DX,0.0551,-0.032),(0.084,0.0006,0.030),mat('pocket_floor',(0.16,0.16,0.17),0.72),0.002)
 _rim_m=noise_bump(mat('pocket_rim',(0.40,0.395,0.38),0.40),680,0.12,0.04)  # v23 chamfer sheen on rim
 for _rx,_rz,_sx,_sz in [(0,-0.0165,0.086,0.003),(0,0.0165,0.086,0.003),(-0.0415,0,0.003,0.030),(0.0415,0,0.003,0.030)]:
     box('pocket_rim',(DX+_rx,0.0564,-0.032+_rz),(_sx,0.0028,_sz),_rim_m,0.001)
-for _rx,_rz,_sx,_sz in [(0,-0.0142,0.080,0.0018),(0,0.0142,0.080,0.0018),(-0.0392,0,0.0018,0.027),(0.0392,0,0.0018,0.027)]:
+for _rx,_rz,_sx,_sz in [(-0.0392,0,0.0018,0.027),(0.0392,0,0.0018,0.027)]:  # side shadow walls only; top/bottom caused pure-black cells
     box('pocket_shadow_wall',(DX+_rx,0.0556,-0.032+_rz),(_sx,0.0026,_sz),mat('psw',(0.10,0.10,0.105),0.85),0.0006)
 box('terminal_plinth',(DX,0.0539,-0.032),(0.078,0.0012,0.026),mat('plinth',(0.24,0.25,0.26),0.55),0.002)
 box('terminal_block',(DX,0.0539,-0.032),(0.072,0.0024,0.021),_term_m,0.0025)
-box('terminal_lid',(DX,0.0551,-0.032),(0.070,0.0006,0.019),_term_top,0.0015)
+box('terminal_lid',(DX,0.0557,-0.032),(0.070,0.0006,0.019),_term_top,0.0015)
 for _i in range(7):  # cell divider ribs
     box(f'term_divider_{_i}',(DX-0.033+_i*0.011,0.0544,-0.032),(0.0016,0.0028,0.020),mat(f'td{_i}',(0.10,0.11,0.12),0.6))
 for _i in range(6):
     _x=DX-0.0275+_i*0.011
     # screw well (recess ring) + washer + screw head + phillips cross
-    cyl(f'term_well_{_i}',(_x,0.0552,-0.032),0.0045,0.0008,_dark,40)
-    cyl(f'term_washer_{_i}',(_x,0.0555,-0.032),0.0037,0.0006,mat(f'twa{_i}',(0.52,0.53,0.55),0.42,0.85),40)
-    cyl(f'term_screw_{_i}',(_x,0.0557,-0.032),0.0031,0.0009,_steel,40)
-    box(f'term_cross_a_{_i}',(_x,0.05615,-0.032),(0.0042,0.0004,0.0011),_dark)
-    box(f'term_cross_b_{_i}',(_x,0.05615,-0.032),(0.0011,0.0004,0.0042),_dark)
+    cyl(f'term_well_{_i}',(_x,0.0558,-0.032),0.0045,0.0008,_dark,40)
+    cyl(f'term_washer_{_i}',(_x,0.0561,-0.032),0.0037,0.0006,mat(f'twa{_i}',(0.52,0.53,0.55),0.42,0.85),40)
+    cyl(f'term_screw_{_i}',(_x,0.0563,-0.032),0.0031,0.0009,_steel,40)
+    box(f'term_cross_a_{_i}',(_x,0.05675,-0.032),(0.0042,0.0004,0.0011),_dark)
+    box(f'term_cross_b_{_i}',(_x,0.05675,-0.032),(0.0011,0.0004,0.0042),_dark)
     # wire entry tunnel on top edge: dark mouth + inner throat + guide ribs
     box(f'wire_mouth_{_i}',(_x,0.0549,-0.0208),(0.0072,0.0024,0.0028),_dark,0.001)
     box(f'wire_throat_{_i}',(_x,0.0544,-0.0222),(0.0048,0.0016,0.002),mat(f'wt{_i}',(0.02,0.02,0.02),0.85))
