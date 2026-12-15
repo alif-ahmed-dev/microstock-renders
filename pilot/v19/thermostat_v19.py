@@ -130,12 +130,12 @@ _plate=box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006); _plate.
 _dark=mat('rear_dark',(0.07,0.07,0.075),0.72)
 _steel=mat('rear_steel',(0.62,0.63,0.65),0.34,0.9)
 # recessed rear panel inset + perimeter groove (blank, generic)
-_panel_m=dust_specks(noise_bump(mat('rear_panel',(0.55,0.54,0.51),0.55),320,0.10,0.06),900,0.08)  # v19 rear contrast
+_panel_m=dust_specks(noise_bump(mat('rear_panel',(0.40,0.39,0.37),0.55),320,0.10,0.06),900,0.08)  # v19 rear contrast
 box('rear_panel',(DX,0.0542,0),(0.096,0.0016,0.096),_panel_m,0.004)
 for _gx,_gz,_sx,_sz in [(0,0.046,0.092,0.0012),(0,-0.046,0.092,0.0012),(-0.046,0,0.0012,0.092),(0.046,0,0.0012,0.092)]:
-    box('rear_groove',(DX+_gx,0.0552,_gz),(_sx,0.0007,_sz),mat('groove_r',(0.30,0.30,0.29),0.70))
+    box('rear_groove',(DX+_gx,0.0552,_gz),(_sx,0.0007,_sz),mat('groove_r',(0.20,0.20,0.19),0.70))
 # blank rating area: clean matte inset, thin border only - no text, no barcode, no logo
-_blank_m=noise_bump(mat('blank_label',(0.80,0.80,0.77),0.82),500,0.05)
+_blank_m=noise_bump(mat('blank_label',(0.74,0.74,0.71),0.82),500,0.05)
 _lab=box('blank_label',(DX,0.0549,0.024),(0.056,0.0006,0.030),_blank_m,0.0015); _lab.visible_shadow=False
 for _gx,_gz,_sx,_sz in [(0,0.0395,0.052,0.0009),(0,0.0085,0.052,0.0009),(-0.0265,0.024,0.0009,0.030),(0.0265,0.024,0.0009,0.030)]:
     _lb=box('blank_border',(DX+_gx,0.05505,_gz),(_sx,0.0003,_sz),mat('blank_edge',(0.32,0.32,0.31),0.7)); _lb.visible_shadow=False
@@ -153,7 +153,7 @@ _term_m=noise_bump(mat('terminals',(0.13,0.14,0.15),0.52),420,0.08,0.05)
 _term_top=mat('term_top',(0.18,0.19,0.20),0.48)
 # v19 terminal flush INSIDE plate: recessed pocket, rim rear y=0.0578, all terminal parts below rim
 box('pocket_floor',(DX,0.0551,-0.032),(0.084,0.0006,0.030),mat('pocket_floor',(0.16,0.16,0.17),0.72),0.002)
-_rim_m=noise_bump(mat('pocket_rim',(0.62,0.61,0.58),0.48),300,0.08,0.05)
+_rim_m=noise_bump(mat('pocket_rim',(0.48,0.47,0.45),0.48),300,0.08,0.05)
 for _rx,_rz,_sx,_sz in [(0,-0.0165,0.086,0.003),(0,0.0165,0.086,0.003),(-0.0415,0,0.003,0.030),(0.0415,0,0.003,0.030)]:
     box('pocket_rim',(DX+_rx,0.0564,-0.032+_rz),(_sx,0.0028,_sz),_rim_m,0.001)
 box('terminal_plinth',(DX,0.0548,-0.032),(0.078,0.0012,0.026),mat('plinth',(0.24,0.25,0.26),0.55),0.002)
@@ -186,14 +186,14 @@ for _sx,_sz in [(-0.044,0.0),(0.044,0.0)]:
 # v19 vent DEEP recessed holes: real boolean cuts through housing wall to dark inner core
 housing_m=dust_specks(noise_bump(mat('housing',(0.68,0.67,0.65),0.52),260,0.16,0.10),750,0.11)
 _housing=cyl('housing',(DX,0.032,0),0.052,0.030,housing_m,160)
-cyl('vent_core',(DX,0.032,0),0.0482,0.028,mat('vent_core',(0.015,0.015,0.016),0.92),128)
+cyl('vent_core',(DX,0.032,0),0.0478,0.028,mat('vent_core',(0.06,0.06,0.065),0.92),128)
 _cutters=bpy.data.collections.new('vent_cutters'); sc.collection.children.link(_cutters)
 for _row,_vy in enumerate((0.0295,0.0405)):
     for _i in range(28):
         _a=(_i+0.5*_row)/28*2*math.pi
         bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0500,_vy,math.sin(_a)*0.0500))
         _v=bpy.context.object; _v.name=f'vent_cut_{_row}_{_i}'
-        _v.dimensions=(0.012,0.0075,0.0052); _v.rotation_euler=(0,-_a,0)
+        _v.dimensions=(0.012,0.0062,0.0038); _v.rotation_euler=(0,-_a,0)
         bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
         for _c in list(_v.users_collection): _c.objects.unlink(_v)
         _cutters.objects.link(_v); _v.hide_render=True
@@ -207,15 +207,15 @@ bpy.context.view_layer.objects.active=_housing
 bpy.ops.object.modifier_apply(modifier=_bool.name)
 print('VENT HOLES applied, housing verts',len(_housing.data.vertices))
 cyl('housing_groove',(DX,0.020,0),0.0522,0.0016,mat('groove',(0.45,0.45,0.44),0.6),128)
-ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.40,0.88),460,0.035,0.030)  # v19 bezel even satin, no dashed white
+ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.42,0.88),460,0.035,0.030)  # v19 bezel even satin, no dashed white
 ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
 # knurl ridges around ring
 ridges=[]
-ridge_m=ring_m
+ridge_m=noise_bump(mat('ridge_satin',(0.64,0.66,0.69),0.48,0.80),460,0.02,0.02)  # v19 even knurl
 for i in range(96):
     a=i/96*2*math.pi
-    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0503,0.010,math.sin(a)*0.0503))
-    o=bpy.context.object; o.dimensions=(0.0009,0.0165,0.0014); o.rotation_euler=(0,-a,0)
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0501,0.010,math.sin(a)*0.0501))
+    o=bpy.context.object; o.dimensions=(0.0007,0.0165,0.0013); o.rotation_euler=(0,-a,0)
     o.data.materials.append(ridge_m); ridges.append(o)
 # display: crisp 2048 UI texture planes (72->71->70), flat glass, no bubble
 cyl('display_back',(DX,0.002,0),0.046,0.004,mat('disp_back',(0.01,0.03,0.08),0.25),128)
