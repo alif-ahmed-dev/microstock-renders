@@ -160,6 +160,15 @@ def area(name,loc,energy,size,color):
     o.rotation_euler=((Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y')).to_euler(); return o
 area('window',(-0.70,-0.80,0.45),13,0.8,(1.0,1.0,1.0))
 area('fill',(0.85,-0.65,0.10),3.4,0.5,(0.92,0.96,1.0))
+# neutral reflector card right-front: glossy-only, invisible to camera (kills warm/dark ring arc)
+bpy.ops.mesh.primitive_plane_add(size=0.7,location=(0.62,-0.38,0.05),rotation=(0,0,0))
+refl=bpy.context.object; refl.name='reflector'
+refl.rotation_euler=((Vector((DX,0,0))-refl.location).to_track_quat('Z','Y')).to_euler()
+rm=bpy.data.materials.new('refl'); rm.use_nodes=True
+em=rm.node_tree.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.94,0.97,1.0,1); em.inputs['Strength'].default_value=1.6
+rm.node_tree.links.new(em.outputs['Emission'],rm.node_tree.nodes['Material Output'].inputs['Surface'])
+refl.data.materials.append(rm)
+refl.visible_camera=False; refl.visible_shadow=False; refl.visible_diffuse=False; refl.visible_transmission=False
 # camera macro, slight angle, DOF
 cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
 cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05
