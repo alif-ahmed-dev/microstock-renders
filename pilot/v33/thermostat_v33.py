@@ -481,7 +481,7 @@ if angle=='hero':
         o.visible_transmission=False; o.visible_shadow=True
         return o
     _ge=bpy.data.objects.new('window_gobo',None); sc.collection.objects.link(_ge)
-    _ge.location=(-0.42,-0.40,0.40)
+    _ge.location=(-0.30,-0.14,0.30)  # v33b gobo near wall = defined pattern
     _ge.rotation_euler=((Vector((-0.70,-0.80,0.70))-Vector(_ge.location)).to_track_quat('Z','Y')).to_euler()
     def _bar(name,loc,dims):
         bpy.ops.mesh.primitive_cube_add(location=(0,0,0)); o=bpy.context.object; o.name=name
@@ -498,17 +498,20 @@ if angle=='hero':
     import random as _rnd; _rnd.seed(11)
     for _i in range(26):
         _a=_rnd.uniform(-0.9,0.9); _h=_rnd.uniform(0.02,0.30)
-        _lx=-0.40+math.sin(_a)*0.16*_rnd.uniform(0.4,1.0); _lz=-0.16+_h
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,location=(_lx,-0.36+_rnd.uniform(-0.03,0.03),_lz))
+        _lx=-0.30+math.sin(_a)*0.18*_rnd.uniform(0.4,1.0); _lz=-0.14+_h  # v33b
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,location=(_lx,-0.17+_rnd.uniform(-0.02,0.02),_lz))
         _lf=bpy.context.object; _lf.name=f'plant_leaf_{_i}'
-        _lf.scale=(0.016,_rnd.uniform(0.003,0.005),_rnd.uniform(0.045,0.075))
+        _lf.scale=(0.022,_rnd.uniform(0.003,0.005),_rnd.uniform(0.06,0.10))  # v33b bigger leaves
         _lf.rotation_euler=(_rnd.uniform(-0.5,0.5),_a,_rnd.uniform(-0.6,0.6))
         _lf.data.materials.append(_leaf_m); _caster(_lf)
     for _i in range(7):
         _a=-0.7+_i*0.23
-        bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=0.0022,depth=0.34,location=(-0.40+math.sin(_a)*0.07,-0.36,-0.02))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=0.0022,depth=0.34,location=(-0.30+math.sin(_a)*0.08,-0.17,0.0))
         _st=bpy.context.object; _st.name=f'plant_stem_{_i}'
         _st.rotation_euler=(0,_a*0.7,0); _st.data.materials.append(_leaf_m); _caster(_st)
+    _sun_d=bpy.data.lights.new('window_sun','SUN'); _sun_d.energy=1.7; _sun_d.angle=0.035; _sun_d.color=(1.0,0.94,0.84)
+    _sun=bpy.data.objects.new('window_sun',_sun_d); sc.collection.objects.link(_sun)
+    _sun.rotation_euler=((Vector((0.45,0.75,-0.40))).to_track_quat('-Z','Y')).to_euler()  # v33b sun dir upper-left-front -> wall
     print('V33 gobo+plant casters placed')
 # camera macro, slight angle, DOF
 cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
@@ -522,7 +525,7 @@ import math as _m
 _angs={f'a{d:03d}':(d,8,0.44) for d in range(0,360,30)}
 _az,_el,_d=_angs.get(angle,(11,9,0.76) if angle=='hero' else (0,0,0.69))  # v30 hero wider for trim context
 _loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
-_tgt=(DX-0.085,0,-0.058) if angle=='hero' else (DX,0,0.0)  # v30 target down: skirting/floor trim in frame, dial bottom margin
+_tgt=(DX-0.085,0,-0.078) if angle=='hero' else (DX,0,0.0)  # v30 target down: skirting/floor trim in frame, dial bottom margin
 cam_at(0,_loc,_tgt); cam_at(239,_loc,_tgt)
 cam_d.dof.focus_distance=_d
 
