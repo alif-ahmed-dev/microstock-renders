@@ -135,10 +135,10 @@ _skirt_m=noise_bump(mat('skirting',(0.86,0.85,0.82),0.42),420,0.18,0.05)
 _ctx.append(box('skirting',(0,0.048,-0.208),(2.4,0.024,0.070),_skirt_m,0.003))
 _ctx.append(box('skirting_cap',(0,0.042,-0.171),(2.4,0.036,0.010),_skirt_m,0.003))
 _ctx.append(box('skirting_groove',(0,0.040,-0.185),(2.4,0.040,0.004),mat('skirt_groove',(0.62,0.61,0.58),0.55),0.001))
-_floor_m=noise_bump(mat('floor_oak',(0.50,0.37,0.25),0.26),260,0.30,0.08)  # v33 polished floor reflection
+_floor_m=noise_bump(mat('floor_oak',(0.42,0.30,0.20),0.17),260,0.30,0.08)  # v33 polished floor reflection
 _fb=_floor_m.node_tree.nodes['Principled BSDF']
 try:
-    _fb.inputs['Coat Weight'].default_value=0.55; _fb.inputs['Coat Roughness'].default_value=0.18
+    _fb.inputs['Coat Weight'].default_value=0.85; _fb.inputs['Coat Roughness'].default_value=0.10
 except Exception: pass
 bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,-0.55,-0.245))
 _fl=bpy.context.object; _fl.name='floor'; _fl.data.materials.append(_floor_m); _ctx.append(_fl)
@@ -496,12 +496,12 @@ if angle=='hero':
     # plant: stems + ellipsoid leaves lower-left, soft shadow on wall/skirting
     _leaf_m=mat('leaf_shadow',(0.04,0.06,0.04),0.9)
     import random as _rnd; _rnd.seed(11)
-    for _i in range(26):
+    for _i in range(18):
         _a=_rnd.uniform(-0.9,0.9); _h=_rnd.uniform(0.02,0.30)
         _lx=-0.30+math.sin(_a)*0.18*_rnd.uniform(0.4,1.0); _lz=-0.14+_h  # v33b
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,location=(_lx,-0.17+_rnd.uniform(-0.02,0.02),_lz))
         _lf=bpy.context.object; _lf.name=f'plant_leaf_{_i}'
-        _lf.scale=(0.022,_rnd.uniform(0.003,0.005),_rnd.uniform(0.06,0.10))  # v33b bigger leaves
+        _lf.scale=(0.028,_rnd.uniform(0.003,0.005),_rnd.uniform(0.08,0.13))  # v33b bigger leaves
         _lf.rotation_euler=(_rnd.uniform(-0.5,0.5),_a,_rnd.uniform(-0.6,0.6))
         _lf.data.materials.append(_leaf_m); _caster(_lf)
     for _i in range(7):
@@ -509,7 +509,7 @@ if angle=='hero':
         bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=0.0022,depth=0.34,location=(-0.30+math.sin(_a)*0.08,-0.17,0.0))
         _st=bpy.context.object; _st.name=f'plant_stem_{_i}'
         _st.rotation_euler=(0,_a*0.7,0); _st.data.materials.append(_leaf_m); _caster(_st)
-    _sun_d=bpy.data.lights.new('window_sun','SUN'); _sun_d.energy=1.7; _sun_d.angle=0.035; _sun_d.color=(1.0,0.94,0.84)
+    _sun_d=bpy.data.lights.new('window_sun','SUN'); _sun_d.energy=2.0; _sun_d.angle=0.018; _sun_d.color=(1.0,0.94,0.84)
     _sun=bpy.data.objects.new('window_sun',_sun_d); sc.collection.objects.link(_sun)
     _sun.rotation_euler=((Vector((0.45,0.75,-0.40))).to_track_quat('-Z','Y')).to_euler()  # v33b sun dir upper-left-front -> wall
     print('V33 gobo+plant casters placed')
@@ -523,9 +523,9 @@ def cam_at(frame,loc,target=(DX-0.085,0,0.0)):
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
 import math as _m
 _angs={f'a{d:03d}':(d,8,0.44) for d in range(0,360,30)}
-_az,_el,_d=_angs.get(angle,(11,9,0.76) if angle=='hero' else (0,0,0.69))  # v30 hero wider for trim context
+_az,_el,_d=_angs.get(angle,(11,9,0.82) if angle=='hero' else (0,0,0.69))  # v30 hero wider for trim context
 _loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
-_tgt=(DX-0.085,0,-0.078) if angle=='hero' else (DX,0,0.0)  # v30 target down: skirting/floor trim in frame, dial bottom margin
+_tgt=(DX-0.085,0,-0.062) if angle=='hero' else (DX,0,0.0)  # v30 target down: skirting/floor trim in frame, dial bottom margin
 cam_at(0,_loc,_tgt); cam_at(239,_loc,_tgt)
 cam_d.dof.focus_distance=_d
 
