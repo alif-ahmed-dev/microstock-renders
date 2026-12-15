@@ -305,21 +305,21 @@ glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.035  # v26 glass reflection visible
 b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.46
-b.inputs['Alpha'].default_value=0.042
-try: b.inputs['Specular IOR Level'].default_value=0.72
+b.inputs['Alpha'].default_value=0.006  # v28 glass veil near-zero so navy stays deep
+try: b.inputs['Specular IOR Level'].default_value=0.25  # v28 no milky lift
 except Exception: pass
 # v15 fingerprint smudge: sparse soft patch, alpha 0.002->0.030 + roughness up, lower-right of glass
 gtc=nt.nodes.new('ShaderNodeTexCoord'); gmap=nt.nodes.new('ShaderNodeMapping')
 gmap.inputs['Location'].default_value=(0.35,0,0.30); gmap.inputs['Scale'].default_value=(1,1,1)
 gnz=nt.nodes.new('ShaderNodeTexNoise'); gnz.inputs['Scale'].default_value=14; gnz.inputs['Detail'].default_value=5; gnz.inputs['Roughness'].default_value=0.85
 gramp=nt.nodes.new('ShaderNodeValToRGB')
-gramp.color_ramp.elements[0].position=0.62; gramp.color_ramp.elements[0].color=(0.040,0.040,0.040,1)
-gramp.color_ramp.elements[1].position=0.85; gramp.color_ramp.elements[1].color=(0.075,0.075,0.075,1)
+gramp.color_ramp.elements[0].position=0.62; gramp.color_ramp.elements[0].color=(0.004,0.004,0.004,1)  # v28 fingerprint alpha down
+gramp.color_ramp.elements[1].position=0.85; gramp.color_ramp.elements[1].color=(0.012,0.012,0.012,1)
 nt.links.new(gtc.outputs['Object'],gmap.inputs['Vector']); nt.links.new(gmap.outputs['Vector'],gnz.inputs['Vector'])
 nt.links.new(gnz.outputs['Fac'],gramp.inputs['Fac']); nt.links.new(gramp.outputs['Color'],b.inputs['Alpha'])
 glass=cyl('glass',(DX,-0.0018,0),0.0365,0.0012,glass_m,128); glass.visible_glossy=True  # v24 reflection visible, subtle
 # v28 glass edge highlight: polished rim torus catching key light as a bright edge line
-_edge_m=mat('glass_edge',(0.85,0.92,1.0),0.06,0.0,emit=(0.55,0.68,0.90),emit_str=0.35)
+_edge_m=mat('glass_edge',(0.85,0.92,1.0),0.06,0.0,emit=(0.55,0.68,0.90),emit_str=0.22)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.0362,minor_radius=0.00045,major_segments=160,minor_segments=12,location=(DX,-0.0022,0),rotation=(math.pi/2,0,0))
 _gedge=bpy.context.object; _gedge.name='glass_edge'; _gedge.data.materials.append(_edge_m)
 # dial empty: ring+ridges rotate around Y (device axis)
