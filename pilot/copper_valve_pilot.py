@@ -72,7 +72,7 @@ def pbr(name, c1, c2=None, rough=0.45, metal=0.0, nscale=6.0, bump=0.12,
         nt.links.new(bp.outputs[0], b.inputs['Normal'])
     return m
 
-copper  = pbr('copper', (0.72,0.41,0.27), (0.80,0.50,0.33), rough=0.44, metal=1.0,
+copper  = pbr('copper', (0.67,0.40,0.27), (0.74,0.47,0.32), rough=0.44, metal=1.0,
               nscale=3.0, bump=0.10, rmin=0.34, rmax=0.58, mscale=(7,7,0.8))
 copper_old = pbr('copper_old', (0.62,0.34,0.20), (0.32,0.52,0.42), rough=0.5, metal=1.0,
               nscale=2.2, bump=0.10, rmin=0.36, rmax=0.62)   # faint verdigris patches
@@ -96,14 +96,14 @@ def block_wall():
     m = bpy.data.materials.new('blockwall'); m.use_nodes = True; nt = m.node_tree
     b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.88
     tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (0.34, 0.34, 0.34)
+    mp.inputs['Scale'].default_value = (0.27, 0.27, 0.27)
     mp.inputs['Rotation'].default_value = (math.radians(90), 0, 0)
     brick = nt.nodes.new('ShaderNodeTexBrick')
     brick.inputs['Color1'].default_value = (0.20, 0.22, 0.205, 1)
     brick.inputs['Color2'].default_value = (0.16, 0.18, 0.165, 1)
     brick.inputs['Mortar'].default_value = (0.055, 0.058, 0.055, 1)
     brick.inputs['Scale'].default_value = 2.6
-    brick.inputs['Mortar Size'].default_value = 0.012
+    brick.inputs['Mortar Size'].default_value = 0.007
     brick.inputs['Brick Width'].default_value = 0.62
     brick.inputs['Row Height'].default_value = 0.30
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.5
@@ -140,7 +140,7 @@ def water_mat(name='water'):
     b.inputs['IOR'].default_value = 1.33
     if 'Alpha' in b.inputs: b.inputs['Alpha'].default_value = 0.9
     b.inputs['Emission Color'].default_value = (0.35,0.5,0.6,1)
-    b.inputs['Emission Strength'].default_value = 0.18
+    b.inputs['Emission Strength'].default_value = 0.42
     return m
 water = water_mat()
 
@@ -334,7 +334,7 @@ box((-0.55, 0, 0), (0.22, 0.20, 0.05), steel, bev=0.03, parent=wr)
 # ---------- water stream, droplets, ripples ----------
 # tapered stream: lathe from mouth down to bucket water; origin at mouth so
 # scale.z shortens it when flow dies, scale.x/y thins it.
-stream_prof = [(0.105, 0.0), (0.096, -0.10), (0.080, -0.22), (0.066, -0.34),
+stream_prof = [(0.125, 0.0), (0.115, -0.10), (0.098, -0.22), (0.082, -0.34),
                (0.070, -0.44), (0.095, -0.52), (0.13, -0.56)]
 stream = lathe(0, 0, stream_prof, water, seg=36)
 stream.location = (MOUTH[0], MOUTH[1]+0.06, MOUTH[2]-0.02)
