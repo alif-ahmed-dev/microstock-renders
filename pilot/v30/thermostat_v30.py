@@ -268,7 +268,7 @@ for _i,_wc in enumerate(_wire_cols):
     _wm=noise_bump(mat(f'wire_{_i}',_wc,0.42),700,0.12,0.04)
     _cu=bpy.data.curves.new(f'wire_{_i}','CURVE'); _cu.dimensions='3D'; _cu.bevel_depth=0.0017; _cu.bevel_resolution=4; _cu.resolution_u=24
     _sp=_cu.splines.new('BEZIER'); _sp.bezier_points.add(5)  # v30b 6 points
-    _pts=[(_x,0.0565,-0.0355),(_x,0.0580,-0.047),(DX+(_x-DX)*0.72,0.0585,-0.054),  # v30b vertical entry into cell then channel(DX+(_i-2.5)*0.0042,0.064,-0.075),(DX+(_i-2.5)*0.0032,0.074,-0.115),(DX+(_i-2.5)*0.0026,0.084,-0.170)]  # v30 routed via channel under clamp
+    _pts=[(_x,0.0565,-0.0355),(_x,0.0580,-0.047),(DX+(_x-DX)*0.72,0.0585,-0.054),(DX+(_i-2.5)*0.0042,0.064,-0.075),(DX+(_i-2.5)*0.0032,0.074,-0.115),(DX+(_i-2.5)*0.0026,0.084,-0.170)]  # v30 routed via channel under clamp
     for _bp,_co in zip(_sp.bezier_points,_pts):
         _bp.co=_co; _bp.handle_left_type='AUTO'; _bp.handle_right_type='AUTO'
     _wo=bpy.data.objects.new(f'wire_{_i}',_cu); sc.collection.objects.link(_wo); _cu.materials.append(_wm)
