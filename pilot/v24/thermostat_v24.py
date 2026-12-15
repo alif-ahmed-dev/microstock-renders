@@ -147,7 +147,7 @@ for _gx,_gz,_sx,_sz in [(0,0.0415,0.064,0.0032),(0,0.0065,0.064,0.0032),(-0.0305
 _blank_m=noise_bump(mat('blank_label',(0.74,0.735,0.71),0.64),380,0.22,0.07)
 _lab=box('blank_label',(DX,0.05415,0.024),(0.050,0.0007,0.025),_blank_m,0.0018)
 # v24 generic rating symbols printed on label: circle-check, triangle, house, thermometer - NO brand/text/barcode/logo
-_sym_m=mat('rating_symbol',(0.30,0.30,0.29),0.58)
+_sym_m=mat('rating_symbol',(0.14,0.14,0.135),0.62)
 def _sym_box(name,x,z,sx,sz,rot_y=0.0):
     _o=box(name,(DX+x,0.05462,z),(sx,0.00045,sz),_sym_m,0.00025); _o.rotation_euler=(0,rot_y,0); return _o
 def _sym_torus(name,x,z,r,tube=0.00055):
@@ -155,25 +155,25 @@ def _sym_torus(name,x,z,r,tube=0.00055):
     _o=bpy.context.object; _o.name=name; _o.data.materials.append(_sym_m); return _o
 _sz=0.0282
 # 1 circle + check
-_sym_torus('sym_circle',-0.0165,_sz,0.0034)
-_sym_box('sym_check_a',-0.0173,_sz-0.0006,0.0026,0.00075,0.7)
-_sym_box('sym_check_b',-0.0157,_sz+0.0002,0.0036,0.00075,-0.65)
+_sym_torus('sym_circle',0.0165,_sz,0.0034)
+_sym_box('sym_check_a',0.0173,_sz-0.0006,0.0026,0.00075,-0.7)
+_sym_box('sym_check_b',0.0157,_sz+0.0002,0.0036,0.00075,0.65)
 # 2 triangle outline + dot
-_sym_box('sym_tri_base',-0.0055,_sz-0.0029,0.0072,0.00075)
-_sym_box('sym_tri_l',-0.0073,_sz+0.0002,0.0076,0.00075,1.05)
-_sym_box('sym_tri_r',-0.0037,_sz+0.0002,0.0076,0.00075,-1.05)
-cyl('sym_tri_dot',(DX-0.0055,0.05462,_sz-0.0012),0.00065,0.00045,_sym_m,20)
+_sym_box('sym_tri_base',0.0055,_sz-0.0029,0.0072,0.00075)
+_sym_box('sym_tri_l',0.0073,_sz+0.0002,0.0076,0.00075,-1.05)
+_sym_box('sym_tri_r',0.0037,_sz+0.0002,0.0076,0.00075,1.05)
+cyl('sym_tri_dot',(DX0.0055,0.05462,_sz-0.0012),0.00065,0.00045,_sym_m,20)
 # 3 house: walls + roof
-_sym_box('sym_house_l',0.0032,_sz-0.0012,0.00075,0.0042)
-_sym_box('sym_house_r',0.0078,_sz-0.0012,0.00075,0.0042)
-_sym_box('sym_house_base',0.0055,_sz-0.0032,0.0053,0.00075)
-_sym_box('sym_roof_l',0.0039,_sz+0.0022,0.0046,0.00075,0.72)
-_sym_box('sym_roof_r',0.0071,_sz+0.0022,0.0046,0.00075,-0.72)
+_sym_box('sym_house_l',-0.0032,_sz-0.0012,0.00075,0.0042)
+_sym_box('sym_house_r',-0.0078,_sz-0.0012,0.00075,0.0042)
+_sym_box('sym_house_base',-0.0055,_sz-0.0032,0.0053,0.00075)
+_sym_box('sym_roof_l',-0.0039,_sz+0.0022,0.0046,0.00075,-0.72)
+_sym_box('sym_roof_r',-0.0071,_sz+0.0022,0.0046,0.00075,0.72)
 # 4 thermometer: bulb + stem
-_sym_torus('sym_thermo_bulb',0.0165,_sz-0.0024,0.0017,0.0005)
-_sym_box('sym_thermo_stem',0.0165,_sz+0.0016,0.0011,0.0052)
+_sym_torus('sym_thermo_bulb',-0.0165,_sz-0.0024,0.0017,0.0005)
+_sym_box('sym_thermo_stem',-0.0165,_sz+0.0016,0.0011,0.0052)
 # second row: generic rating squares/dots (abstract, not text)
-for _i,_x in enumerate((-0.0165,-0.0055,0.0055,0.0165)):
+for _i,_x in enumerate((0.0165,0.0055,-0.0055,-0.0165)):
     _sym_box(f'sym_sq_t_{_i}',_x,0.0212,0.0046,0.0006)
     _sym_box(f'sym_sq_b_{_i}',_x,0.0174,0.0046,0.0006)
     _sym_box(f'sym_sq_l_{_i}',_x-0.0020,0.0193,0.0006,0.0044)
@@ -232,7 +232,7 @@ print('SYMMETRY holes x=+-0.0525 z=0 rim_r=0.0034 inner=0.0491 clearance=0.0011 
 # v19 vent DEEP recessed holes: real boolean cuts through housing wall to dark inner core
 housing_m=dust_specks(noise_bump(mat('housing',(0.68,0.67,0.65),0.57),310,0.42,0.12),480,0.12)  # v24 visible plastic microtexture
 _housing=cyl('housing',(DX,0.032,0),0.0475,0.030,housing_m,160)  # v24 dial smaller, plate margin 7mm->11.5mm
-cyl('vent_core',(DX,0.032,0),0.0422,0.028,noise_bump(mat('vent_core',(0.030,0.030,0.033),0.95),300,0.30,0.05),128)  # v24 vent depth 5.3mm wall-to-core
+cyl('vent_core',(DX,0.032,0),0.0435,0.028,noise_bump(mat('vent_core',(0.030,0.030,0.033),0.95),300,0.30,0.05),128)  # v24 vent depth 4.0mm + channel recess wall-to-core
 _cutters=bpy.data.collections.new('vent_cutters'); sc.collection.children.link(_cutters)
 for _row,_vy in enumerate((0.0260,0.0380)):  # v20 rows symmetric about housing centre 0.032 (+-0.006)
     for _i in range(28):
@@ -274,7 +274,7 @@ for i in range(96):
     o.data.materials.append(ridge_m); ridges.append(o)
 # display: crisp 2048 UI texture planes (72->71->70), flat glass, no bubble
 cyl('display_back',(DX,0.002,0),0.042,0.004,mat('disp_back',(0.01,0.03,0.08),0.25),128)
-cyl('gasket_display',(DX,0.0004,0),0.0434,0.0016,_gasket_m,128)  # v24 display seal ring
+cyl('gasket_display',(DX,0.0004,0),0.0427,0.0016,_gasket_m,128)  # v24 display seal ring
 ui_m=bpy.data.materials.new('ui_mix'); ui_m.use_nodes=True
 nt=ui_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Roughness'].default_value=0.60; b.inputs['Emission Strength'].default_value=1.9; b.inputs['Base Color'].default_value=(0,0,0,1)
@@ -293,15 +293,15 @@ glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.06  # v24 subtle glass reflection
 b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.46
-b.inputs['Alpha'].default_value=0.012
-try: b.inputs['Specular IOR Level'].default_value=0.38
+b.inputs['Alpha'].default_value=0.018
+try: b.inputs['Specular IOR Level'].default_value=0.50
 except Exception: pass
 # v15 fingerprint smudge: sparse soft patch, alpha 0.002->0.030 + roughness up, lower-right of glass
 gtc=nt.nodes.new('ShaderNodeTexCoord'); gmap=nt.nodes.new('ShaderNodeMapping')
 gmap.inputs['Location'].default_value=(0.35,0,0.30); gmap.inputs['Scale'].default_value=(1,1,1)
 gnz=nt.nodes.new('ShaderNodeTexNoise'); gnz.inputs['Scale'].default_value=14; gnz.inputs['Detail'].default_value=5; gnz.inputs['Roughness'].default_value=0.85
 gramp=nt.nodes.new('ShaderNodeValToRGB')
-gramp.color_ramp.elements[0].position=0.62; gramp.color_ramp.elements[0].color=(0.010,0.010,0.010,1)
+gramp.color_ramp.elements[0].position=0.62; gramp.color_ramp.elements[0].color=(0.016,0.016,0.016,1)
 gramp.color_ramp.elements[1].position=0.85; gramp.color_ramp.elements[1].color=(0.038,0.038,0.038,1)
 nt.links.new(gtc.outputs['Object'],gmap.inputs['Vector']); nt.links.new(gmap.outputs['Vector'],gnz.inputs['Vector'])
 nt.links.new(gnz.outputs['Fac'],gramp.inputs['Fac']); nt.links.new(gramp.outputs['Color'],b.inputs['Alpha'])
