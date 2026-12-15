@@ -130,7 +130,7 @@ _plate=box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006); _plate.
 _dark=mat('rear_dark',(0.07,0.07,0.075),0.72)
 _steel=mat('rear_steel',(0.62,0.63,0.65),0.34,0.9)
 # recessed rear panel inset + perimeter groove (blank, generic)
-_panel_m=dust_specks(noise_bump(mat('rear_panel',(0.235,0.23,0.215),0.62),320,0.10,0.06),900,0.08)  # v20 panel contrast: clear step vs white plate/label
+_panel_m=dust_specks(noise_bump(mat('rear_panel',(0.17,0.165,0.155),0.62),320,0.10,0.06),900,0.08)  # v20 panel contrast: clear step vs white plate/label
 box('rear_panel',(DX,0.0542,0),(0.096,0.0016,0.096),_panel_m,0.004)
 # v20 groove segments stop short of corner screws (no overlap), fully symmetric
 for _gx,_gz,_sx,_sz in [(0,0.0435,0.070,0.0014),(0,-0.0435,0.070,0.0014),(-0.0435,0,0.0014,0.070),(0.0435,0,0.0014,0.070)]:
@@ -215,11 +215,11 @@ ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.42,0.88),460,0.035,0.030) 
 ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
 # knurl ridges around ring
 ridges=[]
-ridge_m=noise_bump(mat('ridge_satin',(0.46,0.48,0.51),0.40,0.90),460,0.02,0.02)  # v20 grip ribs darker than ring for read
-for i in range(72):
-    a=i/72*2*math.pi
-    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0510,0.010,math.sin(a)*0.0510))
-    o=bpy.context.object; o.dimensions=(0.0026,0.0155,0.0017); o.rotation_euler=(0,-a,0)  # outer 0.0523 > ring 0.0505, protrudes 1.8mm
+ridge_m=noise_bump(mat('ridge_satin',(0.50,0.52,0.55),0.42,0.90),460,0.02,0.02)  # v20 grip ribs darker than ring for read
+for i in range(96):
+    a=i/96*2*math.pi
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0507,0.010,math.sin(a)*0.0507))
+    o=bpy.context.object; o.dimensions=(0.0022,0.0155,0.0016); o.rotation_euler=(0,-a,0)  # outer 0.0518 > ring 0.0505, grip protrudes 1.3mm, fine pitch
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     _bm=o.modifiers.new('bev','BEVEL'); _bm.width=0.00035; _bm.segments=2
     o.data.materials.append(ridge_m); ridges.append(o)
