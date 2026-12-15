@@ -294,6 +294,9 @@ for _ri in range(3):
     _ro=bpy.context.object; _ro.name=f'grommet_rib_{_ri}'; _ro.data.materials.append(_grom_m); _ro.scale=(1.35,1,0.75)
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
 print('GROMMET flange+torus+3 ribs at bundle exit')
+if angle=='hero':
+    for _o in bpy.data.objects:
+        if _o.name.startswith(('grommet','wire_grommet')): _o.hide_render=True
 
 print('SYMMETRY screws x=+-0.0525 z=+-0.047 washer_r=0.0040 inner=0.0485 shroud=REMOVED clearance=NA outer=0.0565 plate_half=0.0590')
 print('SYMMETRY holes x=+-0.0525 z=0 rim_r=0.0034 inner=0.0491 clearance=0.0011 vent_rows=0.0260/0.0380 centre=0.0320 delta=+-0.0060')
