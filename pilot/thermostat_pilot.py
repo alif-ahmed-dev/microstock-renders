@@ -64,7 +64,8 @@ if 'diff' in wall_tex:
     # warm painted tint multiply
     mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
     mix.inputs['Color2'].default_value=(1.25,1.18,1.05,1)
-    nt.links.new(d.outputs['Color'],mix.inputs['Color1']); nt.links.new(mix.outputs['Color'],bsdf.inputs['Base Color'])
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.32; hs.inputs['Value'].default_value=1.18
+    nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1']); nt.links.new(mix.outputs['Color'],bsdf.inputs['Base Color'])
 else: bsdf.inputs['Base Color'].default_value=(0.72,0.69,0.64,1)
 if 'nor' in wall_tex:
     n=tex(wall_tex['nor'],False); nm=nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.85
@@ -112,7 +113,7 @@ for i in range(72):
     a=i/72*2*math.pi
     bpy.ops.mesh.primitive_cube_add(location=(math.cos(a)*0.0505,0.006,math.sin(a)*0.0505))
     o=bpy.context.object; o.dimensions=(0.0016,0.019,0.0028); o.rotation_euler=(0,-a,0)
-    o.data.materials.append(ridge_m); o.parent=ring
+    o.data.materials.append(ridge_m)
 # display disc with radial gradient emission
 disp_m=bpy.data.materials.new('display'); disp_m.use_nodes=True
 nt=disp_m.node_tree; b=nt.nodes['Principled BSDF']
@@ -193,7 +194,7 @@ area('warm',(0.9,-0.6,-0.15),5,0.4,(1.0,0.78,0.55))
 # camera macro, slight angle, DOF
 cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
 cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05
-cam_d.dof.use_dof=True; cam_d.dof.focus_distance=0.52; cam_d.dof.aperture_fstop=2.8
+cam_d.dof.use_dof=True; cam_d.dof.focus_distance=0.60; cam_d.dof.aperture_fstop=4.0
 def cam_at(frame,loc,target=(0,0,0.005)):
     sc.frame_set(frame); cam.location=loc
     cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
