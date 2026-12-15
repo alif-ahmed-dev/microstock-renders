@@ -410,18 +410,18 @@ print('GLASS v35 specular 1.0 rough 0.045 alpha 0.030-0.055 edge emit 0.50 cresc
 _diag_m=bpy.data.materials.new('glass_diag'); _diag_m.use_nodes=True
 _dnt=_diag_m.node_tree; _db=_dnt.nodes['Principled BSDF']
 _db.inputs['Base Color'].default_value=(0.88,0.93,1.0,1); _db.inputs['Roughness'].default_value=0.05
-_db.inputs['Emission Color'].default_value=(0.80,0.88,1.0,1); _db.inputs['Emission Strength'].default_value=0.55
+_db.inputs['Emission Color'].default_value=(0.80,0.88,1.0,1); _db.inputs['Emission Strength'].default_value=0.35
 _dtc=_dnt.nodes.new('ShaderNodeTexCoord'); _dmap=_dnt.nodes.new('ShaderNodeMapping')
 _dmap.inputs['Location'].default_value=(0.5,0.5,0); _dmap.inputs['Rotation'].default_value=(0,0,0.72); _dmap.inputs['Scale'].default_value=(13.5,13.5,13.5)
 _dsep=_dnt.nodes.new('ShaderNodeSeparateXYZ'); _dramp=_dnt.nodes.new('ShaderNodeValToRGB')
-_dramp.color_ramp.elements[0].position=0.28; _dramp.color_ramp.elements[0].color=(0,0,0,1)
-_dramp.color_ramp.elements[1].position=0.86; _dramp.color_ramp.elements[1].color=(0,0,0,1)
-for _pos,_val in ((0.44,0.13),(0.57,0.015),(0.67,0.065)):
+_dramp.color_ramp.elements[0].position=0.16; _dramp.color_ramp.elements[0].color=(0,0,0,1)
+_dramp.color_ramp.elements[1].position=0.66; _dramp.color_ramp.elements[1].color=(0,0,0,1)
+for _pos,_val in ((0.31,0.055),(0.43,0.008),(0.52,0.028)):
     _el=_dramp.color_ramp.elements.new(_pos); _el.color=(_val,_val,_val,1)
 _dnt.links.new(_dtc.outputs['Object'],_dmap.inputs['Vector']); _dnt.links.new(_dmap.outputs['Vector'],_dsep.inputs['Vector'])
 _dnt.links.new(_dsep.outputs['X'],_dramp.inputs['Fac']); _dnt.links.new(_dramp.outputs['Color'],_db.inputs['Alpha'])
 _diag=cyl('glass_diag',(DX,-0.0029,0),0.0363,0.0003,_diag_m,128); _diag.visible_shadow=False
-print('GLASS v35 diagonal reflection band alpha peak 0.13/0.065, rim emit 0.50, UI 4096 Medium')
+print('GLASS v35 diagonal reflection band alpha peak 0.055/0.028 whisper, rim emit 0.50, UI 4096 Medium')
 
 # dial empty: ring+ridges rotate around Y (device axis)
 dial=bpy.data.objects.new('dial',None); sc.collection.objects.link(dial); dial.location=(DX,0.010,0)
