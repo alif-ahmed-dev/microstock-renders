@@ -158,7 +158,7 @@ for _i in range(3):
 box('align_notch',(DX,0.0539,0.052),(0.008,0.0012,0.0022),_dark)
 # --- refined terminal block: plinth, 6 individual cells, dividers, wire tunnels, screw wells ---
 _term_m=noise_bump(mat('terminals',(0.21,0.22,0.23),0.55),700,0.14,0.05)  # v23 grain + deeper tone
-_term_top=mat('term_top',(0.32,0.33,0.34),0.48)
+_term_top=mat('term_top',(0.25,0.26,0.27),0.50)
 # v19 terminal flush INSIDE plate: recessed pocket, rim rear y=0.0578, all terminal parts below rim
 box('pocket_base',(DX,0.0543,-0.032),(0.086,0.0016,0.032),mat('pocket_base',(0.36,0.355,0.34),0.55),0.002)  # v22 fills plate-to-pocket gap after shroud removal
 box('pocket_floor',(DX,0.0551,-0.032),(0.084,0.0006,0.030),mat('pocket_floor',(0.16,0.16,0.17),0.72),0.002)
@@ -171,7 +171,7 @@ box('terminal_plinth',(DX,0.0539,-0.032),(0.078,0.0012,0.026),mat('plinth',(0.24
 box('terminal_block',(DX,0.0539,-0.032),(0.072,0.0024,0.021),_term_m,0.0025)
 box('terminal_lid',(DX,0.0557,-0.032),(0.070,0.0006,0.019),_term_top,0.0015)
 for _i in range(7):  # cell divider ribs
-    box(f'term_divider_{_i}',(DX-0.033+_i*0.011,0.0544,-0.032),(0.0016,0.0028,0.020),mat(f'td{_i}',(0.10,0.11,0.12),0.6))
+    box(f'term_divider_{_i}',(DX-0.033+_i*0.011,0.0554,-0.032),(0.0016,0.0028,0.020),mat(f'td{_i}',(0.10,0.11,0.12),0.6))
 for _i in range(6):
     _x=DX-0.0275+_i*0.011
     # screw well (recess ring) + washer + screw head + phillips cross
