@@ -65,10 +65,10 @@ if 'diff' in wall_tex:
     d=tex(wall_tex['diff'])
     # warm painted tint multiply
     mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
-    mix.inputs['Color2'].default_value=(1.12,1.11,1.09,1)
-    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.32; hs.inputs['Value'].default_value=1.34
+    mix.inputs['Color2'].default_value=(1.20,1.14,1.03,1)
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.45; hs.inputs['Value'].default_value=1.52
     nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1'])
-    flat=nt.nodes.new('ShaderNodeMixRGB'); flat.inputs['Fac'].default_value=0.16; flat.inputs['Color2'].default_value=(0.87,0.85,0.81,1)
+    flat=nt.nodes.new('ShaderNodeMixRGB'); flat.inputs['Fac'].default_value=0.08; flat.inputs['Color2'].default_value=(0.87,0.85,0.81,1)
     nt.links.new(mix.outputs['Color'],flat.inputs['Color1']); nt.links.new(flat.outputs['Color'],bsdf.inputs['Base Color'])
 else: bsdf.inputs['Base Color'].default_value=(0.85,0.84,0.82,1)
 if 'nor' in wall_tex:
@@ -158,7 +158,7 @@ def area(name,loc,energy,size,color):
     d=bpy.data.lights.new(name,'AREA'); d.energy=energy; d.shape='RECTANGLE'; d.size=size; d.size_y=size*1.6; d.color=color
     o=bpy.data.objects.new(name,d); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=((Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y')).to_euler(); return o
-area('window',(-0.70,-0.80,0.45),13,0.8,(1.0,1.0,1.0))
+area('window',(-0.70,-0.80,0.45),16,0.8,(1.0,1.0,1.0))
 area('fill',(0.85,-0.65,0.10),3.4,0.5,(0.92,0.96,1.0))
 # neutral reflector card right-front: glossy-only, invisible to camera (kills warm/dark ring arc)
 bpy.ops.mesh.primitive_plane_add(size=1.1,location=(0.45,-0.42,-0.18),rotation=(0,0,0))
