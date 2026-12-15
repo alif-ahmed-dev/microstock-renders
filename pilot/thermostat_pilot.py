@@ -63,7 +63,7 @@ if 'diff' in wall_tex:
     d=tex(wall_tex['diff'])
     # warm painted tint multiply
     mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
-    mix.inputs['Color2'].default_value=(0.92,0.88,0.82,1)
+    mix.inputs['Color2'].default_value=(1.25,1.18,1.05,1)
     nt.links.new(d.outputs['Color'],mix.inputs['Color1']); nt.links.new(mix.outputs['Color'],bsdf.inputs['Base Color'])
 else: bsdf.inputs['Base Color'].default_value=(0.72,0.69,0.64,1)
 if 'nor' in wall_tex:
@@ -101,7 +101,7 @@ box('frame_r',(0.52,-0.10,0.05),(0.035,0.03,0.62),frame_m,0.004)
 box('frame_art',(0.545,-0.085,0.05),(0.02,0.012,0.56),mat('art',(0.55,0.58,0.52),0.85),0.002)
 # thermostat: trim plate, housing, ring, glass, display
 plate_m=noise_bump(mat('plate',(0.82,0.81,0.78),0.42),300,0.12,0.08)
-box('trim_plate',(0,0.045,0),(0.155,0.012,0.155),plate_m,0.008)
+box('trim_plate',(0,0.045,0),(0.132,0.012,0.132),plate_m,0.008)
 housing_m=noise_bump(mat('housing',(0.75,0.74,0.72),0.38),260,0.1,0.08)
 cyl('housing',(0,0.028,0),0.052,0.034,housing_m)
 ring_m=noise_bump(mat('ring_metal',(0.62,0.63,0.65),0.32,1.0),420,0.35,0.18)
@@ -129,8 +129,8 @@ glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Base Color'].default_value=(0.9,0.95,1,1); b.inputs['Roughness'].default_value=0.06
 b.inputs['Transmission Weight'].default_value=1.0; b.inputs['IOR'].default_value=1.52
-b.inputs['Alpha'].default_value=0.35
-noise_bump(glass_m,90,0.06,0.22)
+b.inputs['Alpha'].default_value=0.18
+noise_bump(glass_m,140,0.02,0.10)
 glass=cyl('glass',(0,-0.0075,0),0.046,0.0025,glass_m,128)
 # display UI: ticks arc + text (no brand)
 tick_m=mat('tick',(0.75,0.85,1.0),0.4,0,emit=(0.55,0.75,1.0),emit_str=1.6)
@@ -144,7 +144,11 @@ for i in range(41):
 def text_obj(body,loc,size,material,align='CENTER'):
     bpy.ops.object.text_add(location=loc,rotation=(math.pi/2,0,0))
     o=bpy.context.object; o.data.body=body; o.data.size=size; o.data.align_x=align; o.data.align_y='CENTER'
-    o.data.extrude=0.0002; o.data.materials.append(material); return o
+    o.data.extrude=0.0002
+    try:
+        o.data.font=bpy.data.fonts.load('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+    except Exception: pass
+    o.data.materials.append(material); return o
 white=mat('ui_white',(1,1,1),0.4,0,emit=(1,1,1),emit_str=2.2)
 soft=mat('ui_soft',(0.8,0.88,1),0.4,0,emit=(0.7,0.85,1),emit_str=1.2)
 text_obj('72°',(0,-0.0072,0.002),0.030,white)
@@ -158,7 +162,7 @@ hole_m=mat('hole',(0.05,0.05,0.05),0.8)
 for i in range(5):
     cyl('sensor',(-0.012+i*0.006,0.012,-0.0505),0.0011,0.002,hole_m,16)
 screw_m=mat('screw',(0.5,0.5,0.52),0.35,1.0)
-for sx,sz in [(-0.066,0.066),(0.066,0.066),(-0.066,-0.066),(0.066,-0.066)]:
+for sx,sz in [(-0.055,0.055),(0.055,0.055),(-0.055,-0.055),(0.055,-0.055)]:
     cyl('screw',(sx,0.037,sz),0.0032,0.002,screw_m,32)
     box('slot',(sx,0.0358,sz),(0.0048,0.0012,0.0009),hole_m)
 # dust specks on wall near device
@@ -194,11 +198,7 @@ def cam_at(frame,loc,target=(0,0,0.005)):
     sc.frame_set(frame); cam.location=loc
     cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
-cam_at(1,(-0.135,-0.56,0.045)); cam_at(90,(-0.085,-0.47,0.028))
-# ring rotates a touch mid-clip (setpoint change), display breathes
-ring.rotation_euler=(math.pi/2,0,0)
-for f,rz in [(1,0),(35,0),(60,-0.10),(90,-0.10)]:
-    sc.frame_set(f); ring.rotation_euler=(math.pi/2,0,rz); ring.keyframe_insert('rotation_euler',frame=f)
+cam_at(1,(-0.20,-0.58,0.06)); cam_at(90,(-0.14,-0.50,0.04))
 # render settings: Cycles, AgX, high samples, motion blur
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
 sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.max_bounces=10
@@ -208,7 +208,7 @@ sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.reso
 sc.render.fps=30; sc.frame_start=1; sc.frame_end=90
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
-sc.view_settings.exposure=0.15
+sc.view_settings.exposure=0.45
 sc.render.image_settings.file_format='PNG'
 if mode=='still':
     sc.frame_set(start); sc.render.filepath=os.path.join(out,f'still_{start:03d}.png')
