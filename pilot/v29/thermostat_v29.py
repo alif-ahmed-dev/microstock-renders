@@ -124,18 +124,14 @@ if angle.startswith('a'): wall.hide_render=True; side.hide_render=True
 # v29 hero wall context: skirting board, floor strip, wall panel moulding (hero only)
 _ctx=[]
 _skirt_m=noise_bump(mat('skirting',(0.86,0.85,0.82),0.42),420,0.18,0.05)
-_ctx.append(box('skirting',(0,0.048,-0.175),(2.4,0.024,0.070),_skirt_m,0.003))
-_ctx.append(box('skirting_cap',(0,0.042,-0.138),(2.4,0.036,0.010),_skirt_m,0.003))
-_ctx.append(box('skirting_groove',(0,0.040,-0.152),(2.4,0.040,0.004),mat('skirt_groove',(0.62,0.61,0.58),0.55),0.001))
+_ctx.append(box('skirting',(0,0.048,-0.225),(2.4,0.024,0.070),_skirt_m,0.003))
+_ctx.append(box('skirting_cap',(0,0.042,-0.188),(2.4,0.036,0.010),_skirt_m,0.003))
+_ctx.append(box('skirting_groove',(0,0.040,-0.202),(2.4,0.040,0.004),mat('skirt_groove',(0.62,0.61,0.58),0.55),0.001))
 _floor_m=noise_bump(mat('floor_oak',(0.55,0.42,0.30),0.48),260,0.35,0.10)
-bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,-0.55,-0.212))
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,-0.55,-0.262))
 _fl=bpy.context.object; _fl.name='floor'; _fl.data.materials.append(_floor_m); _ctx.append(_fl)
 for _i in range(7):  # floor plank seams
-    _ctx.append(box(f'plank_seam_{_i}',(-0.9+_i*0.30,-0.55,-0.2114),(0.003,1.8,0.0012),mat(f'ps{_i}',(0.32,0.24,0.17),0.7)))
-# subtle wall panel moulding rectangle left copy-space edge (photoreal room cue, low contrast)
-_mould_m=noise_bump(mat('moulding',(0.80,0.79,0.76),0.50),420,0.16,0.05)
-for _mx,_mz,_sx,_sz in [(-0.52,0.02,0.012,0.52),(-0.06,0.02,0.012,0.52),(-0.29,0.28,0.47,0.012),(-0.29,-0.24,0.47,0.012)]:
-    _ctx.append(box('panel_mould',(_mx,0.052,_mz),(_sx,0.014,_sz),_mould_m,0.002))
+    _ctx.append(box(f'plank_seam_{_i}',(-0.9+_i*0.30,-0.55,-0.2614),(0.003,1.8,0.0012),mat(f'ps{_i}',(0.32,0.24,0.17),0.7)))
 if angle!='hero':
     for _o in _ctx: _o.hide_render=True
 
@@ -266,6 +262,7 @@ for _i,_wc in enumerate(_wire_cols):
     for _bp,_co in zip(_sp.bezier_points,_pts):
         _bp.co=_co; _bp.handle_left_type='AUTO'; _bp.handle_right_type='AUTO'
     _wo=bpy.data.objects.new(f'wire_{_i}',_cu); sc.collection.objects.link(_wo); _cu.materials.append(_wm)
+    if angle=='hero': _wo.hide_render=True
     cyl(f'wire_copper_{_i}',(_x,0.0562,-0.0418),0.0009,0.004,mat(f'cu{_i}',(0.72,0.38,0.18),0.30,1.0),20)
 # outer cable sheath bundle below plate
 _cu=bpy.data.curves.new('cable_sheath','CURVE'); _cu.dimensions='3D'; _cu.bevel_depth=0.0062; _cu.bevel_resolution=5; _cu.resolution_u=24
@@ -273,6 +270,7 @@ _sp=_cu.splines.new('BEZIER'); _sp.bezier_points.add(2)
 for _bp,_co in zip(_sp.bezier_points,[(DX,0.080,-0.135),(DX,0.088,-0.175),(DX+0.012,0.098,-0.230)]):
     _bp.co=_co; _bp.handle_left_type='AUTO'; _bp.handle_right_type='AUTO'
 _wo=bpy.data.objects.new('cable_sheath',_cu); sc.collection.objects.link(_wo)
+if angle=='hero': _wo.hide_render=True
 _cu.materials.append(noise_bump(mat('sheath',(0.78,0.77,0.74),0.55),500,0.20,0.06))
 print('WIRES O G W Y C R coloured, bundled sheath below plate')
 print('SYMMETRY screws x=+-0.0525 z=+-0.047 washer_r=0.0040 inner=0.0485 shroud=REMOVED clearance=NA outer=0.0565 plate_half=0.0590')
@@ -392,8 +390,8 @@ else:
     # v29 background gradient: deep slate bottom -> soft warm-grey top (camera ray only)
     _tc=_wnt.nodes.new('ShaderNodeTexCoord'); _sep=_wnt.nodes.new('ShaderNodeSeparateXYZ')
     _ramp=_wnt.nodes.new('ShaderNodeValToRGB')
-    _ramp.color_ramp.elements[0].position=0.18; _ramp.color_ramp.elements[0].color=(0.10,0.12,0.16,1)
-    _ramp.color_ramp.elements[1].position=0.82; _ramp.color_ramp.elements[1].color=(0.62,0.63,0.62,1)
+    _ramp.color_ramp.elements[0].position=0.18; _ramp.color_ramp.elements[0].color=(0.06,0.08,0.12,1)
+    _ramp.color_ramp.elements[1].position=0.82; _ramp.color_ramp.elements[1].color=(0.78,0.78,0.76,1)
     _map=_wnt.nodes.new('ShaderNodeMapRange'); _map.inputs['From Min'].default_value=-0.55; _map.inputs['From Max'].default_value=0.55
     _wnt.links.new(_tc.outputs['Normal'],_sep.inputs['Vector']); _wnt.links.new(_sep.outputs['Z'],_map.inputs['Value'])
     _wnt.links.new(_map.outputs['Result'],_ramp.inputs['Fac']); _wnt.links.new(_ramp.outputs['Color'],_bg2.inputs['Color'])
