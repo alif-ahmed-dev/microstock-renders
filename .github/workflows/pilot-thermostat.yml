@@ -25,14 +25,16 @@ jobs:
           mkdir -p out
           if [ "${{ inputs.mode }}" = "still" ]; then
             if [ "${{ matrix.chunk }}" != "0" ]; then echo skip; exit 0; fi
-            time /tmp/blender-4.2.3-linux-x64/blender -b --python pilot/thermostat_pilot.py -- still out ${{ inputs.frame }} ${{ inputs.samples }} ${{ inputs.res }} 2>&1 | tail -5
+            time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/thermostat_pilot.py -- still out ${{ inputs.frame }} ${{ inputs.samples }} ${{ inputs.res }} 2>&1 | tee render.log | tail -20
           else
             S=$(( ${{ matrix.chunk }} * 30 + 1 )); E=$(( S + 29 ))
-            time /tmp/blender-4.2.3-linux-x64/blender -b --python pilot/thermostat_pilot.py -- anim out $S ${{ inputs.samples }} ${{ inputs.res }} $E 2>&1 | tail -5
+            time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/thermostat_pilot.py -- anim out $S ${{ inputs.samples }} ${{ inputs.res }} $E 2>&1 | tee render.log | tail -20
           fi
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: thermo-${{ inputs.mode }}-${{ matrix.chunk }}
-          path: out/
+          path: |
+          out/
+          render.log
           retention-days: 7
