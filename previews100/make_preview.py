@@ -1304,8 +1304,8 @@ else:
         if scene_name=='steppingslabs':
             cyclorama((0.10,0.11,0.10),fz=-1.95)  # 4d: NO plinth/base slab, stones sit on floor
             slate=brushed(mat('slate',(0.045,0.060,0.075),rough=0.72),scale=(14,14,14),strength=0.30,rmin=0.62,rmax=0.86)
-            sand=brushed(mat('sandstone',(0.34,0.21,0.11),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
-            sand2=brushed(mat('sandstone2',(0.42,0.28,0.16),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
+            sand=brushed(mat('sandstone',(0.22,0.13,0.06),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
+            sand2=brushed(mat('sandstone2',(0.30,0.18,0.09),rough=0.86),scale=(16,16,16),strength=0.35,rmin=0.76,rmax=0.95)
             # 4d: THIN flat slabs (0.16 thick), flat tops, separated, fully in frame
             for (cx,cy,rx,ry,m,seed) in [(0.55,0.80,0.88,0.62,slate,3),(2.00,-0.20,0.98,0.70,sand,7),(3.30,0.75,0.80,0.58,sand2,11)]:
                 seg=56; verts=[]; faces=[]
@@ -1322,7 +1322,7 @@ else:
                 me=bpy.data.meshes.new('slab'); me.from_pydata(verts,[],faces); me.update()
                 o=bpy.data.objects.new('slab',me); sc.collection.objects.link(o)
                 o.data.materials.append(m)
-            lights(); cam((-1.4,-10.5,3.0),(0.5,0,-1.05),lens=62,fstop=6.3)
+            lights(); cam((-1.2,-9.5,2.7),(0.5,0,-1.15),lens=62,fstop=6.3)
         elif scene_name=='acrylicblocks':
             cyclorama((0.15,0.14,0.12),fz=-1.95); sc.cycles.transmission_bounces=10; sc.cycles.caustics_refractive=False
             box((2.0,0.3,-1.88),(5.6,3.1,0.14),mat('ivory',(0.62,0.58,0.51),rough=0.82),bev=0.04)
@@ -1342,19 +1342,19 @@ else:
             vor=nt.nodes.new('ShaderNodeTexVoronoi'); vor.voronoi_dimensions='3D'
             if 'Scale' in vor.inputs: vor.inputs['Scale'].default_value=5.0
             ramp=nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation='CONSTANT'
-            stops=[(0.0,(0.62,0.66,0.55,1)),(0.35,(0.16,0.26,0.18,1)),(0.55,(0.36,0.47,0.34,1)),(0.75,(0.44,0.43,0.36,1)),(1.0,(0.70,0.72,0.62,1))]  # 4d sage flecks
+            stops=[(0.0,(0.40,0.48,0.36,1)),(0.35,(0.07,0.14,0.09,1)),(0.55,(0.20,0.32,0.20,1)),(0.75,(0.30,0.29,0.23,1)),(1.0,(0.52,0.56,0.44,1))]  # 4d sage flecks
             ramp.color_ramp.elements[0].position,ramp.color_ramp.elements[0].color=stops[0]
             ramp.color_ramp.elements[1].position,ramp.color_ramp.elements[1].color=stops[-1]
             for pos,col in stops[1:-1]:
                 e=ramp.color_ramp.elements.new(pos); e.color=col
             mixn=nt.nodes.new('ShaderNodeMixRGB'); mixn.blend_type='MIX'; mixn.inputs['Fac'].default_value=0.72
-            mixn.inputs['Color1'].default_value=(0.78,0.79,0.70,1)
+            mixn.inputs['Color1'].default_value=(0.62,0.64,0.54,1)
             nt.links.new(tc.outputs['Object'],mp.inputs['Vector']); nt.links.new(mp.outputs[0],vor.inputs['Vector'])
             nt.links.new(vor.outputs['Color'],ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'],mixn.inputs['Color2'])
             nt.links.new(mixn.outputs['Color'],b.inputs['Base Color'])
             box((2.05,0.3,-1.82),(3.9,2.5,0.24),tz,bev=0.05)
             box((2.05,0.3,-1.64),(3.55,2.18,0.14),tz,bev=0.04)
-            vessel=brushed(mat('stoneware',(0.15,0.23,0.15),rough=0.5),scale=(24,24,24),strength=0.10,rmin=0.50,rmax=0.66)
+            vessel=brushed(mat('stoneware',(0.05,0.11,0.06),rough=0.5),scale=(24,24,24),strength=0.10,rmin=0.50,rmax=0.66)
             lathe(1.55,0.35,-1.57,[(0.01,0),(0.52,0),(0.68,0.18),(0.72,0.75),(0.55,1.25),(0.34,1.45),(0.32,1.62),(0.40,1.70)],vessel)
             lathe(3.05,0.05,-1.57,[(0.01,0),(0.38,0),(0.46,0.12),(0.46,0.55),(0.40,0.62)],brushed(mat('cup',(0.66,0.60,0.52),rough=0.6),scale=(24,24,24),strength=0.08,rmin=0.52,rmax=0.68))
             lights(); cam((-2.0,-12.0,2.0),(0.35,0,-0.6),lens=58,fstop=6.3)
@@ -1452,9 +1452,9 @@ else:
             lights(e1=3200,e2=1200); cam((-2.0,-12.0,1.9),(0.35,0,-0.7),lens=58,fstop=6.3)
         elif scene_name=='envelopetag':
             cyclorama((0.14,0.13,0.11),fz=-1.95)
-            box((2.0,0.3,-1.90),(5.8,3.3,0.10),mat('surface',(0.28,0.26,0.22),rough=0.88),bev=0.04)  # 4d darker surface so ivory reads
-            paper=brushed(mat('paper',(0.74,0.68,0.55),rough=0.78),scale=(220,220,220),strength=0.22,rmin=0.72,rmax=0.86)
-            kraft=brushed(mat('kraft',(0.22,0.32,0.22),rough=0.82),scale=(200,200,200),strength=0.25,rmin=0.76,rmax=0.90)
+            box((2.0,0.3,-1.90),(5.8,3.3,0.10),mat('surface',(0.15,0.14,0.12),rough=0.88),bev=0.04)  # 4d darker surface so ivory reads
+            paper=brushed(mat('paper',(0.66,0.58,0.44),rough=0.78),scale=(220,220,220),strength=0.22,rmin=0.72,rmax=0.86)
+            kraft=brushed(mat('kraft',(0.06,0.13,0.07),rough=0.82),scale=(200,200,200),strength=0.25,rmin=0.76,rmax=0.90)
             ang=math.radians(-7)
             box((2.0,0.35,-1.72),(3.6,2.45,0.10),paper,rot=(0,0,ang),bev=0.025)
             # flap: triangle prism on top face
@@ -1462,12 +1462,12 @@ else:
             faces=[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)]
             me=bpy.data.meshes.new('flap'); me.from_pydata(verts,[],faces); me.update()
             o=bpy.data.objects.new('flap',me); sc.collection.objects.link(o); o.rotation_euler=(0,0,ang)
-            o.data.materials.append(brushed(mat('flap',(0.56,0.50,0.38),rough=0.78),scale=(220,220,220),strength=0.2,rmin=0.72,rmax=0.86))
+            o.data.materials.append(brushed(mat('flap',(0.44,0.38,0.27),rough=0.78),scale=(220,220,220),strength=0.2,rmin=0.72,rmax=0.86))
             box((3.02,-0.55,-1.56),(1.20,1.75,0.09),kraft,rot=(0,0,math.radians(16)),bev=0.09)
             bpy.ops.mesh.primitive_torus_add(major_radius=0.13,minor_radius=0.035,major_segments=40,minor_segments=12,location=(3.34,-1.12,-1.52))
             bpy.context.object.data.materials.append(mat('eyelet',(0.55,0.42,0.20),rough=0.3,metal=1.0))
             tube([(3.34,-1.12,-1.48),(2.85,-1.60,-1.46),(2.30,-1.38,-1.48)],0.045,mat('cord',(0.30,0.20,0.12),rough=0.85))
-            lights(); cam((-2.0,-12.0,2.6),(0.35,0,-0.55),lens=58,fstop=6.3)
+            lights(); cam((-2.0,-12.0,2.6),(0.35,0,-0.35),lens=58,fstop=6.3)
         elif scene_name=='springcollar':
             cyclorama((0.34,0.37,0.40),fz=-1.95)
             box((2.05,0.3,-1.88),(4.6,2.8,0.14),mat('slate_surface',(0.42,0.46,0.50),rough=0.72),bev=0.04)
