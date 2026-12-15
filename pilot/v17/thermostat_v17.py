@@ -138,7 +138,7 @@ for _gx,_gz,_sx,_sz in [(0,0.0495,0.092,0.0012),(0,-0.0415,0.092,0.0012),(-0.046
 _blank_m=noise_bump(mat('blank_label',(0.88,0.88,0.86),0.82),500,0.05)
 box('blank_label',(DX,0.0556,0.024),(0.056,0.0010,0.030),_blank_m,0.0015)
 for _gx,_gz,_sx,_sz in [(0,0.0395,0.052,0.0009),(0,0.0085,0.052,0.0009),(-0.0265,0.024,0.0009,0.030),(0.0265,0.024,0.0009,0.030)]:
-    box('blank_border',(DX+_gx,0.0563,_gz),(_sx,0.0005,_sz),mat('blank_edge',(0.72,0.72,0.70),0.7))
+    box('blank_border',(DX+_gx,0.0563,_gz),(_sx,0.0005,_sz),mat('blank_edge',(0.62,0.62,0.60),0.7))
 # small generic embossed dots row (no symbols/text)
 for _i in range(5):
     cyl(f'emboss_dot_{_i}',(DX-0.016+_i*0.008,0.0564,0.013),0.0011,0.0007,mat(f'ed{_i}',(0.76,0.76,0.74),0.6),24)
@@ -150,8 +150,8 @@ for _i in range(3):
 box('align_notch',(DX,0.0554,0.052),(0.008,0.0012,0.0022),_dark)
 cyl('qc_dot',(DX+0.038,0.0556,-0.036),0.0022,0.0008,mat('qcdot',(0.45,0.55,0.48),0.6),32)
 # --- refined terminal block: plinth, 6 individual cells, dividers, wire tunnels, screw wells ---
-_term_m=noise_bump(mat('terminals',(0.20,0.21,0.22),0.52),420,0.08,0.05)
-_term_top=mat('term_top',(0.26,0.27,0.28),0.48)
+_term_m=noise_bump(mat('terminals',(0.13,0.14,0.15),0.52),420,0.08,0.05)
+_term_top=mat('term_top',(0.18,0.19,0.20),0.48)
 box('terminal_plinth',(DX,0.0555,-0.032),(0.078,0.004,0.026),mat('plinth',(0.30,0.31,0.32),0.55),0.002)
 box('terminal_block',(DX,0.060,-0.032),(0.072,0.009,0.021),_term_m,0.0025)
 box('terminal_lid',(DX,0.0648,-0.032),(0.070,0.0016,0.019),_term_top,0.0015)
@@ -178,7 +178,7 @@ for _sx,_sz in [(-0.045,0.045),(0.045,0.045),(-0.045,-0.045),(0.045,-0.045)]:
     box('mount_cross_a',(DX+_sx,0.05745,_sz),(0.0054,0.0005,0.0013),_dark)
     box('mount_cross_b',(DX+_sx,0.05745,_sz),(0.0013,0.0005,0.0054),_dark)
 for _sx,_sz in [(-0.045,0.0),(0.045,0.0)]:
-    cyl('rubber_pad',(DX+_sx,0.0554,_sz),0.0046,0.0016,mat('pad',(0.16,0.16,0.16),0.85),36)
+    cyl('rubber_pad',(DX+_sx,0.0554,_sz),0.0032,0.0016,mat('pad',(0.16,0.16,0.16),0.85),36)
 # housing vent slots around side
 for _i in range(28):
     _a=_i/28*2*math.pi
