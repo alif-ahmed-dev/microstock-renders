@@ -196,7 +196,7 @@ try: sc.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception: sc.cycles.use_denoising=False
 sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
-sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.03; sc.cycles.adaptive_min_samples=16
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.05; sc.cycles.adaptive_min_samples=16
 sc.cycles.sample_clamp_direct=10; sc.cycles.sample_clamp_indirect=5
 sc.render.use_persistent_data=True
 sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
