@@ -135,9 +135,20 @@ for _i in range(6):
 for _sx,_sz in [(-0.045,0.045),(0.045,0.045),(-0.045,-0.045),(0.045,-0.045)]:
     cyl('mount_screw',(DX+_sx,0.055,_sz),0.004,0.003,mat('ms',(0.55,0.56,0.58),0.4,0.85),32)
 box('rating_label',(DX,0.0545,0.018),(0.058,0.0012,0.034),mat('label',(0.90,0.90,0.88),0.8))
-for _i in range(5):
-    box(f'label_line_{_i}',(DX-0.004,0.0555,0.028-_i*0.005),(0.042-_i*0.004,0.0008,0.0016),mat(f'll{_i}',(0.25,0.26,0.28),0.8))
-box('label_barcode',(DX+0.018,0.0555,0.008),(0.016,0.0008,0.010),mat('bc',(0.12,0.12,0.12),0.8))
+
+_lab_m=bpy.data.materials.new('label_tex'); _lab_m.use_nodes=True
+_lb=_lab_m.node_tree.nodes['Principled BSDF']; _lb.inputs['Roughness'].default_value=0.85
+_lt=_lab_m.node_tree.nodes.new('ShaderNodeTexImage'); _lt.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,'label_back.png'))
+_lab_m.node_tree.links.new(_lt.outputs['Color'],_lb.inputs['Base Color'])
+bpy.ops.mesh.primitive_plane_add(size=1,location=(DX,0.0553,0.018),rotation=(-math.pi/2,0,math.pi))
+_lab=bpy.context.object; _lab.name='rating_label_tex'; _lab.dimensions=(0.058,0.034,0); _lab.data.materials.append(_lab_m)
+# housing vent slots around side
+for _i in range(28):
+    _a=_i/28*2*math.pi
+    if abs(math.sin(_a))<0.25: continue
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(_a)*0.0522,0.038,math.sin(_a)*0.0522))
+    _v=bpy.context.object; _v.dimensions=(0.004,0.010,0.0012); _v.rotation_euler=(0,-_a,0)
+    _v.data.materials.append(mat(f'vent{_i}',(0.38,0.38,0.37),0.7))
 housing_m=dust_specks(noise_bump(mat('housing',(0.73,0.72,0.70),0.52),260,0.16,0.10),750,0.11)
 cyl('housing',(DX+0.0004,0.032,-0.0003),0.052,0.030,housing_m)  # v15 sub-mm asymmetry
 cyl('housing_groove',(DX,0.020,0),0.0522,0.0016,mat('groove',(0.45,0.45,0.44),0.6),128)
@@ -194,7 +205,7 @@ for o in [ring]+ridges:
 # no LED/sensor protrusions (v6)
 # world HDRI
 world=bpy.data.worlds.new('W'); sc.world=world; world.use_nodes=True
-bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.10
+bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.42
 if False and 'hdri' in hdri:
     env=world.node_tree.nodes.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load(hdri['hdri'])
     mpw=world.node_tree.nodes.new('ShaderNodeMapping'); mpw.inputs['Rotation'].default_value=(0,0,4.2)
@@ -202,7 +213,7 @@ if False and 'hdri' in hdri:
     world.node_tree.links.new(tcw.outputs['Generated'],mpw.inputs['Vector'])
     world.node_tree.links.new(mpw.outputs['Vector'],env.inputs['Vector'])
     world.node_tree.links.new(env.outputs['Color'],bg.inputs['Color'])
-else: bg.inputs['Color'].default_value=(0.62,0.65,0.69,1)
+else: bg.inputs['Color'].default_value=(0.80,0.82,0.85,1)
 # lights: window left (cool), warm practical right
 def area(name,loc,energy,size,color):
     d=bpy.data.lights.new(name,'AREA'); d.energy=energy; d.shape='RECTANGLE'; d.size=size; d.size_y=size*1.6; d.color=color
@@ -231,7 +242,7 @@ def cam_at(frame,loc,target=(DX-0.085,0,0.0)):
     cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
 import math as _m
-_angs={f'a{d:03d}':(d,8,0.58) for d in range(0,360,30)}
+_angs={f'a{d:03d}':(d,8,0.44) for d in range(0,360,30)}
 _az,_el,_d=_angs.get(angle,(0,0,0.69))
 _loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
 _tgt=(DX,0,0.0)
