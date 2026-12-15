@@ -43,7 +43,7 @@ def noise_bump(m,scale,strength,rough_var=0.0):
     nt=m.node_tree; b=nt.nodes['Principled BSDF']
     tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise')
     nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=2; nz.inputs['Roughness'].default_value=0.8
-    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength; bp.inputs['Distance'].default_value=0.0046
+    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength; bp.inputs['Distance'].default_value=0.0038
     nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'],bp.inputs['Height'])
     nt.links.new(bp.outputs['Normal'],b.inputs['Normal'])
     if rough_var:
@@ -122,7 +122,7 @@ bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.62,-0.55,0),rotation=(mat
 side=bpy.context.object; side.data.materials.append(wall_m)
 if angle.startswith('a'): wall.hide_render=True; side.hide_render=True
 # thermostat: trim plate, housing, ring, glass, display
-plate_m=dust_specks(noise_bump(mat('plate',(0.82,0.81,0.78),0.54),250,0.58,0.14),520,0.13)  # v24 visible molded plastic microtexture
+plate_m=dust_specks(noise_bump(mat('plate',(0.82,0.81,0.78),0.52),305,0.48,0.13),520,0.13)  # v24 visible molded plastic microtexture
 # v8: recess box removed - it was the rectangular outline root cause
 _plate=box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006); _plate.rotation_euler=(0,0,0)  # v18 exact symmetry rear holes
 
@@ -230,8 +230,9 @@ for _sx in (-0.0525,0.0525):  # v21 holes aligned screw columns, rim inner 0.049
 print('SYMMETRY screws x=+-0.0525 z=+-0.047 washer_r=0.0040 inner=0.0485 shroud=REMOVED clearance=NA outer=0.0565 plate_half=0.0590')
 print('SYMMETRY holes x=+-0.0525 z=0 rim_r=0.0034 inner=0.0491 clearance=0.0011 vent_rows=0.0260/0.0380 centre=0.0320 delta=+-0.0060')
 # v19 vent DEEP recessed holes: real boolean cuts through housing wall to dark inner core
-housing_m=dust_specks(noise_bump(mat('housing',(0.68,0.67,0.65),0.60),240,0.62,0.15),480,0.12)  # v24 visible plastic microtexture
+housing_m=dust_specks(noise_bump(mat('housing',(0.68,0.67,0.65),0.58),295,0.52,0.14),480,0.12)  # v24 visible plastic microtexture
 _housing=cyl('housing',(DX,0.032,0),0.0455,0.030,housing_m,160)  # v24 dial smaller, plate margin 7mm->11.5mm
+cyl('vent_sleeve',(DX,0.032,0),0.0428,0.029,mat('vent_sleeve',(0.018,0.018,0.020),0.96),128)
 cyl('vent_core',(DX,0.032,0),0.0395,0.028,noise_bump(mat('vent_core',(0.012,0.012,0.014),0.97),300,0.30,0.05),128)  # v24 vent depth 4.0mm + channel recess wall-to-core
 _cutters=bpy.data.collections.new('vent_cutters'); sc.collection.children.link(_cutters)
 for _row,_vy in enumerate((0.0260,0.0380)):  # v20 rows symmetric about housing centre 0.032 (+-0.006)
