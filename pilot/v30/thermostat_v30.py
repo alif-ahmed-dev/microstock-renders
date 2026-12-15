@@ -203,8 +203,8 @@ for _rx in (-0.0185,0.0185):
 for _i in range(4):  # strain-relief ribs across channel floor
     box(f'strain_rib_{_i}',(DX,0.0548,-0.0445-_i*0.0032),(0.030,0.0014,0.0016),mat(f'sr{_i}',(0.55,0.54,0.51),0.55))
 # strain-relief clamp bar over wire bundle + 2 screws (wires pass under it)
-box('strain_clamp',(DX,0.0615,-0.052),(0.036,0.0032,0.007),noise_bump(mat('clamp',(0.38,0.38,0.37),0.48),340,0.25,0.07),0.0012)
-for _cx in (-0.0145,0.0145):
+box('strain_clamp',(DX,0.0615,-0.052),(0.046,0.0032,0.007)  # v30b clamp spans all 6 wires,noise_bump(mat('clamp',(0.38,0.38,0.37),0.48),340,0.25,0.07),0.0012)
+for _cx in (-0.0195,0.0195):  # v30b clamp screws outside outer wires
     cyl('clamp_screw',(DX+_cx,0.0635,-0.052),0.0026,0.0016,_steel,32)
     box('clamp_cross',(DX+_cx,0.0644,-0.052),(0.0036,0.0004,0.0009),_dark)
 print('ROUTING channel+rails+ribs+clamp, labels above screws')
@@ -267,8 +267,8 @@ for _i,_wc in enumerate(_wire_cols):
     _x=DX-0.0275+_i*0.011
     _wm=noise_bump(mat(f'wire_{_i}',_wc,0.42),700,0.12,0.04)
     _cu=bpy.data.curves.new(f'wire_{_i}','CURVE'); _cu.dimensions='3D'; _cu.bevel_depth=0.0017; _cu.bevel_resolution=4; _cu.resolution_u=24
-    _sp=_cu.splines.new('BEZIER'); _sp.bezier_points.add(4)
-    _pts=[(_x,0.0565,-0.0405),(DX+(_x-DX)*0.72,0.0585,-0.052),(DX+(_i-2.5)*0.0042,0.064,-0.075),(DX+(_i-2.5)*0.0032,0.074,-0.115),(DX+(_i-2.5)*0.0026,0.084,-0.170)]  # v30 routed via channel under clamp
+    _sp=_cu.splines.new('BEZIER'); _sp.bezier_points.add(5)  # v30b 6 points
+    _pts=[(_x,0.0565,-0.0355),(_x,0.0580,-0.047),(DX+(_x-DX)*0.72,0.0585,-0.054),  # v30b vertical entry into cell then channel(DX+(_i-2.5)*0.0042,0.064,-0.075),(DX+(_i-2.5)*0.0032,0.074,-0.115),(DX+(_i-2.5)*0.0026,0.084,-0.170)]  # v30 routed via channel under clamp
     for _bp,_co in zip(_sp.bezier_points,_pts):
         _bp.co=_co; _bp.handle_left_type='AUTO'; _bp.handle_right_type='AUTO'
     _wo=bpy.data.objects.new(f'wire_{_i}',_cu); sc.collection.objects.link(_wo); _cu.materials.append(_wm)
