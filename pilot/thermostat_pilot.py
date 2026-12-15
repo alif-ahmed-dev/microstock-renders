@@ -8,7 +8,7 @@ os.makedirs(out,exist_ok=True); random.seed(7)
 # --- CC0 assets from Poly Haven API (plastered_wall_04, lebombo HDRI) ---
 def fetch(asset,want):
     try:
-        d=json.load(urllib.request.urlopen(f'https://api.polyhaven.com/files/{asset}',timeout=30))
+        req=urllib.request.Request(f'https://api.polyhaven.com/files/{asset}',headers={'User-Agent':'Mozilla/5.0'}); d=json.load(urllib.request.urlopen(req,timeout=30))
         def walk(o):
             if isinstance(o,dict):
                 if 'url' in o: yield o['url']
@@ -19,7 +19,7 @@ def fetch(asset,want):
             c.sort(key=lambda u:(0 if '2k' in u else 1,len(u)))
             if c:
                 p=os.path.join(out,os.path.basename(c[0].split('?')[0]))
-                if not os.path.exists(p): urllib.request.urlretrieve(c[0],p)
+                if not os.path.exists(p): open(p,'wb').write(urllib.request.urlopen(urllib.request.Request(c[0],headers={'User-Agent':'Mozilla/5.0'}),timeout=120).read())
                 got[key]=p; print('ASSET',key,c[0])
         return got
     except Exception as e:
@@ -207,7 +207,7 @@ sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
 sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.resolution_percentage=100
 sc.render.fps=30; sc.frame_start=1; sc.frame_end=90
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='Medium High Contrast'
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=0.15
 sc.render.image_settings.file_format='PNG'
 if mode=='still':
