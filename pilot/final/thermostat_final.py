@@ -1,0 +1,213 @@
+import bpy, math, os, sys, json, urllib.request, random
+from mathutils import Vector
+argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+mode=argv[0] if argv else 'still'; out=argv[1] if len(argv)>1 else 'out'
+start=int(argv[2]) if len(argv)>2 else 1; samples=int(argv[3]) if len(argv)>3 else 256
+res=int(argv[4]) if len(argv)>4 else 1280; end=int(argv[5]) if len(argv)>5 else start
+os.makedirs(out,exist_ok=True); random.seed(7)
+DX=0.14  # device right of centre, copy space left
+SCRIPT_DIR=os.path.dirname(os.path.abspath(__file__))
+# --- CC0 assets from Poly Haven API (plastered_wall_04, lebombo HDRI) ---
+def fetch(asset,want):
+    try:
+        req=urllib.request.Request(f'https://api.polyhaven.com/files/{asset}',headers={'User-Agent':'Mozilla/5.0'}); d=json.load(urllib.request.urlopen(req,timeout=30))
+        def walk(o):
+            if isinstance(o,dict):
+                if 'url' in o: yield o['url']
+                for v in o.values(): yield from walk(v)
+        urls=list(walk(d)); got={}
+        for key,pat in want.items():
+            c=[u for u in urls if pat in u and ('2k' in u or '1k' in u)]
+            c.sort(key=lambda u:(0 if '2k' in u else 1,len(u)))
+            if c:
+                p=os.path.join(out,os.path.basename(c[0].split('?')[0]))
+                if not os.path.exists(p): open(p,'wb').write(urllib.request.urlopen(urllib.request.Request(c[0],headers={'User-Agent':'Mozilla/5.0'}),timeout=120).read())
+                got[key]=p; print('ASSET',key,c[0])
+        return got
+    except Exception as e:
+        print('ASSET FAIL',asset,e); return {}
+wall_tex=fetch('plastered_wall_04',{'diff':'_diff_','nor':'_nor_gl_','arm':'_arm_'})
+hdri=fetch('lebombo',{'hdri':'.hdr'})
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene
+# materials helpers
+def mat(name,color,rough=0.5,metal=0.0,emit=None,emit_str=0):
+    m=bpy.data.materials.new(name); m.use_nodes=True
+    b=m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value=(*color,1); b.inputs['Roughness'].default_value=rough
+    b.inputs['Metallic'].default_value=metal
+    if emit: b.inputs['Emission Color'].default_value=(*emit,1); b.inputs['Emission Strength'].default_value=emit_str
+    return m
+def noise_bump(m,scale,strength,rough_var=0.0):
+    nt=m.node_tree; b=nt.nodes['Principled BSDF']
+    tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=6; nz.inputs['Roughness'].default_value=0.8
+    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength; bp.inputs['Distance'].default_value=0.002
+    nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'],bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'],b.inputs['Normal'])
+    if rough_var:
+        ramp=nt.nodes.new('ShaderNodeValToRGB')
+        base=b.inputs['Roughness'].default_value
+        ramp.color_ramp.elements[0].color=(max(0,base-rough_var),)*3+(1,)
+        ramp.color_ramp.elements[1].color=(min(1,base+rough_var),)*3+(1,)
+        nt.links.new(nz.outputs['Fac'],ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'],b.inputs['Roughness'])
+    return m
+# wall with real PBR
+wall_m=bpy.data.materials.new('wall'); wall_m.use_nodes=True
+nt=wall_m.node_tree; bsdf=nt.nodes['Principled BSDF']; bsdf.inputs['Roughness'].default_value=0.94
+tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(0.55,0.55,0.55); mp.inputs['Location'].default_value=(0.20,0.70,0)
+nt.links.new(tc.outputs['UV'],mp.inputs['Vector'])
+def tex(path,srgb=True):
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path)
+    if not srgb: t.image.colorspace_settings.name='Non-Color'
+    nt.links.new(mp.outputs['Vector'],t.inputs['Vector']); return t
+if 'diff' in wall_tex:
+    d=tex(wall_tex['diff'])
+    # warm painted tint multiply
+    mix=nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type='MULTIPLY'; mix.inputs['Fac'].default_value=1
+    mix.inputs['Color2'].default_value=(1.20,1.14,1.03,1)
+    hs=nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value=0.32; hs.inputs['Value'].default_value=1.52
+    nt.links.new(d.outputs['Color'],hs.inputs['Color']); nt.links.new(hs.outputs['Color'],mix.inputs['Color1'])
+    flat=nt.nodes.new('ShaderNodeMixRGB'); flat.inputs['Fac'].default_value=0.38; flat.inputs['Color2'].default_value=(0.87,0.85,0.81,1)
+    nt.links.new(mix.outputs['Color'],flat.inputs['Color1']); nt.links.new(flat.outputs['Color'],bsdf.inputs['Base Color'])
+else: bsdf.inputs['Base Color'].default_value=(0.85,0.84,0.82,1)
+if 'nor' in wall_tex:
+    n=tex(wall_tex['nor'],False); nm=nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.34
+    nt.links.new(n.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
+if 'arm' in wall_tex:
+    a=tex(wall_tex['arm'],False); sep=nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(a.outputs['Color'],sep.inputs['Color']); nt.links.new(sep.outputs['Green'],bsdf.inputs['Roughness'])
+# geometry helpers
+def box(name,loc,scale,material,bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=name; o.dimensions=scale
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    if bevel:
+        mod=o.modifiers.new('bev','BEVEL'); mod.width=bevel; mod.segments=4
+        bpy.ops.object.shade_smooth()
+    if material: o.data.materials.append(material)
+    return o
+def cyl(name,loc,radius,depth,material,verts=128):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=radius,depth=depth,location=loc,rotation=(math.pi/2,0,0))
+    o=bpy.context.object; o.name=name; bpy.ops.object.shade_smooth()
+    if material: o.data.materials.append(material)
+    return o
+# wall + side return for depth (corner left, blurred)
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,0.06,0),rotation=(math.pi/2,0,0))
+wall=bpy.context.object; wall.name='wall'; wall.data.materials.append(wall_m)
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.62,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
+side=bpy.context.object; side.data.materials.append(wall_m)
+# thermostat: trim plate, housing, ring, glass, display
+plate_m=noise_bump(mat('plate',(0.82,0.81,0.78),0.42),300,0.12,0.08)
+# v8: recess box removed - it was the rectangular outline root cause
+box('trim_plate',(DX,0.049,0),(0.118,0.009,0.118),plate_m,0.006)
+housing_m=noise_bump(mat('housing',(0.75,0.74,0.72),0.38),260,0.1,0.08)
+cyl('housing',(DX,0.032,0),0.052,0.030,housing_m)
+ring_m=noise_bump(mat('ring_metal',(0.74,0.76,0.79),0.30,1.0),220,0.04,0.04)
+ring=cyl('ring',(DX,0.010,0),0.0505,0.018,ring_m,160)
+# knurl ridges around ring
+ridges=[]
+ridge_m=ring_m
+for i in range(96):
+    a=i/96*2*math.pi
+    bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0505,0.010,math.sin(a)*0.0505))
+    o=bpy.context.object; o.dimensions=(0.0011,0.017,0.0017); o.rotation_euler=(0,-a,0)
+    o.data.materials.append(ridge_m); ridges.append(o)
+# display: crisp 2048 UI texture planes (72->71->70), flat glass, no bubble
+cyl('display_back',(DX,0.002,0),0.046,0.004,mat('disp_back',(0.01,0.03,0.08),0.25),128)
+ui_m=bpy.data.materials.new('ui_mix'); ui_m.use_nodes=True
+nt=ui_m.node_tree; b=nt.nodes['Principled BSDF']
+b.inputs['Roughness'].default_value=0.30; b.inputs['Emission Strength'].default_value=1.8; b.inputs['Base Color'].default_value=(0,0,0,1)
+texs=[]
+for temp in (72,71,70):
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); texs.append(t)
+mix1=nt.nodes.new('ShaderNodeMixRGB'); mix2=nt.nodes.new('ShaderNodeMixRGB')
+nt.links.new(texs[0].outputs['Color'],mix1.inputs['Color1']); nt.links.new(texs[1].outputs['Color'],mix1.inputs['Color2'])
+nt.links.new(mix1.outputs['Color'],mix2.inputs['Color1']); nt.links.new(texs[2].outputs['Color'],mix2.inputs['Color2'])
+nt.links.new(mix2.outputs['Color'],b.inputs['Emission Color'])
+nt.links.new(texs[0].outputs['Alpha'],b.inputs['Alpha'])
+bpy.ops.mesh.primitive_plane_add(size=0.089,location=(DX,-0.0005,0),rotation=(math.pi/2,0,0))
+ui_plane=bpy.context.object; ui_plane.name='ui'; ui_plane.data.materials.append(ui_m)
+# flat glass cover, subtle
+glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
+nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
+b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.14
+b.inputs['Transmission Weight'].default_value=0.94; b.inputs['IOR'].default_value=1.5
+b.inputs['Alpha'].default_value=0.010
+glass=cyl('glass',(DX,-0.0018,0),0.046,0.0012,glass_m,128); glass.visible_glossy=False
+# dial empty: ring+ridges rotate around Y (device axis)
+dial=bpy.data.objects.new('dial',None); sc.collection.objects.link(dial); dial.location=(DX,0.010,0)
+bpy.context.view_layer.update()
+for o in [ring]+ridges:
+    o.parent=dial
+    o.matrix_parent_inverse=dial.matrix_world.inverted()
+# v7: contact-shadow plane removed (rectangular box artifact); real shadow only
+# no LED/sensor protrusions (v6)
+# world HDRI
+world=bpy.data.worlds.new('W'); sc.world=world; world.use_nodes=True
+bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.10
+if False and 'hdri' in hdri:
+    env=world.node_tree.nodes.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load(hdri['hdri'])
+    mpw=world.node_tree.nodes.new('ShaderNodeMapping'); mpw.inputs['Rotation'].default_value=(0,0,4.2)
+    tcw=world.node_tree.nodes.new('ShaderNodeTexCoord')
+    world.node_tree.links.new(tcw.outputs['Generated'],mpw.inputs['Vector'])
+    world.node_tree.links.new(mpw.outputs['Vector'],env.inputs['Vector'])
+    world.node_tree.links.new(env.outputs['Color'],bg.inputs['Color'])
+else: bg.inputs['Color'].default_value=(0.62,0.65,0.69,1)
+# lights: window left (cool), warm practical right
+def area(name,loc,energy,size,color):
+    d=bpy.data.lights.new(name,'AREA'); d.energy=energy; d.shape='RECTANGLE'; d.size=size; d.size_y=size*1.6; d.color=color
+    o=bpy.data.objects.new(name,d); sc.collection.objects.link(o); o.location=loc
+    o.rotation_euler=((Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y')).to_euler(); return o
+area('window',(-0.70,-0.80,0.45),16,1.3,(1.0,1.0,1.0))
+area('bounce',(0.10,-0.85,-0.55),2.6,1.1,(0.98,0.97,0.95))
+area('fill',(0.85,-0.65,0.10),3.4,0.5,(0.92,0.96,1.0))
+# neutral reflector card right-front: glossy-only, invisible to camera (kills warm/dark ring arc)
+bpy.ops.mesh.primitive_plane_add(size=1.1,location=(0.45,-0.42,-0.18),rotation=(0,0,0))
+refl=bpy.context.object; refl.name='reflector'
+refl.rotation_euler=((Vector((DX,0,0))-refl.location).to_track_quat('Z','Y')).to_euler()
+rm=bpy.data.materials.new('refl'); rm.use_nodes=True
+em=rm.node_tree.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value=(0.94,0.97,1.0,1); em.inputs['Strength'].default_value=2.2
+rm.node_tree.links.new(em.outputs['Emission'],rm.node_tree.nodes['Material Output'].inputs['Surface'])
+refl.data.materials.append(rm)
+refl.visible_camera=False; refl.visible_shadow=False; refl.visible_diffuse=False; refl.visible_transmission=False
+# camera macro, slight angle, DOF
+cam_d=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',cam_d); sc.collection.objects.link(cam); sc.camera=cam
+cam_d.lens=55; cam_d.sensor_width=36; cam_d.clip_start=0.05
+cam_d.dof.use_dof=True; cam_d.dof.focus_distance=0.72; cam_d.dof.aperture_fstop=8.0
+def cam_at(frame,loc,target=(0.02,0,0.0)):
+    sc.frame_set(frame); cam.location=loc
+    cam.rotation_euler=((Vector(target)-Vector(loc)).to_track_quat('-Z','Y')).to_euler()
+    cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
+cam_at(0,(-0.08,-0.69,0.045)); cam_at(239,(-0.08,-0.69,0.045))
+
+# animation frames 0..239 seamless loop: dial harmonic, digit hard-step (real thermostat, no ghost)
+for fr in range(0,240,10):
+    ph=fr/240*2*math.pi
+    dial.rotation_euler=(0,-0.16*(0.5-0.5*math.cos(ph)),0)
+    dial.keyframe_insert('rotation_euler',frame=fr)
+for fr,f1,f2 in [(0,0,0),(52,0,0),(53,1,0),(112,1,0),(113,1,1),(172,1,1),(173,1,0),(212,1,0),(213,0,0),(239,0,0)]:
+    mix1.inputs['Fac'].default_value=f1; mix1.inputs['Fac'].keyframe_insert('default_value',frame=fr)
+    mix2.inputs['Fac'].default_value=f2; mix2.inputs['Fac'].keyframe_insert('default_value',frame=fr)
+for fc in ui_m.node_tree.animation_data.action.fcurves:
+    for kp in fc.keyframe_points: kp.interpolation='CONSTANT'
+# render settings: Cycles, AgX, high samples, motion blur
+sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
+try: sc.cycles.denoiser='OPENIMAGEDENOISE'
+except Exception: sc.cycles.use_denoising=False
+sc.cycles.max_bounces=10
+sc.cycles.transmission_bounces=8; sc.cycles.transparent_max_bounces=8
+sc.cycles.caustics_reflective=False; sc.cycles.caustics_refractive=False
+sc.render.resolution_x=res; sc.render.resolution_y=int(res*9/16); sc.render.resolution_percentage=100
+sc.render.fps=30; sc.frame_start=0; sc.frame_end=239
+sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
+sc.view_settings.exposure=0.60
+sc.render.image_settings.file_format='PNG'
+if mode=='still':
+    sc.frame_set(start); sc.render.filepath=os.path.join(out,f'still_{start:03d}.png')
+    bpy.ops.render.render(write_still=True)
+else:
+    sc.frame_start=start; sc.frame_end=end
+    sc.render.filepath=os.path.join(out,'f_')
+    bpy.ops.render.render(animation=True)
+print('DONE',mode,start,end)
