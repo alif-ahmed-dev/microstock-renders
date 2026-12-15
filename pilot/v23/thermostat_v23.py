@@ -147,8 +147,8 @@ for _gx,_gz,_sx,_sz in [(0,0.0415,0.064,0.0032),(0,0.0065,0.064,0.0032),(-0.0305
 _blank_m=noise_bump(mat('blank_label',(0.72,0.715,0.69),0.62),760,0.10,0.04)
 _lab=box('blank_label',(DX,0.05415,0.024),(0.050,0.0007,0.025),_blank_m,0.0018)
 for _i,_rz in enumerate((0.0315,0.0270,0.0225)):  # embossed generic ribs, not text
-    box(f'label_rib_{_i}',(DX-0.006,0.05455,_rz),(0.034,0.0005,0.0016),mat(f'lr{_i}',(0.58,0.575,0.55),0.55),0.0006)
-box('label_rib_short',(DX-0.013,0.05455,0.0175),(0.020,0.0005,0.0016),mat('lrs',(0.58,0.575,0.55),0.55),0.0006)
+    box(f'label_rib_{_i}',(DX,0.05455,_rz),(0.034,0.0005,0.0016),mat(f'lr{_i}',(0.58,0.575,0.55),0.55),0.0006)
+box('label_rib_short',(DX-0.007,0.05455,0.0175),(0.020,0.0005,0.0016),mat('lrs',(0.58,0.575,0.55),0.55),0.0006)
 # v21 panel dots removed
 # cable channel groove from terminal block to bottom edge + strain-relief ribs
 box('cable_channel',(DX,0.0539,-0.047),(0.030,0.0010,0.012),mat('channel',(0.15,0.15,0.145),0.65),0.001)
@@ -157,7 +157,7 @@ for _i in range(3):
 # alignment notch top centre + QC dot (plain)
 box('align_notch',(DX,0.0539,0.052),(0.008,0.0012,0.0022),_dark)
 # --- refined terminal block: plinth, 6 individual cells, dividers, wire tunnels, screw wells ---
-_term_m=noise_bump(mat('terminals',(0.12,0.13,0.14),0.55),700,0.14,0.05)  # v23 grain + deeper tone
+_term_m=noise_bump(mat('terminals',(0.21,0.22,0.23),0.55),700,0.14,0.05)  # v23 grain + deeper tone
 _term_top=mat('term_top',(0.18,0.19,0.20),0.48)
 # v19 terminal flush INSIDE plate: recessed pocket, rim rear y=0.0578, all terminal parts below rim
 box('pocket_base',(DX,0.0543,-0.032),(0.086,0.0016,0.032),mat('pocket_base',(0.36,0.355,0.34),0.55),0.002)  # v22 fills plate-to-pocket gap after shroud removal
@@ -166,7 +166,7 @@ _rim_m=noise_bump(mat('pocket_rim',(0.40,0.395,0.38),0.40),680,0.12,0.04)  # v23
 for _rx,_rz,_sx,_sz in [(0,-0.0165,0.086,0.003),(0,0.0165,0.086,0.003),(-0.0415,0,0.003,0.030),(0.0415,0,0.003,0.030)]:
     box('pocket_rim',(DX+_rx,0.0564,-0.032+_rz),(_sx,0.0028,_sz),_rim_m,0.001)
 for _rx,_rz,_sx,_sz in [(0,-0.0142,0.080,0.0018),(0,0.0142,0.080,0.0018),(-0.0392,0,0.0018,0.027),(0.0392,0,0.0018,0.027)]:
-    box('pocket_shadow_wall',(DX+_rx,0.0556,-0.032+_rz),(_sx,0.0026,_sz),mat('psw',(0.05,0.05,0.055),0.85),0.0006)
+    box('pocket_shadow_wall',(DX+_rx,0.0556,-0.032+_rz),(_sx,0.0026,_sz),mat('psw',(0.10,0.10,0.105),0.85),0.0006)
 box('terminal_plinth',(DX,0.0539,-0.032),(0.078,0.0012,0.026),mat('plinth',(0.24,0.25,0.26),0.55),0.002)
 box('terminal_block',(DX,0.0539,-0.032),(0.072,0.0024,0.021),_term_m,0.0025)
 box('terminal_lid',(DX,0.0551,-0.032),(0.070,0.0006,0.019),_term_top,0.0015)
@@ -304,7 +304,7 @@ area('fill',(1.00,-0.65,-0.20),5.2,0.9,(0.92,0.96,1.0))
 area('backfill',(0.30,0.85,0.45),7,1.1,(1.0,0.99,0.97))
 area('backfill2',(-0.55,0.80,-0.30),4,1.0,(0.95,0.97,1.0))
 area('rear_rim',(0.75,0.75,0.85),6,0.7,(1.0,0.99,0.96))  # v23 chamfer highlight rear/top
-area('rear_low',(-0.35,0.80,-0.75),2.6,0.9,(0.94,0.96,1.0))  # v23 terminal depth fill
+area('rear_low',(-0.35,0.80,-0.75),4.2,0.9,(0.94,0.96,1.0))  # v23 terminal depth fill
 # neutral reflector card right-front: glossy-only, invisible to camera (kills warm/dark ring arc)
 bpy.ops.mesh.primitive_plane_add(size=1.1,location=(0.45,-0.42,-0.18),rotation=(0,0,0))
 refl=bpy.context.object; refl.name='reflector'
