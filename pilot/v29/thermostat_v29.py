@@ -118,7 +118,7 @@ def cyl(name,loc,radius,depth,material,verts=128):
 # wall + side return for depth (corner left, blurred)
 bpy.ops.mesh.primitive_plane_add(size=2.4,location=(0,0.06,0),rotation=(math.pi/2,0,0))
 wall=bpy.context.object; wall.name='wall'; wall.data.materials.append(wall_m)
-bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.42,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
+bpy.ops.mesh.primitive_plane_add(size=2.4,location=(-0.62,-0.55,0),rotation=(math.pi/2,0,math.pi/2))
 side=bpy.context.object; side.data.materials.append(wall_m)
 if angle.startswith('a'): wall.hide_render=True; side.hide_render=True
 # v29 hero wall context: skirting board, floor strip, wall panel moulding (hero only)
