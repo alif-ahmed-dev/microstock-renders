@@ -148,7 +148,7 @@ bpy.context.object.name='contact_shadow'; bpy.context.object.data.materials.appe
 # no LED/sensor protrusions (v6)
 # world HDRI
 world=bpy.data.worlds.new('W'); sc.world=world; world.use_nodes=True
-bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.20
+bg=world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value=0.12
 if 'hdri' in hdri:
     env=world.node_tree.nodes.new('ShaderNodeTexEnvironment'); env.image=bpy.data.images.load(hdri['hdri'])
     mpw=world.node_tree.nodes.new('ShaderNodeMapping'); mpw.inputs['Rotation'].default_value=(0,0,2.4)
@@ -182,8 +182,8 @@ for fr in range(1,241,10):
 def smooth(a,b,x):
     t=max(0.0,min(1.0,(x-a)/(b-a))); return t*t*(3-2*t)
 for fr in range(1,241,5):
-    f1=smooth(35,75,fr)-smooth(185,225,fr)   # 72->71 then back at end (via mix2 off)
-    f2=smooth(95,135,fr)-smooth(155,195,fr)  # ->70 then back to 71
+    f1=smooth(48,57,fr)-smooth(207,216,fr)   # 72->71 then back at end (via mix2 off)
+    f2=smooth(108,117,fr)-smooth(167,176,fr)  # ->70 then back to 71
     # ensure loop ends at 72: by f225 both zero
     mix1.inputs['Fac'].default_value=max(0.0,min(1.0,f1)); mix1.inputs['Fac'].keyframe_insert('default_value',frame=fr)
     mix2.inputs['Fac'].default_value=max(0.0,min(1.0,f2)); mix2.inputs['Fac'].keyframe_insert('default_value',frame=fr)
