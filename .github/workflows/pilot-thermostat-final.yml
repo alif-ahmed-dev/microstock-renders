@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
     steps:
       - uses: actions/checkout@v4
       - name: install blender
@@ -27,7 +27,7 @@ jobs:
             if [ "${{ matrix.chunk }}" != "0" ]; then echo skip; exit 0; fi
             time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/final/thermostat_final.py -- still out ${{ inputs.frame }} ${{ inputs.samples }} ${{ inputs.res }} 2>&1 | tee render.log | tail -20
           else
-            S=$(( ${{ matrix.chunk }} * 20 )); E=$(( S + 19 ))
+            S=$(( ${{ matrix.chunk }} * 10 )); E=$(( S + 9 ))
             time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/final/thermostat_final.py -- anim out $S ${{ inputs.samples }} ${{ inputs.res }} $E 2>&1 | tee render.log | tail -20
           fi
           ls -la out
