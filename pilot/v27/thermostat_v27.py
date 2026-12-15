@@ -219,7 +219,7 @@ for _i in range(6):
 
 # v27 terminal generic letters (industry-standard designations, no brand)
 _lab_m=mat('term_letters',(0.82,0.82,0.80),0.5)
-for _i,_ch in enumerate('OGWYCR')  # x-ascending; rear view reads R C Y W G O left-to-right:
+for _i,_ch in enumerate('OGWYCR'):  # rear view reads R C Y W G O
     _x=DX-0.0275+_i*0.011
     bpy.ops.object.text_add(location=(_x,0.05605,-0.0398),rotation=(math.pi/2,0,math.pi))
     _t=bpy.context.object; _t.name=f'term_letter_{_ch}'; _t.data.body=_ch
