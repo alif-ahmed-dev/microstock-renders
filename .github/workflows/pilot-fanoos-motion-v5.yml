@@ -1,0 +1,32 @@
+name: pilot-fanoos-motion-v5
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '192'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47]
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render 1920 motion preview chunk
+        run: |
+          mkdir -p out
+          S=$(( ${{ matrix.chunk }} * 5 )); E=$(( S + 4 ))
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/fanoos-motion-v5/fanoos_motion_v5.py -- out ${{ inputs.samples }} $S $E 2>&1 | tee render.log | tail -5
+          ls out | wc -l
+      - uses: actions/upload-artifact@v5
+        with:
+          name: fanoos-motion-v5-${{ matrix.chunk }}
+          path: |
+            out/frame_*.png
+            render.log
+          retention-days: 7
