@@ -24,10 +24,10 @@ def grain(d,scale,bump,rv=0.0):
 oak=bpy.data.materials.new('oak');oak.use_nodes=True;nt=oak.node_tree;b=nt.nodes['Principled BSDF']
 b.inputs['Roughness'].default_value=0.48
 tc=nt.nodes.new('ShaderNodeTexCoord');mp=nt.nodes.new('ShaderNodeMapping')
-mp.inputs['Scale'].default_value=(140,140,2.2)  # long vertical grain
-nz=nt.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=4;nz.inputs['Detail'].default_value=6;nz.inputs['Roughness'].default_value=.8
+mp.inputs['Scale'].default_value=(220,220,1.6)  # long vertical grain
+nz=nt.nodes.new('ShaderNodeTexNoise');nz.inputs['Scale'].default_value=4;nz.inputs['Detail'].default_value=8;nz.inputs['Roughness'].default_value=.8
 ramp=nt.nodes.new('ShaderNodeValToRGB')
-ramp.color_ramp.elements[0].position=.18;ramp.color_ramp.elements[0].color=(0.22,0.11,0.04,1)
+ramp.color_ramp.elements[0].position=.18;ramp.color_ramp.elements[0].color=(0.16,0.07,0.02,1)
 ramp.color_ramp.elements[1].position=.82;ramp.color_ramp.elements[1].color=(0.66,0.45,0.24,1)
 oi=nt.nodes.new('ShaderNodeObjectInfo');mr=nt.nodes.new('ShaderNodeMapRange')
 mr.inputs['To Min'].default_value=.88;mr.inputs['To Max'].default_value=1.06
@@ -67,14 +67,14 @@ while x<1.05+2.6/2-0.02:
 print('slats',i)
 # brass divider trim flush between plaster and slats, attached full height
 box('brassTrim',(-0.155,-0.012,1.345),(0.012,0.03,2.41),brass,bevel=0.001)
-box('panelShadowGap',(1.05,-0.008,0.115),(2.6,0.02,0.012),felt)
+box('panelShadowGap',(1.12,-0.008,0.115),(2.45,0.02,0.012),felt)
 # floor + skirting grounded
-box('floor',(0,-0.75,-0.01),(3.4,1.6,0.02),floor_m)
+box('floor',(0.35,-0.75,-0.01),(4.6,1.7,0.02),floor_m)
 box('skirting',(0.35,-0.020,0.045),(4.2,0.02,0.09),skirt,bevel=0.002)
 box('skirtingTop',(0.35,-0.022,0.093),(4.2,0.024,0.008),skirt,bevel=0.001)
 
 for k in range(9):
- box(f'plankGroove{k}',(0,-0.12-k*0.16,0.001),(3.4,0.004,0.002),felt)
+ box(f'plankGroove{k}',(0.35,-0.12-k*0.16,0.001),(4.6,0.004,0.002),felt)
 def light(name,typ,loc,energy,color,size=None,rot=None):
  d=bpy.data.lights.new(name,typ);d.energy=energy;d.color=color
  if size:d.shape='RECTANGLE';d.size=size[0];d.size_y=size[1]
