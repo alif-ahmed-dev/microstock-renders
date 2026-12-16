@@ -22,7 +22,7 @@ def grain(m,scale,strength):
     nt.links.new(bp.outputs['Normal'],b.inputs['Normal']); return m
 brass=grain(mat('brass',(0.45,0.28,0.08),0.32,1.0),300,0.15)
 brass_dark=grain(mat('brassD',(0.30,0.18,0.05),0.42,1.0),300,0.2)
-glass=mat('amberGlass',(0.72,0.34,0.06),0.22,0,emit=(0.95,0.45,0.10),es=0.75,alpha=0.94)
+glass=mat('amberGlass',(0.72,0.34,0.06),0.22,0,emit=(0.95,0.45,0.10),es=0.38,alpha=0.94)
 flame=mat('flame',(1,0.7,0.3),0.5,0,emit=(1.0,0.62,0.20),es=7)
 wall_m=grain(mat('wall',(0.012,0.085,0.08),0.92),90,0.35)   # deep emerald-teal
 arch_m=grain(mat('arch',(0.02,0.11,0.105),0.9),90,0.3)
@@ -94,9 +94,9 @@ nt=gobo_m.node_tree; nt.nodes.clear()
 out_n=nt.nodes.new('ShaderNodeOutputMaterial'); transp=nt.nodes.new('ShaderNodeBsdfTransparent')
 tex=nt.nodes.new('ShaderNodeTexImage'); tex.image=bpy.data.images.load(os.path.join(SD,'pattern.png'))
 mix=nt.nodes.new('ShaderNodeMixShader')
-nt.links.new(tex.outputs['Color'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[1])
+nt.links.new(tex.outputs['Color'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[2])
 dark=nt.nodes.new('ShaderNodeBsdfDiffuse'); dark.inputs['Color'].default_value=(0,0,0,1)
-nt.links.new(dark.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out_n.inputs['Surface'])
+nt.links.new(dark.outputs[0],mix.inputs[1]); nt.links.new(mix.outputs[0],out_n.inputs['Surface'])
 bpy.ops.mesh.primitive_plane_add(size=0.42,location=(LX-0.28,0.34,LZ+0.01),rotation=(math.radians(90),0,math.radians(52)))
 gobo=bpy.context.object; gobo.name='gobo'; gobo.data.materials.append(gobo_m)
 gobo.visible_camera=False; gobo.visible_diffuse=False; gobo.visible_glossy=False; gobo.visible_transmission=False
