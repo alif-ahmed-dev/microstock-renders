@@ -85,7 +85,7 @@ def oak_material(name, map_scale, wave_scale, pore_scale, ramp_cols,
     nz.inputs['Roughness'].default_value = 0.85
     link(nt, mp2, 'Vector', nz, 'Vector')
     mixf = node(nt, 'ShaderNodeMix', data_type='FLOAT')
-    mixf.inputs[0].default_value = 0.46
+    mixf.inputs[0].default_value = 0.34
     link(nt, wv, 'Fac', mixf, 2); link(nt, nz, 'Fac', mixf, 3)
     ramp = node(nt, 'ShaderNodeValToRGB')
     els = ramp.color_ramp.elements
@@ -125,9 +125,9 @@ def oak_material(name, map_scale, wave_scale, pore_scale, ramp_cols,
 
 # natural oak, desaturated vs v5 orange; deep cathedral contrast
 oak = oak_material(
-    'oak', (40, 40, 0.75), 2.3, (300, 300, 1.5),
-    [(0.03, (0.013, 0.007, 0.003)), (0.30, (0.090, 0.054, 0.027)),
-     (0.58, (0.225, 0.145, 0.083)), (0.94, (0.44, 0.315, 0.20))],
+    'oak', (40, 40, 0.75), 2.9, (300, 300, 1.5),
+    [(0.03, (0.010, 0.005, 0.002)), (0.34, (0.070, 0.041, 0.020)),
+     (0.60, (0.21, 0.135, 0.077)), (0.94, (0.46, 0.33, 0.21))],
     [(0.0, (0.50, 0.43, 0.36)), (0.30, (0.86, 0.80, 0.72)),
      (0.68, (1.08, 1.01, 0.92)), (1.0, (1.32, 1.19, 1.02))],
     0.32, 0.56)
@@ -146,13 +146,13 @@ plaster, pb = principled('plaster', (0.55, 0.49, 0.41), 0.9)
 nt = plaster.node_tree
 tc = node(nt, 'ShaderNodeTexCoord')
 broad = node(nt, 'ShaderNodeTexNoise')
-broad.inputs['Scale'].default_value = 1.1; broad.inputs['Detail'].default_value = 4
+broad.inputs['Scale'].default_value = 2.6; broad.inputs['Detail'].default_value = 6
 link(nt, tc, 'Object', broad, 'Vector')
 pr = node(nt, 'ShaderNodeValToRGB')
-pr.color_ramp.elements[0].color = (0.255, 0.215, 0.165, 1)
-pr.color_ramp.elements[1].color = (0.475, 0.425, 0.345, 1)
+pr.color_ramp.elements[0].color = (0.23, 0.19, 0.145, 1)
+pr.color_ramp.elements[1].color = (0.47, 0.42, 0.34, 1)
 link(nt, broad, 'Fac', pr, 'Fac'); link(nt, pr, 'Color', pb, 'Base Color')
-fine_bump(plaster, 700, 0.35, 0.00022)
+fine_bump(plaster, 420, 0.55, 0.00035)
 
 # panel field: same plaster family, a touch warmer/deeper so copy side has depth
 field, fb = principled('panelField', (0.52, 0.45, 0.37), 0.9)
@@ -165,15 +165,15 @@ pr = node(nt, 'ShaderNodeValToRGB')
 pr.color_ramp.elements[0].color = (0.215, 0.18, 0.135, 1)
 pr.color_ramp.elements[1].color = (0.37, 0.32, 0.255, 1)
 link(nt, broad, 'Fac', pr, 'Fac'); link(nt, pr, 'Color', fb, 'Base Color')
-fine_bump(field, 700, 0.35, 0.00022)
+fine_bump(field, 420, 0.55, 0.00035)
 
 # painted wood (moulding/skirting/cornice): satin, slightly lighter than plaster
-paint, _ = principled('paintedWood', (0.47, 0.435, 0.38), 0.44)
+paint, _ = principled('paintedWood', (0.425, 0.39, 0.34), 0.50)
 fine_bump(paint, 520, 0.10, 0.00035)
 
 felt, _ = principled('felt', (0.040, 0.038, 0.036), 0.98)
 fine_bump(felt, 900, 0.5, 0.0004)
-shadowgap, _ = principled('shadowGap', (0.085, 0.078, 0.070), 0.95)
+shadowgap, _ = principled('shadowGap', (0.15, 0.135, 0.12), 0.95)
 fine_bump(shadowgap, 700, 0.3, 0.0003)
 brass, _ = principled('brass', (0.42, 0.28, 0.10), 0.32, 1.0)
 fine_bump(brass, 600, 0.03, 0.0002)
@@ -278,8 +278,9 @@ for nm, zb, zt in [('upper', 1.02, 2.24), ('lower', 0.30, 0.86)]:
     box(f'field_{nm}', (-1.42, -0.013, (zb + zt) / 2), (1.07, 0.014, fh), field, bevel=0.006)
 
 # profiled skirting full width, contact shadow at floor line
-extrude_x('skirting', [(0.0, -0.030), (0.085, -0.030), (0.100, -0.027),
-                       (0.110, -0.021), (0.118, -0.014), (0.122, -0.010)],
+extrude_x('skirting', [(0.0, -0.034), (0.070, -0.034), (0.082, -0.030),
+                       (0.094, -0.032), (0.106, -0.024), (0.116, -0.015),
+                       (0.122, -0.010)],
           -3.6, 3.6, paint)
 box('floorShadowGap', (0.0, -0.033, 0.003), (7.4, 0.004, 0.006), felt)
 
@@ -319,10 +320,10 @@ sun = light('sun', 'SUN', (-4.2, -1.9, 3.5), 4.4, (1.0, 0.87, 0.70))
 sun.data.angle = math.radians(2.6)
 point_at(sun, (0.6, 0, 0.7))
 # cool soft fill from front-right, low — lifts groove blacks, no flattening
-fil = light('fill', 'AREA', (2.6, -3.0, 1.7), 17, (0.92, 0.95, 1.0), size=(2.2, 2.0))
+fil = light('fill', 'AREA', (2.6, -3.0, 1.7), 25, (0.92, 0.95, 1.0), size=(2.2, 2.0))
 point_at(fil, (0.1, 0, 1.25))
 # gentle ceiling bounce so top shadow gap reads warm grey, not black line
-bnc = light('bounce', 'AREA', (0.4, -1.7, 2.55), 28, (1.0, 0.94, 0.86), size=(3.2, 1.2))
+bnc = light('bounce', 'AREA', (0.4, -1.7, 2.55), 40, (1.0, 0.94, 0.86), size=(3.2, 1.2))
 point_at(bnc, (0.4, 0, 2.45))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (0.70, 0.67, 0.61, 1)
