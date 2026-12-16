@@ -48,13 +48,13 @@ bracket_m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_va
 wall_m     = grain(mat('wall',(0.018,0.115,0.105),0.95),520,0.28,0.03)  # v8 fine plaster grain +-0.03 rough
 trim_m     = grain(mat('trim',(0.02,0.115,0.105),0.9),420,0.22,0.03)
 floor_m    = grain(mat('floor',(0.13,0.08,0.04),0.5),160,0.3,0.12)
-wax_m      = mat('wax',(0.84,0.74,0.57),0.55)  # v5 wax/flame separation
-wax_m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=0.25  # v5 less white column
+wax_m      = mat('wax',(0.74,0.60,0.42),0.62)  # v5 wax/flame separation
+wax_m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=0.15  # v5 less white column
 wax_m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(0.02,0.012,0.006)
 brass_pol  = grain(mat('brassPolished',(0.54,0.34,0.11),0.12,1.0),650,0.02,0.05)  # v5 chain rim
 flame_m    = mat('flame',(1,0.52,0.12),0.5,0,emit=(1.0,0.38,0.05),es=7)  # v5
-flame_blue = mat('flameBlue',(0.20,0.42,1.0),0.5,0,emit=(0.12,0.32,1.0),es=9)  # v5 blue base visible
-flame_core = mat('flameCore',(1,0.90,0.66),0.5,0,emit=(1.0,0.76,0.34),es=26)  # v5 core not blown
+flame_blue = mat('flameBlue',(0.20,0.42,1.0),0.5,0,emit=(0.12,0.32,1.0),es=12)  # v5 blue base visible
+flame_core = mat('flameCore',(1,0.90,0.66),0.5,0,emit=(1.0,0.76,0.34),es=34)  # v5 core bright but narrow
 
 # real glass: transmission, warm tint, slight roughness (frosted antique pane)
 glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
@@ -228,7 +228,7 @@ for i,(dx,dy,ln) in enumerate([(0.024,0.006,0.05),(-0.020,0.016,0.035),(0.008,-0
     sphere('drip',(LX+dx,LY+dy,Z0+0.148-ln/2),0.0055,wax_m,scale=(1,1,ln/0.011))
 tube('wick',(LX,LY,Z0+0.148),(LX+0.003,LY,Z0+0.165),0.0016,iron_dark)
 FLAME_Z=Z0+0.185
-f1=sphere('flame',(LX,LY,FLAME_Z+0.003),0.0105,flame_m,scale=(0.72,0.72,1.70)); f1.visible_shadow=False  # v3 fuller flame
+f1=sphere('flame',(LX,LY,FLAME_Z+0.004),0.0125,flame_m,scale=(0.78,0.78,1.85))  # v5 fuller teardrop; f1.visible_shadow=False  # v3 fuller flame
 f2=sphere('flameCore',(LX,LY,FLAME_Z-0.001),0.0058,flame_core,scale=(0.50,0.50,1.90)); f2.visible_shadow=False  # v5 teardrop core
 f3=sphere('flameBlue',(LX,LY,FLAME_Z-0.014),0.0050,flame_blue,scale=(0.90,0.90,1.20)); f3.visible_shadow=False  # v5
 
@@ -267,8 +267,8 @@ light('key','AREA',(-0.85,-0.95,1.45),3.0,(0.92,0.96,1.0),size=(0.9,0.7),
       rot=(math.radians(60),0,math.radians(-30)))
 light('rim','AREA',(1.05,-0.30,1.35),12.5,(1.0,0.78,0.50),size=(0.45,0.9),  # v5 dome not blown
       rot=(math.radians(72),0,math.radians(40)))
-light('fill','AREA',(-0.95,-0.85,0.35),2.15,(0.75,0.88,0.90),size=(1.0,0.8),  # v5 left panel lift
-      rot=(math.radians(82),0,math.radians(-38)))
+light('fill','AREA',(-0.64,-1.10,0.75),6.0,(0.75,0.88,0.90),size=(1.0,0.8),  # v5 aimed at copy panel
+      rot=(math.radians(90),0,0))
 light('wallBounce','AREA',(0.90,-0.95,0.02),1.4,(1.0,0.72,0.45),size=(0.9,0.6),rot=(math.radians(72),0,math.radians(28)))  # v8 lower-right wall grain in shadow
 light('bracketRim','AREA',(LX+0.58,-0.36,ARM_Z+0.38),40.0,(1.0,0.84,0.60),size=(0.16,0.42),rot=(math.radians(62),0,math.radians(38)))  # v3 narrow glossy rim, bracket+chain
 world=bpy.data.worlds.new('w'); sc.world=world; world.use_nodes=True
@@ -295,7 +295,7 @@ for o in list(bpy.data.objects):
         o.parent=pivot
         o.matrix_parent_inverse=pivot.matrix_world.inverted()
 flames=[(f1,tuple(f1.scale)),(f2,tuple(f2.scale)),(f3,tuple(f3.scale))]
-emit_nodes=[(flame_m,7.0),(flame_core,26.0),(flame_blue,9.0)]  # v5
+emit_nodes=[(flame_m,7.0),(flame_core,34.0),(flame_blue,12.0)]  # v5
 sc.frame_start,sc.frame_end=0,239
 sc.render.fps=24
 glass_emit=gb.inputs['Emission Strength']
