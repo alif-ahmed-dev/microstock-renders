@@ -458,7 +458,7 @@ _dmap.inputs['Location'].default_value=(0.5,0.5,0); _dmap.inputs['Rotation'].def
 _dsep=_dnt.nodes.new('ShaderNodeSeparateXYZ'); _dramp=_dnt.nodes.new('ShaderNodeValToRGB')
 _dramp.color_ramp.elements[0].position=0.08; _dramp.color_ramp.elements[0].color=(0,0,0,1)
 _dramp.color_ramp.elements[1].position=0.78; _dramp.color_ramp.elements[1].color=(0,0,0,1)
-for _pos,_val in ((0.22,0.075),(0.55,0.040))  # v48 wider/softer:  # v47 smooth continuous gradient, no isolated streak/dip  # v42 sheen whisper, text razor
+for _pos,_val in ((0.22,0.075),(0.55,0.040)):  # v48 wider/softer  # v47 smooth continuous gradient, no isolated streak/dip  # v42 sheen whisper, text razor
     _el=_dramp.color_ramp.elements.new(_pos); _el.color=(_val,_val,_val,1)
 _dnt.links.new(_dtc.outputs['Object'],_dmap.inputs['Vector']); _dnt.links.new(_dmap.outputs['Vector'],_dsep.inputs['Vector'])
 _dnt.links.new(_dsep.outputs['X'],_dramp.inputs['Fac']); _dnt.links.new(_dramp.outputs['Color'],_db.inputs['Alpha'])
