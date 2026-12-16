@@ -16,7 +16,7 @@ jobs:
       - name: render 1280 preview only
         run: |
           mkdir -p out
-          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-v1/fanoos_v8.py -- out ${{ inputs.samples }} 2>&1 | tee render.log | tail -5
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-v1/oakslat_v1.py -- out ${{ inputs.samples }} 2>&1 | tee render.log | tail -5
           ls -la out
       - uses: actions/upload-artifact@v5
         with:
