@@ -558,7 +558,7 @@ def cam_at(frame,loc,target=(DX-0.085,0,0.0)):
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
 import math as _m
 _angs={f'a{d:03d}':(d,8,0.60) for d in range(0,360,30)}  # v39 orbit pulled back: full plate + cable exit in frame
-_az,_el,_d=_angs.get(angle,(8,6,0.70) if angle=='hero'  # v45 tighter product framing, less empty wall, text placement reads at angle else (0,0,0.69))  # v30 hero wider for trim context
+_az,_el,_d=_angs.get(angle,(8,6,0.70) if angle=='hero' else (0,0,0.69))  # v30 hero wider for trim context
 _loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
 _tgt=(DX-0.070,0,-0.032) if angle=='hero' else (DX,0,-0.038)  # v39 orbit target down: plate top + boot/sheath exit both visible, no bottom crop
 cam_at(0,_loc,_tgt); cam_at(239,_loc,_tgt)
