@@ -114,7 +114,8 @@ def box(name,loc,scale,material,bevel=0.0):
     bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=name; o.dimensions=scale
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     if bevel:
-        mod=o.modifiers.new('bev','BEVEL'); mod.width=bevel; mod.segments=4
+        mod=o.modifiers.new('bev','BEVEL'); mod.width=min(bevel,0.0008); mod.segments=4  # v47 bevel .5-1mm seg3-5
+        wn=o.modifiers.new('wn','WEIGHTED_NORMAL'); wn.keep_sharp=True  # v47 weighted normal
         bpy.ops.object.shade_smooth()
     if material: o.data.materials.append(material)
     return o
@@ -385,11 +386,11 @@ cyl('gasket_seat_plate',(DX,0.0464,0),0.0434,0.0016,mat('seat_plate',(0.42,0.415
 cyl('gasket_plate',(DX,0.0442,0),0.0426,0.0036,_gasket_m,160)
 cyl('gasket_ring',(DX,0.0186,0),0.0410,0.0032,_gasket_m,160)
 cyl('gasket_seat_ring',(DX,0.0166,0),0.0418,0.0014,mat('seat_ring',(0.40,0.40,0.42),0.45,0.6),160)  # v27 seat lip ring side
-ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.63,0.95),460,0.003,0.006)  # v42 rim rolloff smoother  # v36 rim smoother  # v35 rim highlight smoother rolloff  # v34 smooth highlight rolloff  # v27 specular contrast  # v19 bezel even satin, no dashed white
+ring_m=noise_bump(mat('ring_metal',(0.58,0.60,0.63),0.63,0.95),460,0.006,0.03)  # v47 noise roughness  # v42 rim rolloff smoother  # v36 rim smoother  # v35 rim highlight smoother rolloff  # v34 smooth highlight rolloff  # v27 specular contrast  # v19 bezel even satin, no dashed white
 ring=cyl('ring',(DX,0.010,0),0.0402,0.018,ring_m,160)  # v24 smaller dial
 # knurl ridges around ring
 ridges=[]
-ridge_m=noise_bump(mat('ridge_satin',(0.50,0.52,0.55),0.64,0.94),460,0.002,0.004)  # v42 knurl highlight even  # v36 rim smoother  # v35 knurl rim smooth  # v34 knurl highlight smooth  # v20 grip ribs darker than ring for read
+ridge_m=noise_bump(mat('ridge_satin',(0.50,0.52,0.55),0.64,0.94),460,0.005,0.025)  # v47 noise roughness  # v42 knurl highlight even  # v36 rim smoother  # v35 knurl rim smooth  # v34 knurl highlight smooth  # v20 grip ribs darker than ring for read
 for i in range(96):
     a=i/96*2*math.pi
     bpy.ops.mesh.primitive_cube_add(location=(DX+math.cos(a)*0.0404,0.010,math.sin(a)*0.0404))
@@ -405,7 +406,7 @@ nt=ui_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Roughness'].default_value=0.60; b.inputs['Emission Strength'].default_value=1.58  # v46 sublabel sharp/bright through glass  # v45 display not blown flat  # v44 subtext edge clarity at 4K, no bloom clip; b.inputs['Base Color'].default_value=(0,0,0,1)
 texs=[]
 for temp in (72,71,70):
-    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); t.interpolation='Smart'; texs.append(t)  # v35 4096 UI, smart interp
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); t.interpolation='Cubic'  # v47 UI 4096 cubic; texs.append(t)  # v35 4096 UI, smart interp
 mix1=nt.nodes.new('ShaderNodeMixRGB'); mix2=nt.nodes.new('ShaderNodeMixRGB')
 nt.links.new(texs[0].outputs['Color'],mix1.inputs['Color1']); nt.links.new(texs[1].outputs['Color'],mix1.inputs['Color2'])
 nt.links.new(mix1.outputs['Color'],mix2.inputs['Color1']); nt.links.new(texs[2].outputs['Color'],mix2.inputs['Color2'])
@@ -416,8 +417,11 @@ ui_plane=bpy.context.object; ui_plane.name='ui'; ui_plane.data.materials.append(
 # flat glass cover, subtle
 glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 nt=glass_m.node_tree; b=nt.nodes['Principled BSDF']
-b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.032  # v46 glass continuous reflection  # v34 broader glossy sheen  # v32 sharper glass highlight  # v26 glass reflection visible
-b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.46
+b.inputs['Base Color'].default_value=(0.95,0.97,1,1); b.inputs['Roughness'].default_value=0.045  # v47 Gemini glass rough .03-.06 continuous reflection  # v34 broader glossy sheen  # v32 sharper glass highlight  # v26 glass reflection visible
+b.inputs['Transmission Weight'].default_value=0.0; b.inputs['IOR'].default_value=1.5  # v47 Gemini IOR1.5
+try:
+ b.inputs['Coat Weight'].default_value=0.5; b.inputs['Coat Roughness'].default_value=0.08  # v47 coat .35-.6
+except Exception: pass
 b.inputs['Alpha'].default_value=0.020  # v32  # v28 glass veil near-zero so navy stays deep
 try: b.inputs['Specular IOR Level'].default_value=1.0  # v34 glossy whisper  # v32 glass highlight  # v28 no milky lift
 except Exception: pass
@@ -468,7 +472,7 @@ for o in [ring]+ridges:
     o.parent=dial
     o.matrix_parent_inverse=dial.matrix_world.inverted()
 # v26 dial up 4mm: bottom clearance 13.5->17.5mm, top 13.5->9.5mm (plate half 59, housing r45.5)
-DZ=0.0010  # v47 dial margin PIXEL-measured v46: plate top91 bottom433@cx, dial top148 bottom371, margins 57 vs 62px, dial centre 259.5 vs plate 262 -> down 1.0mm (~2.6px) = equal  # v44 OPTICAL margin +3.0mm (test at +4.5 overcompensated: top margin read tight; +3.0 balances projection drop): dial +2.5mm compensates projection drop at 8-9deg elevation; physical top 19.1 bottom 24.1, projected hero margins equal
+DZ=0.0025  # v47b Gemini dial +1.5mm (from +1.0) ortho-verify; pixel v46 margins 57/62 v46: plate top91 bottom433@cx, dial top148 bottom371, margins 57 vs 62px, dial centre 259.5 vs plate 262 -> down 1.0mm (~2.6px) = equal  # v44 OPTICAL margin +3.0mm (test at +4.5 overcompensated: top margin read tight; +3.0 balances projection drop): dial +2.5mm compensates projection drop at 8-9deg elevation; physical top 19.1 bottom 24.1, projected hero margins equal
 for _o in bpy.data.objects:
     if _o.name.startswith(('housing','vent_sleeve','vent_core','vent_channel_rib','gasket_plate','gasket_ring','gasket_display','gasket_seat_plate','gasket_seat_ring','display_back','ui','glass','glass_edge','glass_diag','glass_highlight','dial')):
         _o.location.z+=DZ
@@ -582,9 +586,11 @@ def cam_at(frame,loc,target=(DX-0.085,0,0.0)):
     cam.keyframe_insert('location',frame=frame); cam.keyframe_insert('rotation_euler',frame=frame)
 import math as _m
 _angs={f'a{d:03d}':(d,8,0.60) for d in range(0,360,30)}  # v39 orbit pulled back: full plate + cable exit in frame
-_az,_el,_d=_angs.get(angle,(8,6,0.70) if angle=='hero' else (0,0,0.69))  # v30 hero wider for trim context
+_az,_el,_d=_angs.get(angle,(8,6,0.70) if angle=='hero' else (0,0,0.69))
+if angle=='ortho':
+    cam_d.type='ORTHO'; cam_d.ortho_scale=0.19; cam_d.dof.use_dof=False  # v30 hero wider for trim context
 _loc=(DX+_d*_m.sin(_m.radians(_az))*_m.cos(_m.radians(_el)),-_d*_m.cos(_m.radians(_az))*_m.cos(_m.radians(_el)),_d*_m.sin(_m.radians(_el)))
-_tgt=(DX-0.070,0,-0.032) if angle=='hero' else (DX,0,-0.038)  # v39 orbit target down: plate top + boot/sheath exit both visible, no bottom crop
+_tgt=(DX-0.070,0,-0.032) if angle=='hero' else ((DX,0,0) if angle=='ortho' else (DX,0,-0.038))  # v39 orbit target down: plate top + boot/sheath exit both visible, no bottom crop
 cam_at(0,_loc,_tgt); cam_at(239,_loc,_tgt)
 cam_d.dof.focus_distance=_d-0.035 if angle=='hero' else _d  # v44 focus on dial front plane, plate/wall slightly soft
 
@@ -604,9 +610,9 @@ try: sc.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception: sc.cycles.use_denoising=False
 sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
-sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.004  # v46 sublabel razor, denoise no smear; sc.cycles.adaptive_min_samples=64  # v44 4K subtext razor at 100%, denoise must not smear
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.008  # v47 denoise light, sublabel razor, denoise no smear; sc.cycles.adaptive_min_samples=64  # v44 4K subtext razor at 100%, denoise must not smear
 try:
-    sc.cycles.denoising_prefilter='ACCURATE'; sc.cycles.denoising_quality='HIGH'
+    sc.cycles.denoising_prefilter='FAST'  # v47 denoise light; sc.cycles.denoising_quality='HIGH'
 except Exception: pass
 try:
     sc.cycles.pixel_filter_type='BLACKMAN_HARRIS'; sc.cycles.filter_width=1.0  # v46 sharper  # v44 sharper reconstruction, real-lens microcontrast
@@ -620,6 +626,17 @@ sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.5
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
 sc.view_settings.exposure=0.52  # v45 less washed beige
 sc.render.image_settings.file_format='PNG'
+
+# v47 emission bloom glare (compositor, subtle)
+sc.use_nodes=True
+_cnt=sc.node_tree; _rl=_cnt.nodes.get('Render Layers'); _comp=_cnt.nodes.get('Composite')
+if _rl and _comp:
+    _gl=_cnt.nodes.new('CompositorNodeGlare')
+    try:
+        _gl.glare_type='BLOOM'; _gl.threshold=0.85; _gl.mix=-0.82; _gl.size=6
+    except Exception as e: print('glare',e)
+    for _l in list(_comp.inputs['Image'].links): _cnt.links.remove(_l)
+    _cnt.links.new(_rl.outputs['Image'],_gl.inputs['Image']); _cnt.links.new(_gl.outputs['Image'],_comp.inputs['Image'])
 if mode=='still':
     sc.frame_set(start); sc.render.filepath=os.path.join(out,f'still_{angle}.png')
     bpy.ops.render.render(write_still=True)
