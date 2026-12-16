@@ -67,7 +67,6 @@ while x<1.05+2.6/2-0.02:
 print('slats',i)
 # brass divider trim flush between plaster and slats, attached full height
 box('brassTrim',(-0.155,-0.012,1.345),(0.012,0.03,2.41),brass,bevel=0.001)
-box('panelShadowGap',(1.12,-0.008,0.115),(2.45,0.02,0.012),felt)
 # floor + skirting grounded
 box('floor',(0.35,-0.75,-0.01),(4.6,1.7,0.02),floor_m)
 box('skirting',(0.35,-0.020,0.045),(4.2,0.02,0.09),skirt,bevel=0.002)
@@ -82,9 +81,9 @@ def light(name,typ,loc,energy,color,size=None,rot=None):
  if rot:o.rotation_euler=rot
  return o
 # window daylight from left-front, grazing slats -> real slat shadows in gaps
-light('sun','SUN',(-2,-2,3),2.6,(1,0.90,0.76),rot=(math.radians(58),math.radians(-18),math.radians(-38)))
+light('sun','SUN',(-2,-2,3),1.8,(1,0.90,0.76),rot=(math.radians(52),math.radians(-10),math.radians(-24)))
 sc.objects['sun'].data.angle=math.radians(6)
-light('window','AREA',(-1.6,-1.4,1.7),70,(1,0.95,0.88),size=(1.4,2.0),rot=(math.radians(90),0,math.radians(-50)))
+light('window','AREA',(-1.2,-2.0,1.9),55,(1,0.95,0.88),size=(1.4,2.0),rot=(math.radians(90),0,math.radians(-50)))
 light('fill','AREA',(1.2,-1.8,1.4),38,(0.95,0.97,1.0),size=(1.6,1.6),rot=(math.radians(90),0,math.radians(25)))
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True
 w.node_tree.nodes['Background'].inputs[0].default_value=(0.75,0.72,0.66,1)
