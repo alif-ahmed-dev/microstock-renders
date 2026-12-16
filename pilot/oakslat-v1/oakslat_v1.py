@@ -93,7 +93,7 @@ co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES';sc.cycles.samples=samples;sc.cycles.use_denoising=True
 sc.cycles.denoiser='OPENIMAGEDENOISE'
 sc.render.resolution_x=1280;sc.render.resolution_y=720
-sc.view_settings.view_transform='AgX';sc.view_settings.look='Medium Contrast'
+sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
 sc.render.filepath=os.path.join(out,'still_oakslat_v1_preview.png')
 bpy.ops.render.render(write_still=True)
 print('DONE')
