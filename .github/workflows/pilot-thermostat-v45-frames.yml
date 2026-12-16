@@ -1,0 +1,26 @@
+name: pilot-thermostat-v45-frames
+on:
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+      - name: motion placement proof frames 960 preview only
+        run: |
+          for F in 0 60 120 180 239; do
+            mkdir -p out$F
+            /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v45/thermostat_v45.py -- still out$F $F 64 960 $F hero > log$F.txt 2>&1 || tail -20 log$F.txt
+            mv out$F/still_hero.png frame_$F.png
+          done
+          ls -la frame_*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermo-v45-frames
+          path: frame_*.png
+          retention-days: 7
