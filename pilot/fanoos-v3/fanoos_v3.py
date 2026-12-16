@@ -40,7 +40,7 @@ def grain(m,scale,bump,rough_var=0.0):
 brass      = grain(mat('brass',(0.46,0.28,0.085),0.27,1.0),650,0.035,0.09)
 brass_dark = grain(mat('brassDark',(0.30,0.18,0.05),0.34,1.0),650,0.04,0.08)
 iron_dark  = grain(mat('iron',(0.05,0.045,0.04),0.45,0.9),500,0.05,0.1)
-wall_m     = grain(mat('wall',(0.012,0.085,0.078),0.95),220,0.5,0.05)
+wall_m     = grain(mat('wall',(0.018,0.115,0.105),0.95),220,0.5,0.05)
 trim_m     = grain(mat('trim',(0.02,0.115,0.105),0.9),220,0.35,0.04)
 floor_m    = grain(mat('floor',(0.13,0.08,0.04),0.5),160,0.3,0.12)
 wax_m      = mat('wax',(0.93,0.86,0.72),0.55)
@@ -54,10 +54,10 @@ glass_m=bpy.data.materials.new('glass'); glass_m.use_nodes=True
 gb=glass_m.node_tree.nodes['Principled BSDF']
 gb.inputs['Base Color'].default_value=(1.0,0.78,0.50,1)
 gb.inputs['Transmission Weight'].default_value=1.0
-gb.inputs['Roughness'].default_value=0.16
+gb.inputs['Roughness'].default_value=0.06
 gb.inputs['IOR'].default_value=1.5
 gb.inputs['Emission Color'].default_value=(1.0,0.55,0.18,1)
-gb.inputs['Emission Strength'].default_value=0.035
+gb.inputs['Emission Strength'].default_value=0.015
 
 def box(name,loc,scale,material,rot=(0,0,0),bevel=0.0):
     bpy.ops.mesh.primitive_cube_add(location=(0,0,0)); o=bpy.context.object
@@ -177,7 +177,7 @@ cyl('stem',(LX,LY,Z1+0.205),0.007,0.045,brass)
 sphere('stemBall',(LX,LY,Z1+0.185),0.013,brass)
 torus('hangRing',(LX,LY,Z1+0.245),0.020,0.0045,brass,rot=(0,math.radians(90),0))
 # crescent finial beside stem base (small, on dome shoulder front)
-torus('crescent',(LX,LY-0.085,Z1+0.150),0.026,0.005,brass,rot=(0,0,math.radians(35)))
+torus('crescent',(LX+0.075,LY-0.055,Z1+0.120),0.020,0.004,brass,rot=(0,math.radians(55),math.radians(30)))
 # bottom finial
 cone('finial',(LX,LY,Z0-0.095),0.014,0.085,0.075,brass)
 sphere('drop',(LX,LY,Z0-0.155),0.015,brass,scale=(1,1,1.4))
@@ -198,7 +198,7 @@ f2=sphere('flameCore',(LX+0.004,LY,FLAME_Z-0.006),0.006,flame_core,scale=(0.7,0.
 # ---------- wall bracket (grounded: backplate on wall -> arm -> chain -> ring) ----------
 ARM_Z=Z1+0.335
 box('backplate',(LX,0.482,ARM_Z-0.045),(0.075,0.036,0.24),iron_dark,bevel=0.012)
-cyl('rosette',(LX,0.460,ARM_Z-0.045),0.034,0.016,brass_dark,rot=(math.radians(90),0,0))
+cyl('rosette',(LX,0.462,ARM_Z-0.045),0.023,0.012,brass_dark,rot=(math.radians(90),0,0))
 for dz in (-0.085,0.085):
     cyl('screw',(LX,0.458,ARM_Z-0.045+dz),0.007,0.010,brass,rot=(math.radians(90),0,0))
 tube('arm',(LX,0.475,ARM_Z),(LX,LY+0.01,ARM_Z),0.010,iron_dark)
@@ -218,17 +218,17 @@ def light(name,typ,loc,energy,color,size=None,rot=(0,0,0)):
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o)
     o.location=loc; o.rotation_euler=rot; return o
 # THE pattern source: point light at the flame; lattice/bands cast it on the wall
-pl=light('flameLight','POINT',(LX+0.004,LY,FLAME_Z),3.2,(1.0,0.56,0.20))
-pl.data.shadow_soft_size=0.010
-light('key','AREA',(-0.85,-0.95,1.45),9,(0.92,0.96,1.0),size=(0.9,0.7),
+pl=light('flameLight','POINT',(LX+0.004,LY,FLAME_Z),7.0,(1.0,0.56,0.20))
+pl.data.shadow_soft_size=0.004
+light('key','AREA',(-0.85,-0.95,1.45),5,(0.92,0.96,1.0),size=(0.9,0.7),
       rot=(math.radians(60),0,math.radians(-30)))
 light('rim','AREA',(1.15,-0.45,1.25),11,(1.0,0.78,0.50),size=(0.45,0.9),
       rot=(math.radians(72),0,math.radians(40)))
-light('fill','AREA',(-0.95,-0.85,0.35),2.5,(0.75,0.88,0.90),size=(1.0,0.8),
+light('fill','AREA',(-0.95,-0.85,0.35),1.2,(0.75,0.88,0.90),size=(1.0,0.8),
       rot=(math.radians(82),0,math.radians(-38)))
 world=bpy.data.worlds.new('w'); sc.world=world; world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(0.015,0.05,0.05,1)
-world.node_tree.nodes['Background'].inputs[1].default_value=0.35
+world.node_tree.nodes['Background'].inputs[1].default_value=0.22
 
 # ---------- camera ----------
 cam=bpy.data.cameras.new('cam'); cam.lens=50
