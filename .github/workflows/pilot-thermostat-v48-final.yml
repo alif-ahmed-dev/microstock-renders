@@ -1,0 +1,30 @@
+name: pilot-thermostat-v48-final
+on:
+  workflow_dispatch:
+    inputs:
+      start: {default: '120'}
+      end: {default: '120'}
+      samples: {default: '32'}
+      res: {default: '3840'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render final chunk
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v48f/thermostat_v48_final.py -- anim out ${{ inputs.start }} ${{ inputs.samples }} ${{ inputs.res }} ${{ inputs.end }} hero 2>&1 | tee render.log | grep -E "Saved|DONE" | tail -20
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermo-v48-final-${{ inputs.start }}-${{ inputs.end }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
