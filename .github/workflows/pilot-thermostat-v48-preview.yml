@@ -1,0 +1,28 @@
+name: pilot-thermostat-v48-preview
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '256'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render 1280 preview only
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v48/thermostat_v48.py -- still out 120 ${{ inputs.samples }} 1280 120 hero 2>&1 | tee render.log | tail -5
+          /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v48/thermostat_v48.py -- still out 120 128 1280 120 ortho 2>&1 | tail -3
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermo-v48-preview1280
+          path: |
+            out/still_*.png
+            render.log
+          retention-days: 7
