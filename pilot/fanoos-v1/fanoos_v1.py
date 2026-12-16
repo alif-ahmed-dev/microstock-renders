@@ -22,10 +22,10 @@ def grain(m,scale,strength):
     nt.links.new(bp.outputs['Normal'],b.inputs['Normal']); return m
 brass=grain(mat('brass',(0.45,0.28,0.08),0.32,1.0),300,0.15)
 brass_dark=grain(mat('brassD',(0.30,0.18,0.05),0.42,1.0),300,0.2)
-glass=mat('amberGlass',(0.85,0.45,0.10),0.15,0,emit=(1.0,0.55,0.16),es=2.6,alpha=0.92)
+glass=mat('amberGlass',(0.85,0.45,0.10),0.15,0,emit=(1.0,0.55,0.16),es=1.35,alpha=0.92)
 flame=mat('flame',(1,0.7,0.3),0.5,0,emit=(1.0,0.62,0.20),es=14)
-wall_m=grain(mat('wall',(0.035,0.16,0.15),0.92),90,0.35)   # deep emerald-teal
-arch_m=grain(mat('arch',(0.05,0.20,0.185),0.9),90,0.3)
+wall_m=grain(mat('wall',(0.012,0.085,0.08),0.92),90,0.35)   # deep emerald-teal
+arch_m=grain(mat('arch',(0.02,0.11,0.105),0.9),90,0.3)
 floor_m=grain(mat('floor',(0.16,0.10,0.05),0.55),140,0.25)
 def box(name,loc,scale,material,rot=(0,0,0),bevel=0.0):
     bpy.ops.mesh.primitive_cube_add(location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.dimensions=scale
@@ -49,11 +49,9 @@ def sphere(name,loc,r,material,scale=(1,1,1)):
 box('wall',(0,0.55,0.75),(3.4,0.1,2.2),wall_m)
 box('floor',(0,-0.4,-0.36),(3.4,2.0,0.05),floor_m)
 # arch niche outline on wall behind lantern (flat frame, slightly proud)
-LX=0.42  # lantern x right
+LX=0.30  # lantern x right
 for sx in (-1,1):
     box('archCol',(LX+sx*0.34,0.48,0.62),(0.045,0.03,1.25),arch_m,bevel=0.008)
-torus('archTop',(LX,0.48,1.245),0.34,0.023,arch_m,rot=(math.radians(90),0,0))
-box('archMask',(LX,0.47,0.95),(0.78,0.02,0.62),wall_m)  # hide lower half of torus ring
 # lantern body centre
 LZ=0.78; R=0.155
 # glass hexagonal tapered: cone 6 verts amber
@@ -89,7 +87,7 @@ hole_m=mat('hole',(0.02,0.01,0.0),0.9,0,emit=(1.0,0.5,0.12),es=1.2)
 for z,r in [(LZ+0.185,R*1.03),(LZ-0.185,R*0.87)]:
     for i in range(24):
         a=math.radians(15*i); x,y=LX+r*math.cos(a),r*math.sin(a)
-        box('pierce',(x,y,z),(0.013,0.006,0.013),hole_m,rot=(0,0,a+math.radians(45)))
+        box('pierce',(x,y,z),(0.011,0.002,0.011),hole_m,rot=(0,0,a+math.radians(45)))
 # gobo plane for mashrabiya projection onto left wall
 gobo_m=bpy.data.materials.new('gobo'); gobo_m.use_nodes=True
 nt=gobo_m.node_tree; nt.nodes.clear()
@@ -107,21 +105,21 @@ def light(name,typ,loc,energy,color,size=None,rot=(0,0,0)):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     if size: ld.shape='RECTANGLE'; ld.size=size[0]; ld.size_y=size[1]
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
-light('flameLight','POINT',(LX,0,LZ),2.2,(1.0,0.55,0.18))
-sp=light('projSpot','SPOT',(LX-0.02,0.05,LZ+0.02),14,(1.0,0.60,0.22))
+light('flameLight','POINT',(LX,0,LZ),1.1,(1.0,0.55,0.18))
+sp=light('projSpot','SPOT',(LX-0.02,0.05,LZ+0.02),34,(1.0,0.60,0.22))
 sp.data.spot_size=math.radians(75); sp.data.spot_blend=0.35; sp.data.shadow_soft_size=0.01
 sp.rotation_euler=(math.radians(96),0,math.radians(52))
-light('key','AREA',(-0.7,-0.9,1.5),55,(1.0,0.92,0.82),size=(0.9,0.7),rot=(math.radians(62),0,math.radians(-28)))
-light('rim','AREA',(1.1,-0.5,1.3),38,(1.0,0.75,0.45),size=(0.5,0.9),rot=(math.radians(70),0,math.radians(38)))
-light('fill','AREA',(-0.9,-0.8,0.4),14,(0.75,0.88,0.90),size=(1.0,0.8),rot=(math.radians(80),0,math.radians(-35)))
+light('key','AREA',(-0.7,-0.9,1.5),20,(1.0,0.92,0.82),size=(0.9,0.7),rot=(math.radians(62),0,math.radians(-28)))
+light('rim','AREA',(1.1,-0.5,1.3),18,(1.0,0.75,0.45),size=(0.5,0.9),rot=(math.radians(70),0,math.radians(38)))
+light('fill','AREA',(-0.9,-0.8,0.4),5,(0.75,0.88,0.90),size=(1.0,0.8),rot=(math.radians(80),0,math.radians(-35)))
 world=bpy.data.worlds.new('w'); sc.world=world; world.use_nodes=True
 world.node_tree.nodes['Background'].inputs[0].default_value=(0.02,0.07,0.07,1)
 world.node_tree.nodes['Background'].inputs[1].default_value=0.55
 # camera
-cam=bpy.data.cameras.new('cam'); cam.lens=52; cam.dof.use_dof=True; cam.dof.focus_distance=1.55; cam.dof.aperture_fstop=5.6
+cam=bpy.data.cameras.new('cam'); cam.lens=52; cam.dof.use_dof=True; cam.dof.focus_distance=2.15; cam.dof.aperture_fstop=5.6
 co=bpy.data.objects.new('cam',cam); sc.collection.objects.link(co); sc.camera=co
-co.location=(0.02,-1.55,0.82)
-target=Vector((0.05,0.2,0.74)); d=target-Vector(co.location)
+co.location=(-0.02,-2.15,0.84)
+target=Vector((-0.02,0.2,0.72)); d=target-Vector(co.location)
 co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
 sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.01
