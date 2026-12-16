@@ -60,8 +60,9 @@ gb.inputs['Emission Color'].default_value=(1.0,0.55,0.18,1)
 gb.inputs['Emission Strength'].default_value=0.035
 
 def box(name,loc,scale,material,rot=(0,0,0),bevel=0.0):
-    bpy.ops.mesh.primitive_cube_add(location=loc,rotation=rot); o=bpy.context.object
+    bpy.ops.mesh.primitive_cube_add(location=(0,0,0)); o=bpy.context.object
     o.name=name; o.dimensions=scale; bpy.ops.object.transform_apply(scale=True)
+    o.location=loc; o.rotation_euler=rot
     if bevel>0:
         md=o.modifiers.new('bev','BEVEL'); md.width=bevel; md.segments=3
         wn=o.modifiers.new('wn','WEIGHTED_NORMAL')
@@ -71,7 +72,7 @@ def bar(name,center,dirv,length,thick,depth,material,normal):
     """oriented thin bar: local X=dirv, Y=normal, Z=X x Y"""
     X=Vector(dirv).normalized(); Y=Vector(normal).normalized()
     Z=X.cross(Y).normalized(); Y=Z.cross(X).normalized()
-    bpy.ops.mesh.primitive_cube_add(location=center); o=bpy.context.object; o.name=name
+    bpy.ops.mesh.primitive_cube_add(location=(0,0,0)); o=bpy.context.object; o.name=name
     o.dimensions=(length,depth,thick); bpy.ops.object.transform_apply(scale=True)
     m=Matrix((X,Y,Z)).transposed().to_4x4(); m.translation=Vector(center)
     o.matrix_world=m
