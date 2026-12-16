@@ -406,7 +406,7 @@ nt=ui_m.node_tree; b=nt.nodes['Principled BSDF']
 b.inputs['Roughness'].default_value=0.60; b.inputs['Emission Strength'].default_value=1.58  # v46 sublabel sharp/bright through glass  # v45 display not blown flat  # v44 subtext edge clarity at 4K, no bloom clip; b.inputs['Base Color'].default_value=(0,0,0,1)
 texs=[]
 for temp in (72,71,70):
-    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); t.interpolation='Cubic'  # v47 UI 4096 cubic; texs.append(t)  # v35 4096 UI, smart interp
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(SCRIPT_DIR,f'ui_{temp}.png')); t.interpolation='Cubic'; texs.append(t)  # v47 UI 4096 cubic  # v35 4096 UI, smart interp
 mix1=nt.nodes.new('ShaderNodeMixRGB'); mix2=nt.nodes.new('ShaderNodeMixRGB')
 nt.links.new(texs[0].outputs['Color'],mix1.inputs['Color1']); nt.links.new(texs[1].outputs['Color'],mix1.inputs['Color2'])
 nt.links.new(mix1.outputs['Color'],mix2.inputs['Color1']); nt.links.new(texs[2].outputs['Color'],mix2.inputs['Color2'])
