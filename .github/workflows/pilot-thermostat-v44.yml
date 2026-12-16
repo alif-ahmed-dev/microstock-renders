@@ -1,0 +1,34 @@
+name: pilot-thermostat-v44
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '320'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {angle: hero, res: 3840}
+          - {angle: a180, res: 1920}
+          - {angle: a090, res: 1920}
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v44/thermostat_v44.py -- still out 120 ${{ inputs.samples }} ${{ matrix.res }} 120 ${{ matrix.angle }} 2>&1 | tee render.log | tail -5
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermo-v44-${{ matrix.angle }}
+          path: |
+            out/still_*.png
+            render.log
+          retention-days: 7
