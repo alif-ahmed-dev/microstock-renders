@@ -1,0 +1,29 @@
+name: pilot-thermostat-v48-motion
+on:
+  workflow_dispatch:
+    inputs:
+      start: {default: '0'}
+      end: {default: '9'}
+      samples: {default: '64'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render motion preview chunk 1280 only
+        run: |
+          mkdir -p out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/v48m/thermostat_v48_motion.py -- anim out ${{ inputs.start }} ${{ inputs.samples }} 1280 ${{ inputs.end }} hero 2>&1 | tee render.log | grep -E "Saved|DONE|Fra:.*Time" | tail -20
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermo-v48-motion-${{ inputs.start }}-${{ inputs.end }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
