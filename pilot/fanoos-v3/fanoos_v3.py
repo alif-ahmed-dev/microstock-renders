@@ -56,7 +56,6 @@ gb.inputs['Base Color'].default_value=(1.0,0.78,0.50,1)
 gb.inputs['Transmission Weight'].default_value=1.0
 gb.inputs['Roughness'].default_value=0.16
 gb.inputs['IOR'].default_value=1.5
-gb.inputs['Thickness'].default_value=0.002
 gb.inputs['Emission Color'].default_value=(1.0,0.55,0.18,1)
 gb.inputs['Emission Strength'].default_value=0.035
 
