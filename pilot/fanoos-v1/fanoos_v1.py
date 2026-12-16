@@ -22,8 +22,8 @@ def grain(m,scale,strength):
     nt.links.new(bp.outputs['Normal'],b.inputs['Normal']); return m
 brass=grain(mat('brass',(0.45,0.28,0.08),0.32,1.0),300,0.15)
 brass_dark=grain(mat('brassD',(0.30,0.18,0.05),0.42,1.0),300,0.2)
-glass=mat('amberGlass',(0.85,0.45,0.10),0.15,0,emit=(1.0,0.55,0.16),es=1.35,alpha=0.92)
-flame=mat('flame',(1,0.7,0.3),0.5,0,emit=(1.0,0.62,0.20),es=14)
+glass=mat('amberGlass',(0.72,0.34,0.06),0.22,0,emit=(0.95,0.45,0.10),es=0.75,alpha=0.94)
+flame=mat('flame',(1,0.7,0.3),0.5,0,emit=(1.0,0.62,0.20),es=7)
 wall_m=grain(mat('wall',(0.012,0.085,0.08),0.92),90,0.35)   # deep emerald-teal
 arch_m=grain(mat('arch',(0.02,0.11,0.105),0.9),90,0.3)
 floor_m=grain(mat('floor',(0.16,0.10,0.05),0.55),140,0.25)
@@ -53,7 +53,7 @@ LX=0.30  # lantern x right
 for sx in (-1,1):
     box('archCol',(LX+sx*0.34,0.48,0.62),(0.045,0.03,1.25),arch_m,bevel=0.008)
 # lantern body centre
-LZ=0.78; R=0.155
+LZ=0.70; R=0.155
 # glass hexagonal tapered: cone 6 verts amber
 cone('glassBody',(LX,0,LZ),R*0.82,R,0.34,glass,verts=6)
 # top + bottom pierced bands (hex rings) + ribs
@@ -97,7 +97,7 @@ mix=nt.nodes.new('ShaderNodeMixShader')
 nt.links.new(tex.outputs['Color'],mix.inputs['Fac']); nt.links.new(transp.outputs[0],mix.inputs[1])
 dark=nt.nodes.new('ShaderNodeBsdfDiffuse'); dark.inputs['Color'].default_value=(0,0,0,1)
 nt.links.new(dark.outputs[0],mix.inputs[2]); nt.links.new(mix.outputs[0],out_n.inputs['Surface'])
-bpy.ops.mesh.primitive_plane_add(size=0.55,location=(LX-0.16,0.30,LZ+0.02),rotation=(math.radians(90),0,math.radians(38)))
+bpy.ops.mesh.primitive_plane_add(size=0.42,location=(LX-0.28,0.34,LZ+0.01),rotation=(math.radians(90),0,math.radians(52)))
 gobo=bpy.context.object; gobo.name='gobo'; gobo.data.materials.append(gobo_m)
 gobo.visible_camera=False; gobo.visible_diffuse=False; gobo.visible_glossy=False; gobo.visible_transmission=False
 # lights
@@ -108,7 +108,7 @@ def light(name,typ,loc,energy,color,size=None,rot=(0,0,0)):
 light('flameLight','POINT',(LX,0,LZ),1.1,(1.0,0.55,0.18))
 sp=light('projSpot','SPOT',(LX-0.02,0.05,LZ+0.02),34,(1.0,0.60,0.22))
 sp.data.spot_size=math.radians(75); sp.data.spot_blend=0.35; sp.data.shadow_soft_size=0.01
-sp.rotation_euler=(math.radians(96),0,math.radians(52))
+sp.rotation_euler=(Vector((-0.62,0.50,0.72))-Vector(sp.location)).to_track_quat('-Z','Y').to_euler()
 light('key','AREA',(-0.7,-0.9,1.5),20,(1.0,0.92,0.82),size=(0.9,0.7),rot=(math.radians(62),0,math.radians(-28)))
 light('rim','AREA',(1.1,-0.5,1.3),18,(1.0,0.75,0.45),size=(0.5,0.9),rot=(math.radians(70),0,math.radians(38)))
 light('fill','AREA',(-0.9,-0.8,0.4),5,(0.75,0.88,0.90),size=(1.0,0.8),rot=(math.radians(80),0,math.radians(-35)))
