@@ -667,7 +667,7 @@ try: sc.cycles.denoiser='OPENIMAGEDENOISE'
 except Exception: sc.cycles.use_denoising=False
 sc.cycles.max_bounces=4; sc.cycles.diffuse_bounces=2; sc.cycles.glossy_bounces=3
 sc.cycles.transmission_bounces=2; sc.cycles.transparent_max_bounces=4
-sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.0024  # v7 cleaner convergence (v6 0.0032)  # v6 cleaner small-text convergence  # preview only  # v47 denoise light, sublabel razor, denoise no smear; sc.cycles.adaptive_min_samples=16  # v44 4K subtext razor at 100%, denoise must not smear
+sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.0032  # v7 = v6 proven (0.0024 timed out GH chunk 120min, run 50079404457 cancelled)  # v6 cleaner small-text convergence  # preview only  # v47 denoise light, sublabel razor, denoise no smear; sc.cycles.adaptive_min_samples=16  # v44 4K subtext razor at 100%, denoise must not smear
 try:
     sc.cycles.denoising_prefilter='ACCURATE'  # v47 denoise light; sc.cycles.denoising_quality='HIGH'
 except Exception: pass
