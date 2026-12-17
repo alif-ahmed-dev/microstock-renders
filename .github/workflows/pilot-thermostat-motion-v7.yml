@@ -2,11 +2,11 @@ name: pilot-thermostat-motion-v7
 on:
   workflow_dispatch:
     inputs:
-      samples: {default: '256'}
+      samples: {default: '224'}
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
