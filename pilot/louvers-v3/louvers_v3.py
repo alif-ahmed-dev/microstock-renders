@@ -303,6 +303,12 @@ noise_mix(m, nd, lk, principled(nd), (0.73, 0.70, 0.65), (0.84, 0.81, 0.76),
           0.35, 60, 0.92, 1.0, bump_scale=60, bump_str=0.3, bump_dist=0.01,
           mid_scale=0.5, mid_str=0.3, mid_dist=0.02)
 DISTW = m
+# v3 facade mullion tone (darker than slab, hazy blue-grey)
+m, nd, lk = mat("DistantMullion")
+noise_mix(m, nd, lk, principled(nd), (0.40, 0.47, 0.56), (0.52, 0.58, 0.66),
+          0.35, 60, 0.9, 1.0, bump_scale=60, bump_str=0.3, bump_dist=0.01,
+          mid_scale=0.5, mid_str=0.3, mid_dist=0.02)
+DISTM = m
 # sill stone (own mat so AO crisp at frame/sill junction)
 m, nd, lk = mat("SillStone")
 noise_mix(m, nd, lk, principled(nd), (0.40, 0.37, 0.33), (0.60, 0.56, 0.50),
@@ -520,11 +526,11 @@ for i, (bx, by, bw, bh, warm) in enumerate([
     _nx = max(2, int(bw / 1.15))
     for _k in range(_nx + 1):
         box(f"SkyMullV{i}_{_k}", (bx - bw/2 + _k * bw / _nx, _fy, bh/2 - 0.1),
-            (0.09, 0.06, bh - 0.15), DIST if warm else DISTW, 0.01)
+            (0.09, 0.06, bh - 0.15), DISTM, 0.01)
     _nz = max(2, int(bh / 1.45))
     for _k in range(_nz + 1):
         box(f"SkyMullH{i}_{_k}", (bx, _fy, 0.15 + _k * (bh - 0.3) / _nz),
-            (bw - 0.1, 0.06, 0.09), DIST if warm else DISTW, 0.01)
+            (bw - 0.1, 0.06, 0.09), DISTM, 0.01)
 # sky backdrop far behind skyline; glossy-visible so blades reflect gradient
 bpy.ops.mesh.primitive_plane_add(size=90, location=(1.0, 36.0, 10.0),
                                  rotation=(math.radians(90), 0, 0))
