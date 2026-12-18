@@ -413,14 +413,14 @@ def oak_motion(scene):
     s = (1.0 - math.cos(2.0 * math.pi * f / 240.0)) / 2.0
     sun.location = (-4.2, -1.9, 3.5)
     point_at(sun, (0.6 + 3.6 * s, 0, 0.7 - 0.95 * s))
-    sun.data.energy = 6.0 + 0.7 * s
+    sun.data.energy = 6.0 - 0.9 * s  # direction goes more frontal = brighter; energy falls to hold exposure
     sun.data.color = (1.0, 0.87 - 0.10 * s, 0.70 - 0.17 * s)
     win.location = (-2.85 + 1.90 * s, -2.90, 2.35 - 0.62 * s)
     point_at(win, (0.35 + 1.25 * s, 0, 1.05 - 0.34 * s))
-    win.data.energy = 225 + 24 * s
+    win.data.energy = 225 - 45 * s  # pool travels frontal; energy falls to hold exposure
     win.data.color = (1.0, 0.93 - 0.07 * s, 0.83 - 0.13 * s)
-    fil.data.energy = 20 - 8 * s
-    bnc.data.energy = 16 + 4 * s
+    fil.data.energy = 20 - 6 * s
+    bnc.data.energy = 16 + 2 * s
     co.location = (0.125 + 0.170 * s, -4.75 + 0.300 * s, 1.40)
     co.rotation_euler = (math.radians(90), 0, 0)
 bpy.app.handlers.frame_change_pre.append(oak_motion)
