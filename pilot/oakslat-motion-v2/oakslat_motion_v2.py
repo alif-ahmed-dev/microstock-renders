@@ -408,12 +408,12 @@ def oak_motion(scene):
     # sun: aim sweeps right+down ~6.7deg = visibly more raking, warms up
     sun.location = (-4.2, -1.9, 3.5)
     point_at(sun, (0.6 + 2.2 * s, 0, 0.7 - 0.58 * s))
-    sun.data.energy = 6.0 + 0.75 * s
+    sun.data.energy = 6.0 + 0.55 * s  # test f120 lift +9.6 tempered
     sun.data.color = (1.0, 0.87 - 0.07 * s, 0.70 - 0.12 * s)
     # window area light travels right+down, aim pool follows, warms up
     win.location = (-2.85 + 0.95 * s, -2.90, 2.35 - 0.38 * s)
     point_at(win, (0.35 + 0.60 * s, 0, 1.05 - 0.18 * s))
-    win.data.energy = 225 + 28 * s
+    win.data.energy = 225 + 20 * s
     win.data.color = (1.0, 0.93 - 0.05 * s, 0.83 - 0.09 * s)
     # cool fill eases down so warm sweep gains contrast, bounce lifts a touch
     fil.data.energy = 20 - 5 * s
