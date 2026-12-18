@@ -1,0 +1,1134 @@
+#!/usr/bin/env python3
+"""Aluminium louvers motion-v2 PREVIEW only (no final/upload).
+Approved v12 still scene/composition/materials locked verbatim; only the
+render tail is replaced by a per-frame loop. 10s, 24fps, frames 0-239,
+seamless loop (frame 240 == frame 0, trimmed). s = sin(2*pi*f/240):
+- blades tilt +-2.2deg about pivot X (each blade base random tilt kept);
+  tilt bar / link arms / link pins translate with the blade front edge
+  (dy,dz from chord geometry at base angle 45deg).
+- camera 0.06m push-pull along view dir (0.06*s) + 0.35deg yaw around
+  target (re-aimed, focus_distance fixed 4.93).
+- sun azimuth +-0.8deg (sun direction rotated about Z by 0.8deg*s);
+  floor bars shift naturally. Fixed focus, EaseInOutSine returns.
+Env: RES_X RES_Y SAMPLES THRESH FRAME_START FRAME_END OUTDIR
+Defaults: 1280x720, 32 samples, adaptive threshold 0.024 (v12 QC).
+Output: OUTDIR/f_%04d.png per frame.
+"""
+import bpy, os, math, random
+from mathutils import Vector
+
+random.seed(8)
+RES_X = int(os.environ.get("RES_X", "1280"))
+RES_Y = int(os.environ.get("RES_Y", "720"))
+SAMPLES = int(os.environ.get("SAMPLES", "32"))
+OUT = os.environ.get("OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                         "still_louvers_v12_preview.png"))
+rng11 = random.Random(11011)  # v11-only variation; keeps v10 random sequence intact
+BLADE_DEG = float(os.environ.get("BLADE_DEG", "45"))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.samples = SAMPLES
+sc.cycles.use_adaptive_sampling = True
+sc.cycles.adaptive_threshold = float(os.environ.get("THRESH", "0.024"))
+sc.cycles.use_denoising = True
+sc.cycles.denoiser = "OPENIMAGEDENOISE"
+sc.cycles.max_bounces = 6
+sc.cycles.diffuse_bounces = 2
+sc.cycles.glossy_bounces = 2
+sc.cycles.transmission_bounces = 1
+sc.cycles.transparent_max_bounces = 8
+sc.cycles.sample_clamp_indirect = 5.0
+sc.render.resolution_x = RES_X
+sc.render.resolution_y = RES_Y
+sc.render.resolution_percentage = 100
+sc.view_settings.view_transform = "AgX"
+sc.view_settings.look = "AgX - Medium High Contrast"
+sc.view_settings.exposure = 0.38
+sc.render.dither_intensity = 1.0
+sc.unit_settings.system = "METRIC"
+world = bpy.data.worlds.new("W"); sc.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes["Background"]
+bg.inputs[0].default_value = (0.55, 0.58, 0.62, 1)
+bg.inputs[1].default_value = 0.25
+
+# ---------------- material helpers ----------------
+def mat(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    return m, m.node_tree.nodes, m.node_tree.links
+
+def bsdf(nd): return nd["Principled BSDF"]
+
+def texcoord(nd, lk, scale=(1,1,1), loc=(0,0,0)):
+    tc = nd.new("ShaderNodeTexCoord")
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = scale
+    mp.inputs["Location"].default_value = loc
+    lk.new(tc.outputs["Object"], mp.inputs["Vector"])
+    return mp.outputs["Vector"]
+
+def noise(nd, lk, vec, scale, detail=4.0, rough=0.75):
+    n = nd.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    n.inputs["Roughness"].default_value = rough
+    lk.new(vec, n.inputs["Vector"])
+    return n
+
+def ramp2(nd, lk, fac, c1, c2, p1=0.3, p2=0.7):
+    r = nd.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].position = p1
+    r.color_ramp.elements[0].color = (*c1, 1)
+    r.color_ramp.elements[1].position = p2
+    r.color_ramp.elements[1].color = (*c2, 1)
+    lk.new(fac, r.inputs["Fac"])
+    return r.outputs["Color"]
+
+def maprange(nd, lk, val, fmin, fmax, tmin, tmax):
+    mr = nd.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = fmin
+    mr.inputs["From Max"].default_value = fmax
+    mr.inputs["To Min"].default_value = tmin
+    mr.inputs["To Max"].default_value = tmax
+    lk.new(val, mr.inputs["Value"])
+    return mr.outputs["Result"]
+
+def mathop(nd, lk, op, a, b=None):
+    m = nd.new("ShaderNodeMath"); m.operation = op
+    if hasattr(a, "name") or str(type(a)).endswith("NodeSocket'>"):
+        lk.new(a, m.inputs[0])
+    else:
+        m.inputs[0].default_value = a
+    if b is not None:
+        if hasattr(b, "name") or "Socket" in str(type(b)):
+            lk.new(b, m.inputs[1])
+        else:
+            m.inputs[1].default_value = b
+    return m.outputs[0]
+
+def bump(nd, lk, height, strength, dist, normal_in=None):
+    b = nd.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = strength
+    b.inputs["Distance"].default_value = dist
+    lk.new(height, b.inputs["Height"])
+    if normal_in is not None:
+        lk.new(normal_in, b.inputs["Normal"])
+    return b.outputs["Normal"]
+
+def mixrgb(nd, lk, fac, c1, c2, blend="MIX"):
+    m = nd.new("ShaderNodeMixRGB"); m.blend_type = blend
+    if "Socket" in str(type(fac)): lk.new(fac, m.inputs["Fac"])
+    else: m.inputs["Fac"].default_value = fac
+    if "Socket" in str(type(c1)): lk.new(c1, m.inputs["Color1"])
+    else: m.inputs["Color1"].default_value = (*c1, 1)
+    if "Socket" in str(type(c2)): lk.new(c2, m.inputs["Color2"])
+    else: m.inputs["Color2"].default_value = (*c2, 1)
+    return m.outputs["Color"]
+
+def surface(name, c1, c2, rough_lo, rough_hi, big=1.6, mid=7.0, fine=650,
+            bump_str=0.5, bump_dist=0.0004, metallic=0.0, ao=0.0,
+            micro_rough=0.0, stretch=(1,1,1), spec=None):
+    """Multi-scale procedural surface: big tonal + mid undulation + fine grain."""
+    m, nd, lk = mat(name); b = bsdf(nd)
+    vec = texcoord(nd, lk, stretch)
+    n1 = noise(nd, lk, vec, big, 5.0, 0.75)
+    col = ramp2(nd, lk, n1.outputs["Fac"], c1, c2)
+    if ao > 0:
+        a = nd.new("ShaderNodeAmbientOcclusion"); a.samples = 4
+        a.inputs["Distance"].default_value = ao
+        bc = nd.new("ShaderNodeBrightContrast")
+        bc.inputs["Bright"].default_value = 0.58
+        bc.inputs["Contrast"].default_value = -0.28
+        lk.new(a.outputs["Color"], bc.inputs["Color"])
+        col = mixrgb(nd, lk, 1.0, col, bc.outputs["Color"], "MULTIPLY")
+    lk.new(col, b.inputs["Base Color"])
+    r = maprange(nd, lk, n1.outputs["Fac"], 0.25, 0.75, rough_lo, rough_hi)
+    if micro_rough > 0:
+        mn = noise(nd, lk, vec, 420, 3.0, 0.85)
+        mr = maprange(nd, lk, mn.outputs["Fac"], 0.15, 0.85, -micro_rough, micro_rough)
+        r = mathop(nd, lk, "ADD", r, mr)
+    lk.new(r, b.inputs["Roughness"])
+    nf = noise(nd, lk, vec, fine, 2.0, 0.8)
+    nrm = bump(nd, lk, nf.outputs["Fac"], bump_str, bump_dist)
+    nm = noise(nd, lk, vec, mid, 4.0, 0.7)
+    nrm = bump(nd, lk, nm.outputs["Fac"], 0.45, 0.0035, nrm)
+    lk.new(nrm, b.inputs["Normal"])
+    b.inputs["Metallic"].default_value = metallic
+    if spec is not None:
+        b.inputs["Specular IOR Level"].default_value = spec
+    return m
+
+PLASTER = surface("Plaster", (0.45,0.42,0.37), (0.65,0.61,0.555), 0.84, 0.93,
+                  big=0.9, mid=5.0, fine=520, bump_str=0.9, bump_dist=0.00028,
+                  ao=0.15, micro_rough=0.025)
+PLASTER2 = surface("PlasterSide", (0.41,0.38,0.335), (0.60,0.565,0.515), 0.84, 0.93,
+                   big=1.1, mid=6.0, fine=520, bump_str=0.9, bump_dist=0.00028,
+                   ao=0.15, micro_rough=0.025)
+CEIL = surface("Ceiling", (0.68,0.67,0.64), (0.84,0.83,0.80), 0.86, 0.94,
+               big=1.1, mid=4.0, fine=460, bump_str=0.45, bump_dist=0.0003,
+               ao=0.18, micro_rough=0.02)
+# honed limestone tiles, per-tile tone via Object Info
+m, nd, lk = mat("StoneTile"); b = bsdf(nd)
+vec = texcoord(nd, lk)
+n1 = noise(nd, lk, vec, 2.6, 5.0, 0.8)
+col = ramp2(nd, lk, n1.outputs["Fac"], (0.17,0.155,0.13), (0.40,0.37,0.33), 0.25, 0.75)
+oi = nd.new("ShaderNodeObjectInfo")
+tone = maprange(nd, lk, oi.outputs["Random"], 0.0, 1.0, 0.88, 1.10)
+col = mixrgb(nd, lk, 1.0, col, tone, "MULTIPLY")
+# faint mineral veining
+vn = noise(nd, lk, texcoord(nd, lk, (0.7,2.2,1.0)), 3.2, 6.0, 0.9)
+vein = maprange(nd, lk, vn.outputs["Fac"], 0.46, 0.54, 0.0, 1.0)
+vein = mathop(nd, lk, "MULTIPLY", vein, 0.16)
+col = mixrgb(nd, lk, vein, col, (0.30,0.28,0.25))
+# v11: bevel arris reads per-tile - pointiness darkens worn/dirty tile edges
+geo_t = nd.new("ShaderNodeNewGeometry")
+edge_t = maprange(nd, lk, geo_t.outputs["Pointiness"], 0.52, 0.82, 0.0, 0.30)
+col = mixrgb(nd, lk, edge_t, col, (0.20,0.185,0.16))
+lk.new(col, b.inputs["Base Color"])
+r = maprange(nd, lk, n1.outputs["Fac"], 0.25, 0.75, 0.34, 0.52)
+mn = noise(nd, lk, vec, 380, 3.0, 0.85)
+r = mathop(nd, lk, "ADD", r, maprange(nd, lk, mn.outputs["Fac"], 0.15, 0.85, -0.07, 0.07))
+# v11: per-tile honing difference (some tiles catch sun bars glossier)
+r = mathop(nd, lk, "MULTIPLY", r,
+           maprange(nd, lk, oi.outputs["Random"], 0.0, 1.0, 0.88, 1.14))
+lk.new(r, b.inputs["Roughness"])
+nf = noise(nd, lk, vec, 600, 2.0, 0.8)
+nrm = bump(nd, lk, nf.outputs["Fac"], 0.8, 0.00018)
+nm = noise(nd, lk, vec, 8.0, 4.0, 0.7)
+nrm = bump(nd, lk, nm.outputs["Fac"], 0.5, 0.0025, nrm)
+lk.new(nrm, b.inputs["Normal"])
+b.inputs["Specular IOR Level"].default_value = 0.6
+TILE = m
+GROUT = surface("Grout", (0.145,0.135,0.125), (0.275,0.26,0.24), 0.9, 0.98,
+                big=1.7, mid=11.0, fine=950, bump_str=0.95, bump_dist=0.00045,
+                micro_rough=0.03)
+SILL = surface("SillStone", (0.20,0.185,0.16), (0.42,0.40,0.36), 0.42, 0.58,
+               big=2.2, mid=7.0, fine=650, bump_str=0.7, bump_dist=0.0002, micro_rough=0.05)
+DARKJOINT = surface("ShadowGap", (0.10,0.095,0.09), (0.17,0.16,0.15), 0.9, 0.96,
+                    big=2.0, mid=6.0, fine=600, bump_str=0.4, bump_dist=0.0003)
+RUBBER = surface("Rubber", (0.018,0.018,0.019), (0.045,0.045,0.047), 0.88, 0.96,
+                 big=4.0, mid=10.0, fine=900, bump_str=0.7, bump_dist=0.0002)
+
+def anodised(name, base_lo, base_hi, rough_lo, rough_hi, brush_scale=340.0,
+             metallic=0.85, aniso=0.4, edge_wear=0.10, micro_grain=0.0,
+             patina=0.0):
+    """Brushed anodised aluminium: directional streaks along local X,
+    tonal patchiness along length, per-object variation, edge wear."""
+    m, nd, lk = mat(name); b = bsdf(nd)
+    b.inputs["Metallic"].default_value = metallic
+    try: b.inputs["Anisotropic"].default_value = aniso
+    except KeyError: pass
+    # brushed streaks: stretch noise hard across Y/Z
+    vecb = texcoord(nd, lk, (0.5, brush_scale, brush_scale))
+    bn = noise(nd, lk, vecb, 3.0, 3.0, 0.8)
+    r = maprange(nd, lk, bn.outputs["Fac"], 0.2, 0.8, rough_lo, rough_hi)
+    # patchiness along length (25cm + 11cm layers)
+    vecp = texcoord(nd, lk, (2.2, 6.0, 6.0))
+    pn = noise(nd, lk, vecp, 2.0, 4.0, 0.75)
+    r = mathop(nd, lk, "MULTIPLY", r,
+               maprange(nd, lk, pn.outputs["Fac"], 0.2, 0.8, 0.86, 1.22))
+    vecp2 = texcoord(nd, lk, (5.0, 9.0, 9.0))
+    pn2 = noise(nd, lk, vecp2, 2.0, 3.0, 0.75)
+    r = mathop(nd, lk, "MULTIPLY", r,
+               maprange(nd, lk, pn2.outputs["Fac"], 0.2, 0.8, 0.92, 1.12))
+    # per-object variation
+    oi = nd.new("ShaderNodeObjectInfo")
+    r = mathop(nd, lk, "MULTIPLY", r,
+               maprange(nd, lk, oi.outputs["Random"], 0.0, 1.0, 0.92, 1.20))
+    pat_fac = None
+    if patina > 0:
+        # v11 patina/tonal drift in WORLD space: continuous across frame
+        # members/joints, never repeats per object. Broad oxidised patches
+        # (desaturated grey-bronze, rougher) + fine mottling + height drift
+        # (lower frame a touch darker/dustier than the head).
+        geo_w = nd.new("ShaderNodeNewGeometry")
+        wp = geo_w.outputs["Position"]
+        pat_n = noise(nd, lk, wp, 1.35, 4.0, 0.72)
+        pat_fac = maprange(nd, lk, pat_n.outputs["Fac"], 0.44, 0.76,
+                           0.0, 0.42*patina)
+        mot_n = noise(nd, lk, wp, 6.5, 3.0, 0.8)
+        mot = maprange(nd, lk, mot_n.outputs["Fac"], 0.3, 0.7,
+                       -0.10*patina, 0.10*patina)
+        pat_fac = mathop(nd, lk, "ADD", pat_fac, mot)
+        r = mathop(nd, lk, "MULTIPLY", r,
+                   mathop(nd, lk, "ADD", 1.0,
+                          mathop(nd, lk, "MULTIPLY", pat_fac, 0.55)))
+    lk.new(r, b.inputs["Roughness"])
+    # base colour: tonal banding correlated with patches + per-object tint
+    col = ramp2(nd, lk, pn.outputs["Fac"], base_lo, base_hi, 0.22, 0.78)
+    tint = maprange(nd, lk, oi.outputs["Random"], 0.0, 1.0, 0.82, 1.16)
+    col = mixrgb(nd, lk, 1.0, col, tint, "MULTIPLY")
+    if patina > 0:
+        pat_col = tuple(c*0.72 + 0.055 for c in base_hi)  # greyed bronze
+        col = mixrgb(nd, lk, pat_fac, col, pat_col)
+        sep_w = nd.new("ShaderNodeSeparateXYZ")
+        lk.new(geo_w.outputs["Position"], sep_w.inputs["Vector"])
+        drift = maprange(nd, lk, sep_w.outputs["Z"], 0.30, 2.72,
+                         1.0-0.10*patina, 1.0+0.035*patina)
+        col = mixrgb(nd, lk, 1.0, col, drift, "MULTIPLY")
+    # edge wear: pointiness lightens handled edges
+    if edge_wear > 0:
+        geo = nd.new("ShaderNodeNewGeometry")
+        ew = maprange(nd, lk, geo.outputs["Pointiness"], 0.55, 0.85, 0.0, edge_wear)
+        wear_col = tuple(min(1.0, c * 1.55 + 0.06) for c in base_hi)
+        col = mixrgb(nd, lk, ew, col, wear_col)
+    lk.new(col, b.inputs["Base Color"])
+    # brushed micro bump + grain
+    nrm = bump(nd, lk, bn.outputs["Fac"], 0.65, 0.00008)
+    if micro_grain > 0:
+        # visible powder-coat micro-grain (~350/m): breaks washed blade faces,
+        # modulates roughness so highlights speckle instead of flat white
+        gn = noise(nd, lk, texcoord(nd, lk, (175,175,175)), 2.0, 3.0, 0.85)
+        nrm = bump(nd, lk, gn.outputs["Fac"], 1.0, 0.00013, nrm)
+        r2 = mathop(nd, lk, "MULTIPLY", r,
+                    maprange(nd, lk, gn.outputs["Fac"], 0.15, 0.85,
+                             1.0-micro_grain, 1.0+micro_grain))
+        # rewire roughness through grain modulation
+        for lnk in list(b.inputs["Roughness"].links):
+            lk.remove(lnk)
+        lk.new(r2, b.inputs["Roughness"])
+    else:
+        gn = noise(nd, lk, texcoord(nd, lk, (900,900,900)), 2.0, 2.0, 0.8)
+        nrm = bump(nd, lk, gn.outputs["Fac"], 0.9, 0.00006, nrm)
+    lk.new(nrm, b.inputs["Normal"])
+    return m
+
+# v12: albedo clamped deep warm bronze (v11 champagne washed pale);
+# lower roughness + stronger anisotropy = directional streak highlight
+# instead of flat diffuse wash. Underside gets its own darker bronze.
+BLADE = anodised("AluBronzeBlade", (0.11,0.075,0.048), (0.32,0.23,0.15),
+                 0.36, 0.52, brush_scale=300, metallic=0.74, aniso=0.65, edge_wear=0.10,
+                 micro_grain=0.12)
+BLADE_UNDER = anodised("AluBronzeUnder", (0.065,0.042,0.026), (0.19,0.125,0.075),
+                       0.44, 0.60, brush_scale=300, metallic=0.70, aniso=0.55,
+                       edge_wear=0.04, micro_grain=0.12)
+FRAME = anodised("AluBronzeDark", (0.11,0.088,0.068), (0.26,0.215,0.175),
+                 0.38, 0.55, brush_scale=420, metallic=0.85, aniso=0.35, edge_wear=0.16,
+                 patina=1.0)
+STEEL = anodised("Steel", (0.28,0.29,0.30), (0.52,0.53,0.54),
+                 0.28, 0.42, brush_scale=500, metallic=0.95, aniso=0.3, edge_wear=0.05)
+BLACKMETAL = anodised("BlackMetal", (0.02,0.02,0.021), (0.055,0.055,0.058),
+                      0.45, 0.6, brush_scale=380, metallic=0.8, aniso=0.25, edge_wear=0.2)
+
+# oak (bench top slats): grain along X
+m, nd, lk = mat("Oak"); b = bsdf(nd)
+vecg = texcoord(nd, lk, (0.35, 26.0, 26.0))
+gn = noise(nd, lk, vecg, 2.4, 5.0, 0.85)
+col = ramp2(nd, lk, gn.outputs["Fac"], (0.09,0.052,0.026), (0.26,0.165,0.09), 0.25, 0.75)
+oi = nd.new("ShaderNodeObjectInfo")
+col = mixrgb(nd, lk, 1.0, col,
+             maprange(nd, lk, oi.outputs["Random"], 0, 1, 0.9, 1.1), "MULTIPLY")
+lk.new(col, b.inputs["Base Color"])
+lk.new(maprange(nd, lk, gn.outputs["Fac"], 0.25, 0.75, 0.42, 0.58), b.inputs["Roughness"])
+nrm = bump(nd, lk, gn.outputs["Fac"], 0.55, 0.00025)
+pn = noise(nd, lk, texcoord(nd, lk, (700,700,700)), 2.0, 2.0, 0.8)
+nrm = bump(nd, lk, pn.outputs["Fac"], 0.6, 0.0001, nrm)
+lk.new(nrm, b.inputs["Normal"])
+OAK = m
+
+# linen cushion: woven cross-hatch bump, sheen
+m, nd, lk = mat("Linen"); b = bsdf(nd)
+vec = texcoord(nd, lk)
+n1 = noise(nd, lk, vec, 2.0, 4.0, 0.75)
+linen_col = ramp2(nd, lk, n1.outputs["Fac"], (0.16,0.13,0.095), (0.33,0.28,0.215))
+b.inputs["Roughness"].default_value = 0.92
+try:
+    b.inputs["Sheen Weight"].default_value = 0.25
+    b.inputs["Sheen Roughness"].default_value = 0.6
+    b.inputs["Sheen Color"].default_value = (0.75,0.71,0.64,1)
+except KeyError: pass
+wv = nd.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "X"
+wv.inputs["Scale"].default_value = 95.0
+wv.inputs["Distortion"].default_value = 2.0
+wv.inputs["Detail"].default_value = 2.0
+lk.new(vec, wv.inputs["Vector"])
+wv2 = nd.new("ShaderNodeTexWave"); wv2.wave_type = "BANDS"; wv2.bands_direction = "Y"
+wv2.inputs["Scale"].default_value = 95.0
+wv2.inputs["Distortion"].default_value = 2.0
+wv2.inputs["Detail"].default_value = 2.0
+lk.new(vec, wv2.inputs["Vector"])
+weave = mathop(nd, lk, "MULTIPLY", wv.outputs["Fac"], wv2.outputs["Fac"])
+thread = noise(nd, lk, texcoord(nd, lk, (70,70,70)), 3.0, 3.0, 0.85)
+linen_col = mixrgb(nd, lk, 1.0, linen_col,
+                   maprange(nd, lk, weave, 0.0, 0.55, 0.78, 1.14), "MULTIPLY")
+linen_col = mixrgb(nd, lk, 1.0, linen_col,
+                   maprange(nd, lk, thread.outputs["Fac"], 0.2, 0.8, 0.88, 1.10), "MULTIPLY")
+lk.new(linen_col, b.inputs["Base Color"])
+lk.new(bump(nd, lk, weave, 1.0, 0.00045), b.inputs["Normal"])
+LINEN = m
+
+# rug: flat weave, warm greige with border handled by geometry strips
+m, nd, lk = mat("Rug"); b = bsdf(nd)
+vec = texcoord(nd, lk)
+n1 = noise(nd, lk, vec, 3.0, 5.0, 0.8)
+lk.new(ramp2(nd, lk, n1.outputs["Fac"], (0.14,0.115,0.09), (0.27,0.23,0.185)),
+       b.inputs["Base Color"])
+b.inputs["Roughness"].default_value = 0.96
+try:
+    b.inputs["Sheen Weight"].default_value = 0.4
+    b.inputs["Sheen Roughness"].default_value = 0.7
+except KeyError: pass
+fn = noise(nd, lk, texcoord(nd, lk, (1400,1400,1400)), 2.0, 2.0, 0.85)
+lk.new(bump(nd, lk, fn.outputs["Fac"], 0.9, 0.0002), b.inputs["Normal"])
+RUG = m
+THROW = surface("ThrowRust", (0.10,0.036,0.021), (0.23,0.082,0.048), 0.94, 0.98,
+                big=3.0, mid=14.0, fine=240, bump_str=1.0, bump_dist=0.0005)
+RUGBORDER = surface("RugBorder", (0.055,0.042,0.03), (0.11,0.088,0.064), 0.94, 0.98,
+                    big=3.0, mid=8.0, fine=1200, bump_str=0.8, bump_dist=0.0002)
+
+# daylight backdrop: blown-out sky gradient, soft luminance drift, no shapes
+m, nd, lk = mat("DaylightGlow")
+out = nd["Material Output"]
+em = nd.new("ShaderNodeEmission")
+tc = nd.new("ShaderNodeTexCoord")
+sep = nd.new("ShaderNodeSeparateXYZ")
+# v11: UV gradient (v10 Object-Z was constant on a flat plane = flat bands);
+# warm horizon low, desaturated sky high, as a real blown-out exterior reads
+lk.new(tc.outputs["UV"], sep.inputs["Vector"])
+grad = sep.outputs["Y"]
+col = ramp2(nd, lk, grad, (0.92,0.85,0.74), (0.71,0.79,0.92), 0.04, 0.96)
+cn = noise(nd, lk, texcoord(nd, lk, (0.35,0.35,0.35)), 1.6, 3.0, 0.7)
+drift = maprange(nd, lk, cn.outputs["Fac"], 0.2, 0.8, 0.86, 1.10)
+col = mixrgb(nd, lk, 1.0, col, drift, "MULTIPLY")
+lk.new(col, em.inputs["Color"])
+em.inputs["Strength"].default_value = 0.60
+lk.new(em.outputs["Emission"], out.inputs["Surface"])
+GLOW = m
+
+# glass: fresnel transparent/glossy, faint interior reflection
+m, nd, lk = mat("Glass")
+out = nd["Material Output"]
+tr = nd.new("ShaderNodeBsdfTransparent")
+tr.inputs["Color"].default_value = (0.96,0.98,1.0,1)
+gl = nd.new("ShaderNodeBsdfGlossy")
+gl.inputs["Color"].default_value = (0.9,0.93,0.96,1)
+# v11: faint cleaning-smudge roughness variation so the interior
+# reflection streaks unevenly instead of a perfect CG mirror sheet
+sm_n = noise(nd, lk, texcoord(nd, lk, (1.6,1.6,1.6)), 2.4, 4.0, 0.75)
+lk.new(maprange(nd, lk, sm_n.outputs["Fac"], 0.25, 0.75, 0.045, 0.14),
+       gl.inputs["Roughness"])
+fr = nd.new("ShaderNodeFresnel"); fr.inputs["IOR"].default_value = 1.52
+fscale = mathop(nd, lk, "MULTIPLY", fr.outputs["Fac"], 0.95)
+mixs = nd.new("ShaderNodeMixShader")
+lk.new(fscale, mixs.inputs["Fac"])
+lk.new(tr.outputs["BSDF"], mixs.inputs[1])
+lk.new(gl.outputs["BSDF"], mixs.inputs[2])
+lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
+GLASS = m
+
+def canopy_mat(name, col_rgb, strength, alpha_max, scale, seed_loc):
+    """v11 exterior depth layer: soft fractal-alpha foliage mass, backlit,
+    low contrast against sky - parallax behind blades/glass, no hard shapes."""
+    m, nd, lk = mat(name)
+    out = nd["Material Output"]
+    tr = nd.new("ShaderNodeBsdfTransparent")
+    em = nd.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (*col_rgb, 1)
+    em.inputs["Strength"].default_value = strength
+    tc = nd.new("ShaderNodeTexCoord")
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale*0.72, 1)
+    mp.inputs["Location"].default_value = seed_loc
+    lk.new(tc.outputs["UV"], mp.inputs["Vector"])
+    cn = noise(nd, lk, mp.outputs["Vector"], 2.6, 5.0, 0.82)
+    a = maprange(nd, lk, cn.outputs["Fac"], 0.40, 0.64, 0.0, alpha_max)
+    # fade alpha at plane borders so no rectangle edge can ever read
+    sep = nd.new("ShaderNodeSeparateXYZ")
+    lk.new(tc.outputs["UV"], sep.inputs["Vector"])
+    ex = maprange(nd, lk, sep.outputs["X"], 0.0, 0.16, 0.0, 1.0)
+    ex2 = maprange(nd, lk, sep.outputs["X"], 0.84, 1.0, 1.0, 0.0)
+    ey = maprange(nd, lk, sep.outputs["Y"], 0.0, 0.20, 0.0, 1.0)
+    ey2 = maprange(nd, lk, sep.outputs["Y"], 0.80, 1.0, 1.0, 0.0)
+    for f in (ex, ex2, ey, ey2):
+        a = mathop(nd, lk, "MULTIPLY", a, f)
+    mixs = nd.new("ShaderNodeMixShader")
+    lk.new(a, mixs.inputs["Fac"])
+    lk.new(tr.outputs["BSDF"], mixs.inputs[1])
+    lk.new(em.outputs["Emission"], mixs.inputs[2])
+    lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+CANOPY_FAR = canopy_mat("CanopyFar", (0.42,0.48,0.38), 0.52, 0.42, 2.0, (3.7,1.2,0))
+CANOPY_NEAR = canopy_mat("CanopyNear", (0.30,0.37,0.26), 0.50, 0.50, 2.8, (8.1,4.4,0))
+
+# v11 interior reflector: glossy-rays only, behind camera - gives the glass
+# a natural room reflection (soft bright window mass left, warm wall right)
+m, nd, lk = mat("RoomReflector")
+out = nd["Material Output"]
+em = nd.new("ShaderNodeEmission")
+tc = nd.new("ShaderNodeTexCoord")
+sep = nd.new("ShaderNodeSeparateXYZ")
+lk.new(tc.outputs["UV"], sep.inputs["Vector"])
+col = ramp2(nd, lk, sep.outputs["X"], (1.15,1.08,0.96), (0.52,0.47,0.41), 0.08, 0.92)
+vert = maprange(nd, lk, sep.outputs["Y"], 0.0, 1.0, 0.72, 1.12)
+col = mixrgb(nd, lk, 1.0, col, vert, "MULTIPLY")
+lk.new(col, em.inputs["Color"])
+em.inputs["Strength"].default_value = 0.55
+lk.new(em.outputs["Emission"], out.inputs["Surface"])
+REFLECTOR = m
+
+# v11 jamb dust film: UV-faded noise alpha, strongest at the corner (u=0),
+# dying along the jamb and with height - accumulated, non-repeating
+def dust_film_mat(name, seed_loc, strength, v_end=0.12):
+    m, nd, lk = mat(name)
+    out = nd["Material Output"]
+    tr = nd.new("ShaderNodeBsdfTransparent")
+    df = nd.new("ShaderNodeBsdfDiffuse")
+    df.inputs["Color"].default_value = (0.46,0.42,0.36,1)
+    df.inputs["Roughness"].default_value = 1.0
+    tc = nd.new("ShaderNodeTexCoord")
+    sep = nd.new("ShaderNodeSeparateXYZ")
+    lk.new(tc.outputs["UV"], sep.inputs["Vector"])
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (3.0, 9.0, 1)
+    mp.inputs["Location"].default_value = seed_loc
+    lk.new(tc.outputs["UV"], mp.inputs["Vector"])
+    dn = noise(nd, lk, mp.outputs["Vector"], 3.2, 5.0, 0.85)
+    a = maprange(nd, lk, dn.outputs["Fac"], 0.34, 0.78, 0.25, 1.0)
+    u_fade = maprange(nd, lk, sep.outputs["X"], 0.0, 1.0, 1.0, 0.0)
+    u_fade = mathop(nd, lk, "POWER", u_fade, 1.8)
+    v_fade = maprange(nd, lk, sep.outputs["Y"], 0.0, 1.0, 1.0, v_end)
+    a = mathop(nd, lk, "MULTIPLY", a, u_fade)
+    a = mathop(nd, lk, "MULTIPLY", a, v_fade)
+    a = mathop(nd, lk, "MULTIPLY", a, strength)
+    mixs = nd.new("ShaderNodeMixShader")
+    lk.new(a, mixs.inputs["Fac"])
+    lk.new(tr.outputs["BSDF"], mixs.inputs[1])
+    lk.new(df.outputs["BSDF"], mixs.inputs[2])
+    lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+DUST_FILM_L = dust_film_mat("DustFilmL", (1.3,7.9,0), 0.34)
+DUST_FILM_R = dust_film_mat("DustFilmR", (5.6,2.2,0), 0.30)
+DUST_FILM_B = dust_film_mat("DustFilmB", (9.4,4.8,0), 0.26, v_end=0.85)
+DUST_FILM_S = dust_film_mat("DustFilmS", (4.1,8.6,0), 0.22, v_end=0.85)
+# settled dust specks/patches (merged mesh, three alpha tiers)
+def dust_speck_mat(name, alpha):
+    m, nd, lk = mat(name)
+    b = bsdf(nd)
+    b.inputs["Base Color"].default_value = (0.50,0.46,0.40,1)
+    b.inputs["Roughness"].default_value = 1.0
+    b.inputs["Alpha"].default_value = alpha
+    return m
+DUST_TIERS = [dust_speck_mat("DustSpeckA", 0.20),
+              dust_speck_mat("DustSpeckB", 0.34),
+              dust_speck_mat("DustSpeckC", 0.48)]
+
+# soft radial contact AO (normalized object coords, ellipse via plane scale)
+def make_contact(name, strength):
+    m, nd, lk = mat(name)
+    out = nd["Material Output"]
+    tr = nd.new("ShaderNodeBsdfTransparent")
+    df = nd.new("ShaderNodeBsdfDiffuse")
+    df.inputs["Color"].default_value = (0.02,0.018,0.016,1)
+    df.inputs["Roughness"].default_value = 1.0
+    tc = nd.new("ShaderNodeTexCoord")
+    sep = nd.new("ShaderNodeSeparateXYZ")
+    lk.new(tc.outputs["Object"], sep.inputs["Vector"])
+    r2 = mathop(nd, lk, "ADD",
+                mathop(nd, lk, "MULTIPLY", sep.outputs["X"], sep.outputs["X"]),
+                mathop(nd, lk, "MULTIPLY", sep.outputs["Y"], sep.outputs["Y"]))
+    rad = mathop(nd, lk, "SQRT", r2)
+    ao_fac = maprange(nd, lk, rad, 0.04, 0.50, strength, 0.0)
+    ao_fac = mathop(nd, lk, "POWER", ao_fac, 1.35)  # tighter core, feathered rim
+    mixs = nd.new("ShaderNodeMixShader")
+    lk.new(ao_fac, mixs.inputs["Fac"])
+    lk.new(tr.outputs["BSDF"], mixs.inputs[1])
+    lk.new(df.outputs["BSDF"], mixs.inputs[2])
+    lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+def make_grad_ao(name, strength):
+    """Linear contact AO along UV v (0=strong), noise-broken so the
+    falloff never reads as a painted band."""
+    m, nd, lk = mat(name)
+    out = nd["Material Output"]
+    tr = nd.new("ShaderNodeBsdfTransparent")
+    df = nd.new("ShaderNodeBsdfDiffuse")
+    df.inputs["Color"].default_value = (0.02,0.018,0.016,1)
+    df.inputs["Roughness"].default_value = 1.0
+    tc = nd.new("ShaderNodeTexCoord")
+    sep = nd.new("ShaderNodeSeparateXYZ")
+    lk.new(tc.outputs["UV"], sep.inputs["Vector"])
+    a = maprange(nd, lk, sep.outputs["Y"], 0.0, 1.0, 1.0, 0.0)
+    a = mathop(nd, lk, "POWER", a, 1.7)
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (14.0, 3.0, 1)
+    mp.inputs["Location"].default_value = (3.7, 8.1, 0)
+    lk.new(tc.outputs["UV"], mp.inputs["Vector"])
+    gn = noise(nd, lk, mp.outputs["Vector"], 2.6, 3.0, 0.8)
+    a = mathop(nd, lk, "MULTIPLY", a,
+               maprange(nd, lk, gn.outputs["Fac"], 0.15, 0.85, 0.80, 1.12))
+    a = mathop(nd, lk, "MULTIPLY", a, strength)
+    mixs = nd.new("ShaderNodeMixShader")
+    lk.new(a, mixs.inputs["Fac"])
+    lk.new(tr.outputs["BSDF"], mixs.inputs[1])
+    lk.new(df.outputs["BSDF"], mixs.inputs[2])
+    lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
+    return m
+
+GRAD_AO_BASE = make_grad_ao("GradAOBase", 0.42)    # slat panel foot
+GRAD_AO_FLOOR = make_grad_ao("GradAOFloor", 0.38)  # floor along panel
+CONTACT = make_contact("ContactAO", 0.66)        # bench feet
+CONTACT_SOFT = make_contact("ContactAOSoft", 0.46)  # cushions/throw on slats
+
+# ---------------- geometry helpers ----------------
+def finish(ob, material=None, bevel=0.0, smooth=False):
+    if material: ob.data.materials.append(material)
+    if bevel > 0:
+        mod = ob.modifiers.new("bev", "BEVEL")
+        mod.width = bevel; mod.segments = 3
+        mod.limit_method = "ANGLE"
+    if smooth:
+        for p in ob.data.polygons: p.use_smooth = True
+        try:
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.shade_auto_smooth(angle=math.radians(38))
+        except Exception:
+            pass
+    return ob
+
+def box(name, loc, dims, material, bevel=0.0015, rot=(0,0,0)):
+    bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
+    ob = bpy.context.object; ob.name = name
+    ob.dimensions = dims
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(ob, material, bevel)
+
+def cyl(name, loc, radius, depth, material, rot=(0,0,0), verts=28, bevel=0.0):
+    bpy.ops.mesh.primitive_cylinder_add(location=loc, rotation=rot,
+                                        radius=radius, depth=depth, vertices=verts)
+    ob = bpy.context.object; ob.name = name
+    return finish(ob, material, bevel, smooth=True)
+
+def plane(name, loc, size, material, rot=(0,0,0)):
+    bpy.ops.mesh.primitive_plane_add(location=loc, rotation=rot)
+    ob = bpy.context.object; ob.name = name
+    ob.dimensions = (size[0], size[1], 0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(ob, material)
+
+def contact_plane(name, loc, size, material, rotz=0.0):
+    """Unit plane scaled (not applied) so CONTACT radial coords stay normalized."""
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=loc)
+    ob = bpy.context.object; ob.name = name
+    ob.scale = (size[0], size[1], 1.0)
+    ob.rotation_euler = (0, 0, rotz)
+    ob.data.materials.append(material)
+    ob.visible_shadow = False
+    return ob
+
+def screw(name, x, y, z, r=0.0042):
+    """Countersunk Phillips screw facing -Y (into room)."""
+    cyl(name, (x, y, z), r, 0.0016, STEEL, rot=(math.radians(90),0,0), verts=24)
+    cyl(name+"seat", (x, y+0.0012, z), r*1.35, 0.0012, DARKJOINT,
+        rot=(math.radians(90),0,0), verts=24)
+    box(name+"slotA", (x, y-0.0007, z), (r*1.45, 0.0008, r*0.34), DARKJOINT, bevel=0)
+    box(name+"slotB", (x, y-0.0007, z), (r*0.34, 0.0008, r*1.45), DARKJOINT, bevel=0)
+
+# ---------------- room shell ----------------
+# Wall face y=0, room y<0. Panel opening x 0.10..2.00, z 0.30..2.72
+PX0, PX1, PZ0, PZ1 = 0.10, 2.00, 0.30, 2.72
+CEIL_Z = 2.95
+# copy wall left (panelled, shadow-gap joints)
+box("WallLeftA", (-2.10, 0.06, CEIL_Z/2), (2.4, 0.12, CEIL_Z), PLASTER, bevel=0)
+box("WallLeftB", (-0.42, 0.06, CEIL_Z/2), (0.94, 0.12, CEIL_Z), PLASTER, bevel=0)  # spans -0.89..0.05
+box("JointV1", (-0.895, 0.012, CEIL_Z/2), (0.006, 0.02, CEIL_Z), DARKJOINT, bevel=0)
+box("JointH", (-1.55, 0.012, 2.62), (3.5, 0.02, 0.006), DARKJOINT, bevel=0)
+# wall right of panel + lintel + below-sill wall
+box("WallRight", (2.28, 0.06, CEIL_Z/2), (0.56, 0.12, CEIL_Z), PLASTER, bevel=0)
+box("WallLintel", ((PX0+PX1)/2, 0.06, (PZ1+CEIL_Z)/2), (PX1-PX0-0.02, 0.12, CEIL_Z-PZ1), PLASTER, bevel=0)
+box("WallBelow", ((PX0+PX1)/2, 0.06, PZ0/2), (PX1-PX0-0.02, 0.12, PZ0), PLASTER, bevel=0)  # butts between reveals, no coplanar overlap
+# right return wall (depth, corner)
+box("WallSideR", (2.56, -1.9, CEIL_Z/2), (0.12, 3.9, CEIL_Z), PLASTER2, bevel=0)
+box("JointSide", (2.495, -1.15, CEIL_Z/2), (0.02, 0.006, CEIL_Z), DARKJOINT, bevel=0)
+# ceiling + perimeter shadow gap + downlights (off, trim only)
+box("Ceiling", (-0.4, -2.0, CEIL_Z+0.05), (6.2, 4.2, 0.1), CEIL, bevel=0)
+box("CeilGapB", (-0.4, -0.035, CEIL_Z-0.012), (6.2, 0.03, 0.024), DARKJOINT, bevel=0)
+box("CeilGapR", (2.465, -2.0, CEIL_Z-0.012), (0.03, 4.2, 0.024), DARKJOINT, bevel=0)
+for i, dx in enumerate((-1.7, 0.15, 1.7)):
+    cyl(f"Downlight{i}", (dx, -1.05, CEIL_Z-0.004), 0.045, 0.012, BLACKMETAL, verts=32)
+    cyl(f"DownlightLens{i}", (dx, -1.05, CEIL_Z-0.011), 0.036, 0.004, CEIL, verts=32)
+# recessed skirting shadow gap
+box("SkirtL", (-0.675, -0.006, 0.03), (5.35, 0.018, 0.06), DARKJOINT, bevel=0)
+box("SkirtR", (2.28, -0.006, 0.03), (0.56, 0.018, 0.06), DARKJOINT, bevel=0)
+box("SkirtSide", (2.494, -1.9, 0.03), (0.018, 3.9, 0.06), DARKJOINT, bevel=0)
+# wall outlet on copy wall (scale cue, low + subtle)
+box("OutletPlate", (-2.15, -0.008, 0.32), (0.086, 0.012, 0.086), CEIL, bevel=0.004)
+for i, dz in enumerate((-0.02, 0.02)):
+    box(f"OutletSock{i}", (-2.15, -0.015, 0.32+dz), (0.026, 0.004, 0.024), FRAME, bevel=0.002)
+
+# floor: grout bed + individual honed tiles with bevel + slight height jitter
+box("GroutBed", (-0.4, -2.0, -0.012), (6.4, 4.3, 0.02), GROUT, bevel=0)
+TILE_S = 0.6
+for ix in range(-5, 5):
+    for iy in range(-7, 1):
+        cx = ix * TILE_S + 0.31
+        cy = iy * TILE_S + 0.31
+        if cx > 2.62 or cy > 0.05: continue
+        # v11: per-tile bevel width, mortar gap, lippage and micro-tilt -
+        # no two joints catch the sun bars identically
+        jitter = rng11.uniform(-0.0007, 0.0007)
+        inset_x = rng11.uniform(0.0030, 0.0068)
+        inset_y = rng11.uniform(0.0030, 0.0068)
+        bev = rng11.uniform(0.0007, 0.0021)
+        tilt = (math.radians(rng11.uniform(-0.045, 0.045)),
+                math.radians(rng11.uniform(-0.045, 0.045)),
+                math.radians(rng11.uniform(-0.06, 0.06)))
+        box(f"Tile{ix}_{iy}", (cx + rng11.uniform(-0.0008, 0.0008),
+                               cy + rng11.uniform(-0.0008, 0.0008),
+                               0.002 + jitter),
+            (TILE_S-inset_x, TILE_S-inset_y, 0.012), TILE, bevel=bev, rot=tilt)
+# rug corner foreground-left
+
+# ---------------- louver panel ----------------
+# deep reveal
+box("RevealL", (0.08, 0.10, CEIL_Z/2), (0.06, 0.20, CEIL_Z), PLASTER, bevel=0)  # x 0.05..0.11 flush filler
+box("RevealR", (1.995, 0.10, CEIL_Z/2), (0.010, 0.20, CEIL_Z), PLASTER, bevel=0)  # x 1.99..2.00 butt filler, no coplanar overlap with lintel (v9 black tab)
+box("RevealT", ((PX0+PX1)/2, 0.09, PZ1+0.01), (PX1-PX0+0.06, 0.20, 0.04), PLASTER2, bevel=0)
+# opaque perimeter baffle behind frame: daylight can only enter through blades
+box("SealL", (PX0+0.03, 0.13, (PZ0+PZ1)/2), (0.06, 0.18, PZ1-PZ0-0.04), FRAME, bevel=0)
+box("SealR", (PX1-0.03, 0.13, (PZ0+PZ1)/2), (0.06, 0.18, PZ1-PZ0-0.04), FRAME, bevel=0)
+box("SealT", ((PX0+PX1)/2, 0.13, PZ1-0.04), (PX1-PX0-0.04, 0.18, 0.04), FRAME, bevel=0)
+box("SealB", ((PX0+PX1)/2, 0.13, PZ0+0.04), (PX1-PX0-0.04, 0.18, 0.04), FRAME, bevel=0)
+# stone sill ledge with drip groove
+box("Sill", ((PX0+PX1)/2, -0.02, PZ0-0.018), (PX1-PX0+0.05, 0.19, 0.036), SILL, bevel=0.004)
+box("SillDrip", ((PX0+PX1)/2, -0.105, PZ0-0.040), (PX1-PX0+0.02, 0.012, 0.008), DARKJOINT, bevel=0)
+# gasket shadow line around frame
+box("GasketT", ((PX0+PX1)/2, -0.004, PZ1-0.006), (PX1-PX0+0.02, 0.02, 0.014), RUBBER, bevel=0)
+box("GasketB", ((PX0+PX1)/2, -0.004, PZ0+0.006), (PX1-PX0+0.02, 0.02, 0.014), RUBBER, bevel=0)
+box("GasketL", (PX0+0.006, -0.004, (PZ0+PZ1)/2), (0.014, 0.02, PZ1-PZ0), RUBBER, bevel=0)
+box("GasketR", (PX1-0.006, -0.004, (PZ0+PZ1)/2), (0.014, 0.02, PZ1-PZ0), RUBBER, bevel=0)
+
+FY = 0.045          # frame centre depth (front face y=0.0)
+FD = 0.09           # frame depth
+FW = 0.062          # frame member width
+# outer frame: stiles, head, sill rail, centre mullion
+box("FrameL", (PX0+FW/2+0.008, FY, (PZ0+PZ1)/2), (FW, FD, PZ1-PZ0-0.016), FRAME, bevel=0.003)
+box("FrameR", (PX1-FW/2-0.008, FY, (PZ0+PZ1)/2), (FW, FD, PZ1-PZ0-0.016), FRAME, bevel=0.003)
+box("FrameT", ((PX0+PX1)/2, FY, PZ1-FW/2-0.008), (PX1-PX0-0.016, FD, FW), FRAME, bevel=0.003)
+box("FrameB", ((PX0+PX1)/2, FY, PZ0+FW/2+0.008), (PX1-PX0-0.016, FD, FW), FRAME, bevel=0.003)
+MULL_X = (PX0+PX1)/2
+box("Mullion", (MULL_X, FY, (PZ0+PZ1)/2), (0.052, FD-0.012, PZ1-PZ0-2*FW-0.02), FRAME, bevel=0.003)
+# frame face step detail (extrusion lip)
+for nm, loc, dims in [
+    ("LipL", (PX0+FW+0.012, 0.012, (PZ0+PZ1)/2), (0.010, 0.026, PZ1-PZ0-2*FW)),
+    ("LipR", (PX1-FW-0.012, 0.012, (PZ0+PZ1)/2), (0.010, 0.026, PZ1-PZ0-2*FW)),
+    ("LipT", ((PX0+PX1)/2, 0.012, PZ1-FW-0.012), (PX1-PX0-2*FW, 0.026, 0.010)),
+    ("LipB", ((PX0+PX1)/2, 0.012, PZ0+FW+0.012), (PX1-PX0-2*FW, 0.026, 0.010)),
+]:
+    box(nm, loc, dims, FRAME, bevel=0.0015)
+# frame screws (seated, on face)
+for sx in (PX0+FW/2+0.008, PX1-FW/2-0.008):
+    for sz in (PZ0+0.28, (PZ0+PZ1)/2, PZ1-0.28):
+        screw(f"Scr{sx:.2f}_{sz:.2f}", sx, -0.0012, sz)
+for sx in (PX0+0.35, PX1-0.35):
+    screw(f"ScrT{sx:.2f}", sx, -0.0012, PZ1-FW/2-0.008)
+    screw(f"ScrB{sx:.2f}", sx, -0.0012, PZ0+FW/2+0.008)
+
+# bays
+BAYS = [(PX0+FW+0.018, MULL_X-0.028), (MULL_X+0.028, PX1-FW-0.018)]
+BZ0, BZ1 = PZ0+FW+0.018, PZ1-FW-0.018
+BLADE_Y = 0.055
+CHORD = 0.172
+PITCH = 0.138
+ang = math.radians(BLADE_DEG)
+
+def blade_mesh(name, width):
+    """Aerofoil-ish lens profile extruded along X, slight camber."""
+    seg = 14
+    prof = []
+    for i in range(seg+1):            # top surface, front(-y) to back(+y)
+        t = i/seg
+        y = -CHORD/2 + CHORD*t
+        z = 0.0075*math.sin(math.pi*t**0.85) + 0.004*math.sin(math.pi*t)
+        prof.append((y, z))
+    for i in range(seg, -1, -1):      # bottom surface back to front
+        t = i/seg
+        y = -CHORD/2 + CHORD*t
+        z = -0.0055*math.sin(math.pi*t**0.9) + 0.004*math.sin(math.pi*t)
+        prof.append((y, z))
+    n = len(prof)
+    verts, faces = [], []
+    for x in (-width/2, width/2):
+        for (y, z) in prof:
+            verts.append((x, y, z))
+    for i in range(n):
+        j = (i+1) % n
+        faces.append((i, j, j+n, i+n))
+    faces.append(tuple(range(n-1, -1, -1)))
+    faces.append(tuple(range(n, 2*n)))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    finish(ob, BLADE, bevel=0.0012, smooth=True)
+    ob.data.materials.append(BLADE_UNDER)
+    for fi in range(seg, 2*seg):   # bottom profile faces
+        ob.data.polygons[fi].material_index = 1
+    return ob
+
+z_start = BZ0 + 0.072
+n_blades = int((BZ1-0.072-z_start)//PITCH)+1
+for bi, (bx0, bx1) in enumerate(BAYS):
+    bw = bx1-bx0
+    cx = (bx0+bx1)/2
+    # side channels: web + front/back lips (U profile read)
+    for side, chx in (("L", bx0+0.011), ("R", bx1-0.011)):
+        box(f"ChanWeb{bi}{side}", (chx, BLADE_Y, (BZ0+BZ1)/2),
+            (0.008, 0.105, BZ1-BZ0), FRAME, bevel=0.0015)
+        lipx = chx + (0.013 if side == "L" else -0.013)
+        box(f"ChanLipF{bi}{side}", (lipx, BLADE_Y-0.048, (BZ0+BZ1)/2),
+            (0.034, 0.007, BZ1-BZ0), FRAME, bevel=0.0015)
+        box(f"ChanLipB{bi}{side}", (lipx, BLADE_Y+0.048, (BZ0+BZ1)/2),
+            (0.034, 0.007, BZ1-BZ0), FRAME, bevel=0.0015)
+        # channel fixing screws on front lip
+        for sz in (BZ0+0.22, (BZ0+BZ1)/2, BZ1-0.22):
+            screw(f"ChanScr{bi}{side}{sz:.2f}", lipx, BLADE_Y-0.0525, sz, r=0.0034)
+    for i in range(n_blades):
+        z = z_start + i*PITCH
+        bl = blade_mesh(f"Blade{bi}_{i:02d}", bw-0.030)
+        bl.location = (cx, BLADE_Y + random.uniform(-0.0012, 0.0012),
+                       z + random.uniform(-0.0012, 0.0012))
+        bl.rotation_euler = (ang + math.radians(random.uniform(-0.8, 0.8)), 0, 0)
+        # pivot caps + pins into channels
+        for side, px in (("L", bx0+0.020), ("R", bx1-0.020)):
+            cyl(f"Pivot{bi}{side}{i:02d}", (px, BLADE_Y, z), 0.0135, 0.010,
+                BLACKMETAL, rot=(0, math.radians(90), 0), verts=24)
+            cyl(f"Pin{bi}{side}{i:02d}", (px + (0.008 if side=="L" else -0.008), BLADE_Y, z),
+                0.0045, 0.018, STEEL, rot=(0, math.radians(90), 0), verts=16)
+    box(f"Headrail{bi}", (cx, BLADE_Y-0.018, BZ1-0.032), (bw-0.01, 0.075, 0.064), FRAME, bevel=0.003)
+    box(f"BotRail{bi}", (cx, BLADE_Y-0.018, BZ0+0.028), (bw-0.01, 0.075, 0.056), FRAME, bevel=0.003)
+    # tilt linkage bar near mullion side, link arms to blade front edges
+    link_x = bx1-0.055 if bi == 0 else bx0+0.055
+    front_y = BLADE_Y - (CHORD/2)*math.cos(ang) - 0.016
+    front_dz = -(CHORD/2)*math.sin(ang)
+    box(f"TiltBar{bi}", (link_x, front_y, z_start+front_dz+(n_blades-1)*PITCH/2),
+        (0.016, 0.005, (n_blades-1)*PITCH+0.05), FRAME, bevel=0.0015)
+    for i in range(n_blades):
+        z = z_start + i*PITCH + front_dz
+        box(f"LinkArm{bi}_{i:02d}", (link_x, front_y+0.009, z+0.004),
+            (0.010, 0.020, 0.004), STEEL, bevel=0.001,
+            rot=(math.radians(-18), 0, 0))
+        cyl(f"LinkPin{bi}_{i:02d}", (link_x, front_y-0.001, z+0.004), 0.0032, 0.008,
+            STEEL, rot=(math.radians(90),0,0), verts=14)
+
+# control lever on right stile: escutcheon, boss, lever arm, grip
+LX, LZ = PX1-FW/2-0.008, 1.12
+box("LeverPlate", (LX, -0.004, LZ), (0.034, 0.008, 0.11), FRAME, bevel=0.003)
+screw("LeverScrT", LX, -0.0092, LZ+0.042, r=0.0032)
+screw("LeverScrB", LX, -0.0092, LZ-0.042, r=0.0032)
+cyl("LeverBoss", (LX, -0.016, LZ), 0.013, 0.018, BLACKMETAL,
+    rot=(math.radians(90),0,0), verts=24)
+box("LeverArm", (LX-0.008, -0.030, LZ-0.045), (0.013, 0.010, 0.105), BLACKMETAL,
+    bevel=0.003, rot=(0, math.radians(9), 0))
+cyl("LeverGrip", (LX-0.0165, -0.032, LZ-0.098), 0.0105, 0.052, OAK,
+    rot=(math.radians(90),0,0), verts=24)
+
+# ---------------- v11 jamb dust (film strips + settled specks) ----------------
+def uv_quad(name, corners, material):
+    """corners: 4 xyz with UV (0,0)(1,0)(1,1)(0,1); u=0 is the dusty corner."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(corners, [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name="UVMap")
+    for loop, co in zip(me.loops, [(0,0),(1,0),(1,1),(0,1)]):
+        uv.data[loop.index].uv = co
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.data.materials.append(material)
+    ob.visible_shadow = False
+    return ob
+
+# right jamb inner face (camera-visible), dust at back corner, fading front/up
+RX = PX1-0.008-FW-0.0006
+uv_quad("DustFilmRjamb",
+        [(RX, 0.090, 0.372), (RX, 0.004, 0.372),
+         (RX, 0.004, 1.50), (RX, 0.090, 1.50)], DUST_FILM_R)
+# mullion left face
+MX = MULL_X-0.026-0.0006
+uv_quad("DustFilmMull",
+        [(MX, 0.086, 0.372), (MX, 0.006, 0.372),
+         (MX, 0.006, 1.28), (MX, 0.086, 1.28)], DUST_FILM_L)
+# left jamb inner face (grazing, completeness)
+LX2 = PX0+0.008+FW+0.0006
+uv_quad("DustFilmLjamb",
+        [(LX2, 0.090, 0.372), (LX2, 0.004, 0.372),
+         (LX2, 0.004, 1.42), (LX2, 0.090, 1.42)], DUST_FILM_L)
+# bottom rail top, dust at back junction fading to front arris
+BZ_TOP = PZ0+0.008+FW+0.0006
+uv_quad("DustFilmBotRail",
+        [(PX0+0.07, 0.090, BZ_TOP), (PX0+0.07, 0.002, BZ_TOP),
+         (PX1-0.07, 0.002, BZ_TOP), (PX1-0.07, 0.090, BZ_TOP)], DUST_FILM_B)
+# stone sill top, dust against frame fading to front edge
+uv_quad("DustFilmSill",
+        [(PX0+0.02, 0.000, PZ0+0.0006), (PX0+0.02, -0.112, PZ0+0.0006),
+         (PX1-0.02, -0.112, PZ0+0.0006), (PX1-0.02, 0.000, PZ0+0.0006)],
+        DUST_FILM_S)
+
+# settled specks: one merged mesh per alpha tier, irregular pentagons,
+# clustered in corners with density falling off - never a repeating tile
+_speck_verts = [[], [], []]
+_speck_faces = [[], [], []]
+def speck(center, axis_u, axis_v, r_u, r_v):
+    tier = rng11.choices((0, 1, 2), weights=(0.5, 0.35, 0.15))[0]
+    base = len(_speck_verts[tier])
+    n = 5
+    rot0 = rng11.uniform(0, 6.283)
+    for i in range(n):
+        a = rot0 + i*6.283/n
+        rr = rng11.uniform(0.55, 1.0)
+        p = [center[k] + axis_u[k]*math.cos(a)*r_u*rr
+             + axis_v[k]*math.sin(a)*r_v*rr for k in range(3)]
+        _speck_verts[tier].append(tuple(p))
+    _speck_faces[tier].append(tuple(base+i for i in range(n)))
+
+for _ in range(150):  # sill top, denser at both ends + against frame
+    end = rng11.random() < 0.62
+    x = (rng11.choice((rng11.uniform(PX0+0.02, PX0+0.30),
+                       rng11.uniform(PX1-0.30, PX1-0.02))) if end
+         else rng11.uniform(PX0+0.05, PX1-0.05))
+    y = -0.105 + 0.105*(rng11.random()**1.7)  # bias toward frame
+    speck((x, y, PZ0+0.0009), (1,0,0), (0,1,0),
+          rng11.uniform(0.0016, 0.006), rng11.uniform(0.0012, 0.004))
+for _ in range(110):  # bottom rail top, clustered at stiles/mullion
+    x = rng11.choice((rng11.uniform(PX0+0.08, PX0+0.34),
+                      rng11.uniform(MULL_X-0.16, MULL_X+0.16),
+                      rng11.uniform(PX1-0.34, PX1-0.08)))
+    y = 0.088 - 0.082*(rng11.random()**1.6)
+    speck((x, y, BZ_TOP+0.0003), (1,0,0), (0,1,0),
+          rng11.uniform(0.0016, 0.0055), rng11.uniform(0.0012, 0.0036))
+for _ in range(80):  # right jamb face, low + back-corner biased
+    z = 0.38 + 0.85*(rng11.random()**1.8)
+    y = 0.088 - 0.080*(rng11.random()**1.5)
+    speck((RX-0.0003, y, z), (0,1,0), (0,0,1),
+          rng11.uniform(0.0012, 0.0036), rng11.uniform(0.0018, 0.006))
+for _ in range(60):  # mullion left face, low
+    z = 0.38 + 0.70*(rng11.random()**1.8)
+    y = 0.084 - 0.074*(rng11.random()**1.5)
+    speck((MX-0.0003, y, z), (0,1,0), (0,0,1),
+          rng11.uniform(0.0012, 0.0032), rng11.uniform(0.0018, 0.005))
+for bi, (bx0, bx1) in enumerate(BAYS):  # channel front-lip bottom corners
+    for _ in range(45):
+        x = rng11.choice((rng11.uniform(bx0+0.004, bx0+0.075),
+                          rng11.uniform(bx1-0.075, bx1-0.004)))
+        z = BZ0+0.02 + 0.55*(rng11.random()**1.9)
+        speck((x, BLADE_Y-0.0522, z), (1,0,0), (0,0,1),
+              rng11.uniform(0.0014, 0.004), rng11.uniform(0.0018, 0.0055))
+for tier in range(3):
+    me = bpy.data.meshes.new(f"JambDust{tier}")
+    me.from_pydata(_speck_verts[tier], [], _speck_faces[tier])
+    me.update()
+    ob = bpy.data.objects.new(f"JambDust{tier}", me)
+    bpy.context.collection.objects.link(ob)
+    ob.data.materials.append(DUST_TIERS[tier])
+    ob.visible_shadow = False
+
+# glass + layered exterior depth (v11): sky glow far, two soft canopy
+# masses at different depths for parallax through blade gaps; all shadowless
+glass = plane("Glass", ((PX0+PX1)/2, 0.165, (PZ0+PZ1)/2),
+              (PX1-PX0-0.02, PZ1-PZ0-0.02), GLASS, rot=(math.radians(90),0,0))
+glass.visible_shadow = False
+canopy_far = plane("CanopyFar", (0.72, 1.55, 2.05), (3.4, 2.0), CANOPY_FAR,
+                   rot=(math.radians(90),0,0))
+canopy_near = plane("CanopyNear", (1.45, 0.95, 0.78), (3.0, 1.7), CANOPY_NEAR,
+                    rot=(math.radians(90),0,0))
+for ob in (canopy_far, canopy_near):
+    ob.visible_shadow = False
+    ob.visible_diffuse = False
+glow = plane("DaylightGlow", ((PX0+PX1)/2, 2.05, (PZ0+PZ1)/2),
+             (PX1-PX0+3.4, PZ1-PZ0+2.8), GLOW, rot=(math.radians(90),0,0))
+glow.visible_shadow = False
+glow.visible_diffuse = False
+# glossy-only room reflector behind camera (glass reflection source)
+refl = plane("RoomReflector", (-0.7, -4.85, 1.7), (6.5, 3.4), REFLECTOR,
+             rot=(math.radians(90),0,math.radians(180)))
+refl.visible_camera = False
+refl.visible_diffuse = False
+refl.visible_shadow = False
+refl.visible_transmission = False
+
+# ---------------- bench (scale + interior grounding) ----------------
+BENCH_X0, BENCH_X1, BENCH_Y, BENCH_H = 0.28, 1.92, -0.42, 0.40
+# oak slatted top
+for i in range(5):
+    sy = BENCH_Y - 0.17 + i*0.085
+    box(f"BenchSlat{i}", ((BENCH_X0+BENCH_X1)/2, sy, BENCH_H),
+        (BENCH_X1-BENCH_X0, 0.076, 0.028), OAK, bevel=0.003)
+# steel frame legs + stretchers
+for lx in (BENCH_X0+0.07, BENCH_X1-0.07):
+    for ly in (BENCH_Y-0.16, BENCH_Y+0.16):
+        box(f"BenchLeg{lx:.2f}_{ly:.2f}", (lx, ly, BENCH_H/2-0.01),
+            (0.028, 0.028, BENCH_H-0.03), BLACKMETAL, bevel=0.002)
+        cyl(f"BenchFoot{lx:.2f}_{ly:.2f}", (lx, ly, 0.012), 0.026, 0.010,
+            RUBBER, verts=20)
+        contact_plane(f"FootAO{lx:.2f}_{ly:.2f}", (lx, ly, 0.0095), (0.15, 0.15), CONTACT)
+    box(f"BenchSide{lx:.2f}", (lx, BENCH_Y, 0.10), (0.024, 0.35, 0.024),
+        BLACKMETAL, bevel=0.002)
+box("BenchStretcher", ((BENCH_X0+BENCH_X1)/2, BENCH_Y+0.16, 0.10),
+    (BENCH_X1-BENCH_X0-0.14, 0.024, 0.024), BLACKMETAL, bevel=0.002)
+# linen cushion with piping
+ca = box("CushionA", (0.60, BENCH_Y, BENCH_H+0.058), (0.50, 0.40, 0.092), LINEN, bevel=0.036)
+ca.rotation_euler = (0, 0, math.radians(0.7))
+cb = box("CushionB", (1.13, BENCH_Y+0.006, BENCH_H+0.058), (0.50, 0.40, 0.092), LINEN, bevel=0.036)
+cb.rotation_euler = (0, 0, math.radians(-0.5))
+for nm, loc, dims in [
+    ("PipeF", (0.86, BENCH_Y-0.202, BENCH_H+0.052), (1.0, 0.009, 0.009)),
+    ("PipeB", (0.86, BENCH_Y+0.196, BENCH_H+0.052), (1.0, 0.009, 0.009)),
+    ("PipeL", (0.355, BENCH_Y, BENCH_H+0.028), (0.008, 0.39, 0.008)),
+    ("PipeR", (1.365, BENCH_Y, BENCH_H+0.028), (0.008, 0.39, 0.008)),
+]:
+    box(nm, loc, dims, RUGBORDER, bevel=0.003)
+# cushion contact AO on slats (grounds cushions, darkens slat gaps at edges)
+contact_plane("CushionAOA", (0.60, BENCH_Y, BENCH_H+0.0155), (0.57, 0.47),
+              CONTACT_SOFT, rotz=math.radians(0.7))
+contact_plane("CushionAOB", (1.13, BENCH_Y+0.006, BENCH_H+0.0155), (0.57, 0.47),
+              CONTACT_SOFT, rotz=math.radians(-0.5))
+contact_plane("ThrowAO", (1.62, BENCH_Y+0.01, BENCH_H+0.0155), (0.49, 0.41),
+              CONTACT_SOFT)
+# folded throw on bench right end (soft block, woven stripes via border strips)
+box("Throw", (1.62, BENCH_Y+0.01, BENCH_H+0.045), (0.42, 0.34, 0.062), THROW, bevel=0.026)
+box("ThrowFlap", (1.60, BENCH_Y-0.185, BENCH_H-0.028), (0.36, 0.028, 0.135),
+    THROW, bevel=0.012, rot=(math.radians(4), 0, 0))
+# cushion top seams (inset stitch lines) + covered buttons
+for ci, ccx in enumerate((0.60, 1.13)):
+    for nm, loc, dims in [
+        (f"SeamF{ci}", (ccx, BENCH_Y-0.165, BENCH_H+0.103), (0.42, 0.006, 0.004)),
+        (f"SeamB{ci}", (ccx, BENCH_Y+0.165, BENCH_H+0.103), (0.42, 0.006, 0.004)),
+        (f"SeamL{ci}", (ccx-0.21, BENCH_Y, BENCH_H+0.103), (0.006, 0.33, 0.004)),
+        (f"SeamR{ci}", (ccx+0.21, BENCH_Y, BENCH_H+0.103), (0.006, 0.33, 0.004)),
+    ]:
+        box(nm, loc, dims, RUGBORDER, bevel=0.001)
+    for bi2, bx in enumerate((ccx-0.12, ccx+0.12)):
+        cyl(f"CushBtn{ci}_{bi2}", (bx, BENCH_Y, BENCH_H+0.101), 0.011, 0.006,
+            RUGBORDER, verts=18)
+# throw woven stripes across top + fringe on flap hem
+for i in range(3):
+    box(f"ThrowStripe{i}", (1.62, BENCH_Y-0.08+i*0.08, BENCH_H+0.077),
+        (0.40, 0.010, 0.004), RUGBORDER, bevel=0.002)
+for i in range(13):
+    cyl(f"Fringe{i}", (1.435+i*0.0275, BENCH_Y-0.198, BENCH_H-0.105),
+        0.0022, 0.035, THROW, rot=(math.radians(4),0,0), verts=8)
+
+# oak slat cladding panel on right return wall (interior detail, echoes louvers)
+SLATBACK = surface("SlatBackingMat", (0.030,0.027,0.024), (0.065,0.058,0.050),
+                   0.92, 0.97, big=2.0, mid=6.0, fine=600, bump_str=0.4,
+                   bump_dist=0.0003, ao=0.10)
+box("SlatBacking", (2.492, -0.62, 1.47), (0.016, 1.06, 2.86), SLATBACK, bevel=0)
+for i in range(22):
+    sy = -1.125 + i*0.048
+    box(f"OakSlat{i}", (2.472, sy, 1.47), (0.026, 0.034, 2.86), OAK, bevel=0.002)
+# v12 perimeter shadow gap: recessed dark reveal where panel meets plaster
+box("SlatGapEndA", (2.486, -1.158, 1.47), (0.020, 0.014, 2.86), DARKJOINT, bevel=0)
+box("SlatGapEndB", (2.486, -0.082, 1.47), (0.020, 0.014, 2.86), DARKJOINT, bevel=0)
+box("SlatGapTop", (2.486, -0.62, 2.908), (0.020, 1.09, 0.014), DARKJOINT, bevel=0)
+box("SlatGapBase", (2.480, -0.62, 0.020), (0.032, 1.06, 0.040), DARKJOINT, bevel=0)
+# base AO: gradient up the panel foot + contact strip on the floor
+uv_quad("SlatBaseAO",
+        [(2.4575, -1.15, 0.0), (2.4575, -0.09, 0.0),
+         (2.4575, -0.09, 0.38), (2.4575, -1.15, 0.38)], GRAD_AO_BASE)
+uv_quad("SlatFloorAO",
+        [(2.46, -1.15, 0.0095), (2.46, -0.09, 0.0095),
+         (2.14, -0.09, 0.0095), (2.14, -1.15, 0.0095)], GRAD_AO_FLOOR)
+
+# ---------------- lights ----------------
+def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
+    ld = bpy.data.lights.new(name, typ)
+    ld.energy = energy; ld.color = color
+    for k, v in kw.items(): setattr(ld, k, v)
+    ob = bpy.data.objects.new(name, ld)
+    bpy.context.collection.objects.link(ob)
+    ob.location = loc; ob.rotation_euler = rot
+    return ob
+
+# sun: outside, high right, shining through blade gaps into room
+sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 5.1, (1.0, 0.90, 0.76),
+                angle=math.radians(2.8))
+sun.rotation_euler = Vector((-0.22, -1.0, -0.80)).normalized().to_track_quat("-Z", "Y").to_euler()
+# daylight portal: soft sky fill through panel
+add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 54, (0.92, 0.95, 1.0),
+          rot=(math.radians(90), 0, math.radians(180)),
+          shape="RECTANGLE", size=1.8, size_y=2.3)
+# warm interior bounce from camera-left, very soft
+add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 35, (1.0, 0.94, 0.86),
+          rot=(math.radians(68), 0, math.radians(-38)),
+          shape="RECTANGLE", size=3.0, size_y=2.0)
+# gentle ceiling wash so copy wall is not dead
+add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 16, (1.0, 0.96, 0.90),
+          rot=(0, 0, 0), shape="RECTANGLE", size=2.6, size_y=1.4)
+
+# ---------------- camera ----------------
+cam_data = bpy.data.cameras.new("Cam")
+cam = bpy.data.objects.new("Cam", cam_data)
+bpy.context.collection.objects.link(cam)
+cam.location = (-1.58, -4.12, 1.56)
+target = Vector((0.58, 0.0, 1.24))
+direction = target - Vector(cam.location)
+cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+cam_data.lens = 30
+cam_data.dof.use_dof = True
+cam_data.dof.focus_distance = 4.93
+cam_data.dof.aperture_fstop = 5.6
+sc.camera = cam
+
+# ---------------- motion-v2 per-frame loop ----------------
+# Collect animated objects + their approved-still base transforms.
+_blades = []   # (obj, base_rot_x)
+for ob in bpy.data.objects:
+    if ob.name.startswith("Blade"):
+        _blades.append((ob, ob.rotation_euler.x))
+_linkage = []  # (obj, base_location tuple)
+for ob in bpy.data.objects:
+    if ob.name.startswith(("TiltBar", "LinkArm", "LinkPin")):
+        _linkage.append((ob, tuple(ob.location)))
+assert len(_blades) > 0 and len(_linkage) > 0, (_blades, _linkage)
+_cam_base = Vector(cam.location)
+_sun_dir_base = Vector((-0.22, -1.0, -0.80)).normalized()
+print("MOTION objects: blades=%d linkage=%d" % (len(_blades), len(_linkage)))
+
+def apply_frame(f):
+    s = math.sin(2.0 * math.pi * f / 240.0)
+    d_ang = math.radians(2.2) * s
+    for ob, base_rx in _blades:
+        ob.rotation_euler.x = base_rx + d_ang
+    # blade front-edge travel for chord/2 at base angle `ang` (45deg):
+    dy = -(CHORD / 2.0) * (math.cos(ang + d_ang) - math.cos(ang))
+    dz = -(CHORD / 2.0) * (math.sin(ang + d_ang) - math.sin(ang))
+    for ob, base_loc in _linkage:
+        ob.location = (base_loc[0], base_loc[1] + dy, base_loc[2] + dz)
+    # camera: 0.35deg yaw around target, then 0.06m push-pull along view
+    yaw = math.radians(0.35) * s
+    off = _cam_base - target
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    off = Vector((off.x * cy - off.y * sy, off.x * sy + off.y * cy, off.z))
+    pos = target + off
+    view = (target - pos).normalized()
+    pos = pos + view * (0.06 * s)
+    cam.location = pos
+    cam.rotation_euler = (target - pos).normalized().to_track_quat("-Z", "Y").to_euler()
+    cam_data.dof.focus_distance = 4.93  # fixed focus
+    # sun azimuth +-0.8deg about Z
+    az = math.radians(0.8) * s
+    ca, sa = math.cos(az), math.sin(az)
+    d = _sun_dir_base
+    sun_dir = Vector((d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z)).normalized()
+    sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
+    return s
+
+FRAME_START = int(os.environ.get("FRAME_START", "0"))
+FRAME_END = int(os.environ.get("FRAME_END", "239"))
+OUTDIR = os.environ.get("OUTDIR", os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "out"))
+os.makedirs(OUTDIR, exist_ok=True)
+sc.render.fps = 24
+sc.render.use_persistent_data = True
+for f in range(FRAME_START, FRAME_END + 1):
+    s = apply_frame(f)
+    sc.frame_set(f)
+    sc.render.filepath = os.path.join(OUTDIR, "f_%04d.png" % f)
+    bpy.ops.render.render(write_still=True)
+    print("DONE frame %d s=%.5f -> %s" % (f, s, sc.render.filepath), flush=True)
+print("RENDERED frames %d..%d -> %s" % (FRAME_START, FRAME_END, OUTDIR))
