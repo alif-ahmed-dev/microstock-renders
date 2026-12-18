@@ -182,7 +182,7 @@ ln = nd.new("ShaderNodeTexNoise"); ln.inputs["Scale"].default_value = 2.0
 ln.inputs["Detail"].default_value = 4.0; ln.inputs["Roughness"].default_value = 0.75
 lk.new(mp3.outputs["Vector"], ln.inputs["Vector"])
 lmod = nd.new("ShaderNodeMath"); lmod.operation = "MULTIPLY_ADD"
-lmod.inputs[1].default_value = 0.34; lmod.inputs[2].default_value = 0.83
+lmod.inputs[1].default_value = 0.50; lmod.inputs[2].default_value = 0.75  # test1 band still uniform
 lk.new(ln.outputs["Fac"], lmod.inputs[0])
 rmul2 = nd.new("ShaderNodeMath"); rmul2.operation = "MULTIPLY"
 lk.new(rmul.outputs[0], rmul2.inputs[0]); lk.new(lmod.outputs[0], rmul2.inputs[1])
@@ -197,11 +197,20 @@ cn.inputs["Detail"].default_value = 3.0
 lk.new(mp2.outputs["Vector"], cn.inputs["Vector"])
 cramp = nd.new("ShaderNodeValToRGB")
 cramp.color_ramp.elements[0].position = 0.3
-cramp.color_ramp.elements[0].color = (0.115, 0.068, 0.036, 1)  # v4 less orange
+cramp.color_ramp.elements[0].color = (0.100, 0.060, 0.032, 1)  # v4 less orange, deeper
 cramp.color_ramp.elements[1].position = 0.7
-cramp.color_ramp.elements[1].color = (0.240, 0.150, 0.082, 1)
+cramp.color_ramp.elements[1].color = (0.210, 0.130, 0.072, 1)
 lk.new(cn.outputs["Fac"], cramp.inputs["Fac"])
-lk.new(cramp.outputs["Color"], b.inputs["Base Color"])
+# v4 per-blade tint variation (breaks uniform warm band blade-to-blade)
+tramp = nd.new("ShaderNodeValToRGB")
+tramp.color_ramp.elements[0].color = (0.78, 0.76, 0.74, 1)
+tramp.color_ramp.elements[1].color = (1.14, 1.10, 1.04, 1)
+lk.new(oi.outputs["Random"], tramp.inputs["Fac"])
+tmul = nd.new("ShaderNodeMixRGB"); tmul.blend_type = "MULTIPLY"
+tmul.inputs["Fac"].default_value = 1.0
+lk.new(cramp.outputs["Color"], tmul.inputs["Color1"])
+lk.new(tramp.outputs["Color"], tmul.inputs["Color2"])
+lk.new(tmul.outputs["Color"], b.inputs["Base Color"])
 bbmp = nd.new("ShaderNodeBump")
 bbmp.inputs["Strength"].default_value = 0.42  # v4 brushed breakup
 bbmp.inputs["Distance"].default_value = 0.00035
