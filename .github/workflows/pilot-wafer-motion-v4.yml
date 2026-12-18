@@ -1,0 +1,37 @@
+name: pilot-wafer-motion-v4
+# Wafer motion preview v3 from approved v11 still. 1280x720, 24fps,
+# frames 0-239 (10s seamless loop), 64 samples adaptive + OIDN.
+# 40 chunks x 6 frames. Script at pilot/wafer-motion-v4/, textures reused
+# from pilot/wafer-motion-v2/ (copied in runner).
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '64'}
+      chunks: {default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJson(inputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render wafer motion v3 chunk
+        run: |
+          mkdir -p out
+          cp pilot/wafer-motion-v2/wafer_die_color.png pilot/wafer-motion-v2/wafer_die_height.png pilot/wafer-motion-v2/wafer_die_rough.png pilot/wafer-motion-v2/objective_label_v10.png pilot/wafer-motion-v2/reflection_ceiling.png pilot/wafer-motion-v4/
+          S=$(( ${{ matrix.chunk }} * 6 )); E=$(( S + 5 ))
+          time env FRAME_START=$S FRAME_END=$E OUTDIR=$PWD/out SAMPLES=${{ inputs.samples }} /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/wafer-motion-v4/wafer_motion_v4.py 2>&1 | tee render.log | grep -E "MOTION|DONE|Error|Traceback|Saved"; ls out | wc -l
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wafer-motion-v4-${{ matrix.chunk }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
