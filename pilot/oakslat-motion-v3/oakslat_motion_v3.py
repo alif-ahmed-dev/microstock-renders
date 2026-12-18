@@ -399,10 +399,12 @@ cam.shift_y = -0.022  # frame centre z~1.22 at wall, as v6, lines stay level
 # held (warm key rises, cool fill falls further) so it reads as travelling
 # sunlight, not an exposure ramp.
 #  sun aim sweep ~6.7deg -> ~11deg (target +3.6m x, -0.95m z), energy
-#  6.0->7.1, colour warms more; groove shadows visibly travel/deepen.
+#  6.0->6.7, colour warms more; groove shadows visibly travel/deepen.
+#  (first v3 test lift was +17.3 R = exposure-ramp risk, tempered;
+#   direction/camera amplitudes kept, energies pulled back.)
 #  window area light travels 0.95->1.90m right / 0.38->0.62m down, aim pool
-#  follows +1.25m x / -0.34m z, energy 225->262, warms.
-#  fill 20->10 (contrast), bounce 16->21.
+#  follows +1.25m x / -0.34m z, energy 225->249, warms.
+#  fill 20->12 (contrast), bounce 16->20.
 #  camera push 12->30cm (6.5% scale), drift 7->17cm, straight elevation.
 from bpy.app.handlers import persistent
 @persistent
@@ -411,14 +413,14 @@ def oak_motion(scene):
     s = (1.0 - math.cos(2.0 * math.pi * f / 240.0)) / 2.0
     sun.location = (-4.2, -1.9, 3.5)
     point_at(sun, (0.6 + 3.6 * s, 0, 0.7 - 0.95 * s))
-    sun.data.energy = 6.0 + 1.1 * s
+    sun.data.energy = 6.0 + 0.7 * s
     sun.data.color = (1.0, 0.87 - 0.10 * s, 0.70 - 0.17 * s)
     win.location = (-2.85 + 1.90 * s, -2.90, 2.35 - 0.62 * s)
     point_at(win, (0.35 + 1.25 * s, 0, 1.05 - 0.34 * s))
-    win.data.energy = 225 + 37 * s
+    win.data.energy = 225 + 24 * s
     win.data.color = (1.0, 0.93 - 0.07 * s, 0.83 - 0.13 * s)
-    fil.data.energy = 20 - 10 * s
-    bnc.data.energy = 16 + 5 * s
+    fil.data.energy = 20 - 8 * s
+    bnc.data.energy = 16 + 4 * s
     co.location = (0.125 + 0.170 * s, -4.75 + 0.300 * s, 1.40)
     co.rotation_euler = (math.radians(90), 0, 0)
 bpy.app.handlers.frame_change_pre.append(oak_motion)
