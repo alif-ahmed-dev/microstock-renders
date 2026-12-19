@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = -1.0
+sc.view_settings.exposure = -0.85
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1387,7 +1387,7 @@ print("V7 override done")
 # row, basket blob, lamp, rug stripes, smooth walls, stiff curtain.
 _v8 = random.Random(808)
 for _o in list(bpy.data.objects):
-    if _o.name.startswith(("Pillow","Basket","Lamp","RugStripe","RugBord","RugLine",
+    if _o.name.startswith(("Pillow","Basket","RugStripe","RugBord","RugLine",
         "RugFringe","Throw","ShelfBook")):
         _o.hide_render = True
 # 2K captured PBR reassign
@@ -1475,8 +1475,38 @@ for _i in range(170):
     _r=_v8.uniform(0.0011,0.0028); _mo.scale=(_r,_r,_r)
     _mo.data.materials.append(_mote_m); _mo.visible_shadow=False
 for _o in list(bpy.data.objects):
-    if _o.name.startswith(("Curtain","Vase","ThrowDrape","CurtainRod","RodFinial","Fringe")):
+    if _o.name.startswith(("Vase","ThrowDrape","Fringe")):
         _o.hide_render = True
+# real scanned CC0 props (Poly Haven)
+def _import_model(name, loc, target_h, rotz=0.0):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "models", name, name + ".gltf")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH"]
+    if not meshes: return
+    import mathutils
+    mins = [1e9]*3; maxs = [-1e9]*3
+    for o in meshes:
+        for c in o.bound_box:
+            w = o.matrix_world @ mathutils.Vector(c)
+            for i in range(3):
+                mins[i] = min(mins[i], w[i]); maxs[i] = max(maxs[i], w[i])
+    h = maxs[2]-mins[2]; s = target_h/h if h > 0 else 1.0
+    cx, cy = (mins[0]+maxs[0])/2, (mins[1]+maxs[1])/2
+    for o in new:
+        if o.parent is None:
+            o.scale = (o.scale[0]*s, o.scale[1]*s, o.scale[2]*s)
+            o.location = (loc[0] + (o.location[0]-cx)*s,
+                          loc[1] + (o.location[1]-cy)*s,
+                          loc[2] + (o.location[2]-mins[2])*s)
+            o.rotation_euler.z += rotz
+    print("MODEL", name, "h", round(h,3), "scale", round(s,3), "objs", len(new))
+_import_model("potted_plant_01", (-0.42,-0.62,0.0), 1.15, 0.6)
+_import_model("wicker_basket_02", (1.58,-0.48,0.0), 0.40, 0.4)
+_import_model("ceramic_vase_01", (1.78,-0.34,0.42), 0.30, 0.0)
+_import_model("side_table_01", (-0.78,-1.78,0.0), 0.56, 0.3)
 print("V8 still override done")
 
 # ---------------- lights ----------------
@@ -1509,11 +1539,11 @@ add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.35, (1.0, 0.96, 0.90),
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-0.88, -3.28, 1.52)
-target = Vector((1.00, 0.0, 0.95))
+cam.location = (-1.02, -3.62, 1.64)
+target = Vector((0.95, 0.0, 1.00))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 36
+cam_data.lens = 30
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 4.93
 cam_data.dof.aperture_fstop = 2.8
