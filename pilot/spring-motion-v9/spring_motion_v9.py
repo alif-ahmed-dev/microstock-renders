@@ -498,7 +498,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.4, tint=(0.37,0.325,0.27), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.24, compress=0.62, compress_col=(0.125,0.108,0.09), rough_floor=0.80)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.1, tint=(0.37,0.325,0.27), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.34, compress=0.45, compress_col=(0.115,0.10,0.083), rough_floor=0.72)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -969,7 +969,7 @@ for _i9 in range(45):  # iter10: same grit straddling the LEFT edge
         (_sz9, _sz9*float(_rnge9.uniform(0.5, 1.4)), 0.0011),
         _edge_mats9[int(_rnge9.integers(0, len(_edge_mats9)))], bevel=0.0003,
         rot=(0, 0, float(_rnge9.uniform(0, 3.14))))
-for _i9 in range(12):  # grime streaks crossing the left edge
+for _i9 in range(6):  # grime streaks crossing the left edge
     _ly9 = float(_rnge9.uniform(-0.19, 0.19)); _lx9 = -0.31
     _ca9, _sa9 = math.cos(-0.038), math.sin(-0.038)
     _wx9 = 0.10 + _lx9*_ca9 - _ly9*_sa9
