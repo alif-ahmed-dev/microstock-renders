@@ -580,12 +580,10 @@ cyl("WallPipe2", (-0.15, 0.865, 0.475), 0.015, 2.2, simple_mat("PipeRust", (0.16
 
 # bench-back clutter: cans, jar, small toolbox silhouettes (DOF-soft)
 for _i, (_cx, _cy, _r, _h, _col) in enumerate(((-0.52,0.52,0.045,0.15,(0.025,0.028,0.032)),
-        (-0.38,0.56,0.038,0.12,(0.045,0.028,0.015)), (0.42,0.54,0.042,0.14,(0.020,0.028,0.024)),
+        (-0.38,0.56,0.038,0.12,(0.045,0.028,0.015)), (0.42,0.54,0.042,0.14,(0.012,0.016,0.014)),
         (0.56,0.50,0.036,0.11,(0.05,0.04,0.03)))):
     cyl("BenchCan", (_cx, _cy, _h/2), _r, _h, simple_mat("BenchCan%d"%_i, _col, 0.6, 0.3), verts=24)
     cyl("BenchCanLid", (_cx, _cy, _h+0.005), _r*1.02, 0.01, darksteel, verts=24, bevel=0)
-box("Toolbox", (-0.16, 0.62, 0.065), (0.30, 0.16, 0.13), simple_mat("ToolboxRed", (0.030,0.006,0.005), 0.55, 0.3), bevel=0.008, rot=(0,0,0.06))
-box("ToolboxLid", (-0.16, 0.62, 0.138), (0.31, 0.17, 0.022), simple_mat("ToolboxLidM", (0.024,0.005,0.004), 0.55, 0.3), bevel=0.006, rot=(0,0,0.06))
 
 # ---------- THE SPRING (hero) ----------
 R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
