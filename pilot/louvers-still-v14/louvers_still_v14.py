@@ -2850,7 +2850,7 @@ try:
     _zs = [v.co.z for v in _sim.vertices]
     print("V13 cloth verts=%d x %.2f..%.2f z %.2f..%.2f" %
           (len(_sim.vertices), min(_xs), max(_xs), min(_zs), max(_zs)))
-    if len(_sim.vertices) > 1000 and max(_zs) > 2.7 and min(_zs) < 0.35:
+    if len(_sim.vertices) > 1000 and max(_zs) > 2.7 and min(_zs) < 0.50:
         _co13.modifiers.clear()
         _co13.data = _sim
         _sol = _co13.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.0032
@@ -2989,32 +2989,32 @@ def _blade14(name, tint, rough_lo, rough_hi, off, metallic, under=False):
 _tops14, _unders14, _lips14 = [], [], []
 for _i in range(8):
     _t = _r14.uniform(0.70, 1.24); _w = _r14.uniform(0.90, 1.10)
-    _grey = _r14.uniform(0.0, 0.35)   # some blades greyer, some browner
+    _grey = _r14.uniform(0.0, 0.12)   # some blades greyer, some browner
     _off = (_r14.uniform(0, 4), _r14.uniform(0, 4), 0)
     _tint = tuple((1-_grey)*c + _grey*0.17 for c in
-                  (0.255*_t*_w, 0.170*_t, 0.100*_t/_w))
+                  (0.315*_t*_w, 0.195*_t, 0.098*_t/_w))
     _top = _blade14("Blade14Top%d" % _i, _tint,
-                    _r14.uniform(0.30, 0.40), _r14.uniform(0.58, 0.72),
-                    _off, metallic=0.38)
+                    _r14.uniform(0.24, 0.34), _r14.uniform(0.46, 0.60),
+                    _off, metallic=0.62)
     _rewire(_top, dust=0.30)
     _utint = tuple((1-_grey)*c + _grey*0.115 for c in
-                   (0.185*_t*_w, 0.122*_t, 0.072*_t/_w))
+                   (0.215*_t*_w, 0.128*_t, 0.064*_t/_w))
     _und = _blade14("Blade14Under%d" % _i, _utint,
-                    _r14.uniform(0.44, 0.54), _r14.uniform(0.72, 0.86),
-                    _off, metallic=0.30, under=True)
+                    _r14.uniform(0.38, 0.48), _r14.uniform(0.64, 0.80),
+                    _off, metallic=0.48, under=True)
     _lip = _blade14("Blade14Lip%d" % _i,
                     tuple(c*0.82 for c in _utint), 0.46, 0.74,
-                    _off, metallic=0.32, under=True)
+                    _off, metallic=0.45, under=True)
     _tops14.append(_top); _unders14.append(_und); _lips14.append(_lip)
 
 # faceted extruded profile: rolled lip / groove / rib / rear taper (y,z)
-_PROF14 = [(-0.086, -0.0015), (-0.082, 0.0038), (-0.073, 0.0064),
-           (-0.054, 0.0082), (-0.031, 0.0089), (-0.013, 0.0046),
-           (0.003, 0.0094), (0.028, 0.0096), (0.056, 0.0079),
-           (0.079, 0.0049), (0.086, 0.0012),          # top, front->rear
-           (0.086, -0.0028), (0.069, -0.0054), (0.039, -0.0069),
-           (0.009, -0.0075), (-0.021, -0.0067), (-0.051, -0.0055),
-           (-0.075, -0.0039)]                          # underside, rear->front
+_PROF14 = [(-0.086, -0.0040), (-0.083, 0.0025), (-0.074, 0.0068),
+           (-0.055, 0.0086), (-0.032, 0.0092), (-0.014, 0.0042),
+           (0.002, 0.0098), (0.026, 0.0100), (0.052, 0.0082),
+           (0.076, 0.0042), (0.086, 0.0008),          # top, front->rear
+           (0.086, -0.0032), (0.068, -0.0060), (0.038, -0.0076),
+           (0.008, -0.0082), (-0.022, -0.0074), (-0.052, -0.0064),
+           (-0.076, -0.0078)]                          # underside, rear->front
 _SEG14 = [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2]  # 0 top 1 under 2 lip
 _blades14 = [o for o in bpy.data.objects if o.name.startswith("Blade")]
 for _o in _blades14:
@@ -3071,7 +3071,7 @@ print("V14 blades rebuilt=%d" % len(_blades14))
 # lateral sun: softer edge, less cream; bounce up for underside variation
 sun.data.angle = math.radians(1.35)
 sun.data.color = (1.0, 0.88, 0.74)
-bounce.data.energy = 0.80
+bounce.data.energy = 1.05
 bounce.data.color = (1.0, 0.92, 0.82)
 
 # --- bench: captured worn wood top/side + polar captured end grain ---
@@ -3127,7 +3127,7 @@ _slats14 = sorted([o for o in bpy.data.objects
 for _i, _o in enumerate(_slats14):
     _t = _r14.uniform(0.86, 1.10)
     _om = photo_mat("Worn14_%d" % _i, "wood_floor_worn", "XY", 0.95,
-                    (0.66*_t, 0.54*_t, 0.41*_t), 1.0, 1.15, rand_tint=0.04)
+                    (0.44*_t, 0.35*_t, 0.255*_t), 1.0, 1.15, rand_tint=0.04)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":   # one plank row per slat, own row+offset
             _n.inputs["Location"].default_value = (
@@ -3143,14 +3143,14 @@ for _i, _o in enumerate(_slats14):
             _b.inputs["Roughness"])
     _rewire(_om, scratch=0.30, dust=0.32)   # scratches + settled dust
     _sm = photo_mat("Worn14Side_%d" % _i, "wood_floor_worn", "XZ", 0.95,
-                    (0.56*_t, 0.45*_t, 0.34*_t), 1.0, 1.1)
+                    (0.38*_t, 0.30*_t, 0.22*_t), 1.0, 1.1)
     for _n in _sm.node_tree.nodes:
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
                 _r14.uniform(0, 2), _i/12.0, 0)
     _em = _worn_end14("WornEnd14_%d" % _i, _r14.uniform(-0.018, 0.018),
                       _r14.uniform(-0.008, 0.008),
-                      (0.62*_t, 0.50*_t, 0.38*_t))
+                      (0.46*_t, 0.37*_t, 0.27*_t))
     _o.data.materials.clear()
     _o.data.materials.append(_om)
     _o.data.materials.append(_em)
@@ -3180,7 +3180,7 @@ def _curtain14_mat():
         lk.new(vec, t.inputs["Vector"])
         return t
     col = mixrgb(nd, lk, 1.0, _ltex("diff", True).outputs["Color"],
-                 (0.62, 0.56, 0.47), "MULTIPLY")
+                 (0.54, 0.49, 0.41), "MULTIPLY")
     # slub threads: stretched UV noise (thick/thin yarn runs)
     mp2 = nd.new("ShaderNodeMapping")
     mp2.inputs["Scale"].default_value = (3.0, 85.0, 1.0)
@@ -3208,12 +3208,12 @@ def _curtain14_mat():
            b.inputs["Roughness"])
     try:
         b.inputs["Specular IOR Level"].default_value = 0.12
-        b.inputs["Sheen Weight"].default_value = 0.38
+        b.inputs["Sheen Weight"].default_value = 0.25
         b.inputs["Sheen Roughness"].default_value = 0.5
         b.inputs["Sheen Color"].default_value = (0.82, 0.77, 0.68, 1)
     except KeyError:
         pass
-    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.7
+    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.25
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     mp3 = nd.new("ShaderNodeMapping")
     mp3.inputs["Scale"].default_value = (240.0, 240.0, 1.0)
@@ -3228,7 +3228,7 @@ def _curtain14_mat():
     tr = nd.new("ShaderNodeBsdfTranslucent")
     tr.inputs["Color"].default_value = (0.72, 0.65, 0.53, 1)
     mixs = nd.new("ShaderNodeMixShader")
-    mixs.inputs["Fac"].default_value = 0.13
+    mixs.inputs["Fac"].default_value = 0.07
     lk.new(b.outputs["BSDF"], mixs.inputs[1])
     lk.new(tr.outputs["BSDF"], mixs.inputs[2])
     lk.new(mixs.outputs["Shader"], out.inputs["Surface"])
@@ -3237,7 +3237,7 @@ def _curtain14_mat():
 _curt13 = bpy.data.objects.get("Curtain13")
 _cloth14_ok = False
 try:
-    _nx, _nz = 72, 80
+    _nx, _nz = 88, 72
     _cx, _cy, _zt = -0.31, -0.205, 2.875
     _col_ph = []
     _ph = 0.0
@@ -3249,8 +3249,8 @@ try:
         _v = _iz/_nz
         for _ix in range(_nx+1):
             _u = _ix/_nx
-            _x = _cx + (_u-0.5)*1.30
-            _y = _cy + 0.016*math.sin(_col_ph[_ix] + _v*2.2) \
+            _x = _cx + (_u-0.5)*1.02
+            _y = _cy + 0.010*math.sin(_col_ph[_ix] + _v*2.2) \
                  + 0.007*math.sin(_u*math.pi*23.0 - _v*4.0)
             _z = 0.045 + (_zt-0.045)*_v + (0.014*math.sin(_u*19.0+1.3)
                                            if _iz == 0 else 0.0)
@@ -3281,32 +3281,32 @@ try:
         # irregular gather clusters at rod, releasing down the drop
         _bunch = 0.030*math.sin(_u*math.pi*5.0 + 0.8) \
                  + 0.016*math.sin(_u*math.pi*11.0 - 1.7)
-        _gx = _cx + (_u-0.5)*0.46 + _bunch
+        _gx = _cx + (_u-0.5)*0.50 + _bunch
         _f = _v**2.1
         _kv.co.x = _verts[_i][0]*(1-_f) + _gx*_f
-        _kv.co.y = _verts[_i][1] + 0.042*math.sin(_col_ph[_ix]*1.7)*(_v**2)
+        _kv.co.y = _verts[_i][1] + 0.030*math.sin(_col_ph[_ix]*1.7)*(_v**2)
     _gk.value = 0.0
     _gk.keyframe_insert("value", frame=1)
     _gk.value = 1.0
-    _gk.keyframe_insert("value", frame=46)
-    _gk.keyframe_insert("value", frame=140)
+    _gk.keyframe_insert("value", frame=60)
+    _gk.keyframe_insert("value", frame=150)
     _cl = _co14.modifiers.new("cloth", "CLOTH")
-    _cl.settings.quality = 8
+    _cl.settings.quality = 9
     _cl.settings.mass = 0.45
-    _cl.settings.tension_stiffness = 12.0
-    _cl.settings.compression_stiffness = 12.0
-    _cl.settings.shear_stiffness = 8.0
-    _cl.settings.bending_stiffness = 0.28
+    _cl.settings.tension_stiffness = 15.0
+    _cl.settings.compression_stiffness = 15.0
+    _cl.settings.shear_stiffness = 10.0
+    _cl.settings.bending_stiffness = 0.55
     _cl.settings.vertex_group_mass = "pin"
     _cl.settings.pin_stiffness = 1.0
     _cs = _cl.collision_settings
     _cs.use_collision = True
     _cs.collision_quality = 4
-    _cs.distance_min = 0.006
+    _cs.distance_min = 0.003
     _cs.use_self_collision = True          # folds keep air, no interpenetration
     _cs.self_collision_quality = 4
     try:
-        _cs.self_collision_distance_min = 0.007
+        _cs.self_collision_distance_min = 0.0012
     except Exception:
         pass
     try:
@@ -3327,7 +3327,7 @@ try:
             pass
         _cp.hide_render = True
     sc.frame_set(1)
-    for _f in range(2, 141):
+    for _f in range(2, 151):
         sc.frame_set(_f)
     _dg = bpy.context.evaluated_depsgraph_get()
     _ev = _co14.evaluated_get(_dg)
@@ -3338,7 +3338,7 @@ try:
     print("V14 cloth verts=%d x %.2f..%.2f y %.3f..%.3f z %.2f..%.2f" %
           (len(_sim.vertices), min(_xs), max(_xs), min(_ys), max(_ys),
            min(_zs), max(_zs)))
-    if len(_sim.vertices) > 1000 and max(_zs) > 2.7 and min(_zs) < 0.35:
+    if len(_sim.vertices) > 1000 and max(_zs) > 2.7 and min(_zs) < 0.50:
         _co14.modifiers.clear()
         _co14.data = _sim
         _sol = _co14.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.0032
@@ -3349,6 +3349,10 @@ try:
     sc.frame_set(35)
 except Exception as _e:
     print("V14 cloth failed", _e)
+if not _cloth14_ok:
+    _bad = bpy.data.objects.get("Curtain14")
+    if _bad:
+        _bad.hide_render = True
 if _cloth14_ok:
     if _curt13:
         _curt13.hide_render = True
@@ -3356,7 +3360,7 @@ if _cloth14_ok:
     if _c10:
         _c10.hide_render = True
 print("V14 override done cloth=%s" % _cloth14_ok)
-sc.view_settings.exposure = -0.57
+sc.view_settings.exposure = -0.62
 
 
 # ---------------- motion-v6 per-frame loop ----------------
