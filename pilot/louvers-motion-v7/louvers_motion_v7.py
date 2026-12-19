@@ -1134,7 +1134,7 @@ for _o in O:
 wnt = world.node_tree; wnd, wlk = wnt.nodes, wnt.links
 for n in list(wnd): wnd.remove(n)
 wout = wnd.new("ShaderNodeOutputWorld")
-wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.68
+wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.78
 wenv = wnd.new("ShaderNodeTexEnvironment")
 wenv.image = _img("greenwich_park_02_1k.hdr")
 wtc = wnd.new("ShaderNodeTexCoord")
@@ -1372,7 +1372,7 @@ for _o in list(bpy.data.objects):
 for _o in list(bpy.data.objects):
     if _o.name.startswith(("SofaArm","SofaCushionFG","SofaPillowFG")):
         _o.hide_render = True
-box("WallSlitFill", (-0.895, 0.07, 1.47), (0.035, 0.14, 2.95), PLASTER_PH, bevel=0)
+box("WallSlitFill", (-0.895, 0.052, 1.47), (0.07, 0.13, 2.95), PLASTER_PH, bevel=0)
 for _i,_dy in enumerate((-0.52,-0.26,0.0,0.26,0.52)):
     _x,_y=_rug_pt(0,_dy)
     _st=box(f"RugStripe{_i}",(_x,_y,0.013),(2.45,0.045,0.005),_line,bevel=0.002)
@@ -1394,11 +1394,11 @@ sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 12.5, (1.0, 0.78, 0.50),
                 angle=math.radians(0.55))
 sun.rotation_euler = Vector((-0.30, -1.0, -1.42)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
-portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 8.0, (0.88, 0.93, 1.0),
+portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 0.0, (0.88, 0.93, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 3.6, (1.0, 0.90, 0.78),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 4.4, (1.0, 0.90, 0.78),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
@@ -1504,7 +1504,7 @@ def apply_frame(f):
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
                              _bounce_base_rot[2] + math.radians(5.0) * p)
-    portal.data.energy = 8.0 * (1.08 - 0.16 * p)
+    portal.data.energy = 0.0 * (1.08 - 0.16 * p)
     return p
 
 FRAME_START = int(os.environ.get("FRAME_START", "0"))
