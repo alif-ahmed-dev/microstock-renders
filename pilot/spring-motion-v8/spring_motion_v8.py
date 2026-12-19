@@ -148,15 +148,15 @@ for _ in range(240):
 for _ in range(90):
     _x = int(_rng7.integers(0, SW)); _y = int(_rng7.integers(0, SH))
     _circ7[max(0,_y-2):_y+3, max(0,_x-6):_x+7] -= 0.25
-spring_rgh = np.clip(0.47 + 0.22*wear - long_scratch*0.44 - _oil7*0.36 + _dust7*0.36
-                     + _pit7*0.26 - np.clip(_circ7,0,1)*0.24, 0.07, 0.90)
+spring_rgh = np.clip(0.42 + 0.24*wear - long_scratch*0.46 - _oil7*0.32 + _dust7*0.34
+                     + _pit7*0.28 - np.clip(_circ7,0,1)*0.26, 0.08, 0.88)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 # colour: black-oxide blue-grey, worn bright where scratch/wear high, faint brown oxidation flecks
 ox = (np.random.rand(SH, SW) > 0.9985).astype(np.float32)
 ox = blur(ox, 1)
 bright = np.clip(long_scratch*0.55 + np.clip(wear-0.35, 0, 1)*0.4, 0, 1)
-dark = np.array([0.295, 0.31, 0.335], np.float32)
-lite = np.array([0.63, 0.64, 0.65], np.float32)
+dark = np.array([0.365, 0.38, 0.40], np.float32)
+lite = np.array([0.71, 0.72, 0.73], np.float32)
 scol = dark[None, None, :]*(1-bright[..., None]) + lite[None, None, :]*bright[..., None]
 scol += ox[..., None]*np.array([0.10, 0.05, 0.015], np.float32)
 scol = scol*(1-_oil7[...,None]*0.22) + np.array([0.10,0.095,0.09],np.float32)*_oil7[...,None]*0.22
@@ -408,7 +408,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=1.25, tint=(0.40,0.385,0.36), rough_mul=1.0, metal=0.55, rot=0.03, grunge=0.55)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=1.25, tint=(0.315,0.29,0.255), rough_mul=1.18, metal=0.32, rot=0.03, grunge=0.68)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -442,7 +442,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=3.1, tint=(0.175,0.19,0.21), rough_mul=1.05, metal=0.62, offset=(0.13,0.29), rot=0.21, grunge=0.88)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=2.15, tint=(0.105,0.11,0.115), rough_mul=1.30, metal=0.38, offset=(0.13,0.29), rot=0.21, grunge=0.95)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -635,7 +635,7 @@ if _plate_img is not None:
     _po.dimensions = (2.10, 1.18, 0)
     _po.rotation_euler = (math.radians(82), 0, 0)
     _pm8, _N8, _L8 = mat("BgPlateMat")
-    _em8 = _N8.new('ShaderNodeEmission'); _em8.inputs['Strength'].default_value = 0.82
+    _em8 = _N8.new('ShaderNodeEmission'); _em8.inputs['Strength'].default_value = 0.76
     _t8 = tex_node(_N8, _L8, _plate_img)
     _tc8 = _N8.new('ShaderNodeTexCoord')
     _L8.new(_tc8.outputs['UV'], _t8.inputs['Vector'])
@@ -676,14 +676,14 @@ def contact_shadow(name, x, y, size, z=0.0004):
     return o
 # extra bench breakup: irregular oil stains, bright gouges, steel chips
 _rng8 = np.random.default_rng(88)
-for _i in range(14):
+for _i in range(7):
     _sx8, _sy8 = float(_rng8.uniform(-0.75, 0.75)), float(_rng8.uniform(-0.30, 0.42))
     if math.hypot(_sx8-0.105, _sy8-0.02) < 0.13: continue
-    _st = contact_shadow("OilStain8", _sx8, _sy8, float(_rng8.uniform(0.07, 0.20)), z=0.00045)
+    _st = contact_shadow("OilStain8", _sx8, _sy8, float(_rng8.uniform(0.05, 0.11)), z=0.00045)
     _st.scale = (1.0, float(_rng8.uniform(0.45, 0.8)), 1.0)
     _st.rotation_euler.z = float(_rng8.uniform(0, 3.14))
-_scr8 = simple_mat("GougeBright", (0.30, 0.31, 0.32), 0.42, 0.9)
-for _i in range(26):
+_scr8 = simple_mat("GougeBright", (0.20, 0.20, 0.20), 0.5, 0.85)
+for _i in range(16):
     _sx8, _sy8 = float(_rng8.uniform(-0.80, 0.80)), float(_rng8.uniform(-0.32, 0.45))
     if math.hypot(_sx8-0.105, _sy8-0.02) < 0.10: continue
     box("BenchGouge", (_sx8, _sy8, 0.0006),
@@ -826,11 +826,11 @@ def real_label_mat():
     return m2
 _can_real = real_label_mat()
 # foreground can, left edge cropped, slightly OOF (lens depth cue)
-_fg_can = bench_can(-0.295, -0.27, 0.046, 0.148, _can_real, lid=True, dent=0.0012)
-_fg_can.rotation_euler.z = 2.55   # TORQUE front panel toward camera
+_fg_can = bench_can(-0.272, -0.27, 0.046, 0.148, _can_real, lid=True, dent=0.0012)
+_fg_can.rotation_euler.z = 3.05   # TORQUE front panel toward camera
 # back-left can on bench against plate, DOF-soft
-_bk_can = bench_can(-0.44, 0.44, 0.040, 0.128, _can_real, lid=False, dent=0.0020)
-_bk_can.rotation_euler.z = 2.90
+_bk_can = bench_can(-0.355, 0.40, 0.040, 0.128, _can_real, lid=False, dent=0.0020)
+_bk_can.rotation_euler.z = 3.45
 
 # ---------- THE SPRING (hero) ----------
 R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
@@ -1040,12 +1040,12 @@ for _i, (_bx, _by, _ba) in enumerate(((-0.12,-0.16,0.4),(0.02,-0.22,1.2),(0.34,0
 box("BenchBox", (-0.68, 0.34, 0.080), (0.34, 0.26, 0.16), simple_mat("BenchCard", (0.13,0.095,0.06), 0.96), bevel=0.005, rot=(0,0,0.10))
 box("BenchBoxTape", (-0.68, 0.34, 0.162), (0.35, 0.055, 0.004), simple_mat("Tape", (0.32,0.28,0.22), 0.7), bevel=0, rot=(0,0,0.10))
 # dark oil stains soaked into plate/bench (glossy, irregular discs)
-for _i, (_ox, _oy, _or) in enumerate(((0.30,0.16,0.09),(-0.18,-0.24,0.07),(0.42,-0.05,0.055),(-0.45,0.12,0.08))):
+for _i, (_ox, _oy, _or) in enumerate(((0.34,0.20,0.055),(-0.22,-0.26,0.045),(0.46,-0.08,0.04),(-0.48,0.14,0.05))):
     bpy.ops.mesh.primitive_circle_add(vertices=28, radius=_or, fill_type='NGON', location=(_ox,_oy,0.00045))
     _o = bpy.context.object; _o.name = "OilStainBench"; _o.scale.y = 0.62; _o.rotation_euler.z = _i*0.9
     _om, _N3, _L3 = mat("OilStainMat%d"%_i); _b3 = principled(_N3)
     _b3.inputs['Base Color'].default_value = (0.012,0.010,0.008,1); _b3.inputs['Roughness'].default_value = 0.12
-    _b3.inputs['Alpha'].default_value = 0.55; _om.blend_method = 'BLEND'
+    _b3.inputs['Alpha'].default_value = 0.34; _om.blend_method = 'BLEND'
     _o.data.materials.append(_om)
 # dust/grit specks settled on bench + plate
 _dust_mat = simple_mat("BenchDust", (0.16, 0.14, 0.11), 1.0)
@@ -1150,11 +1150,11 @@ def look_rot(loc, target):
     d = (Vector(target)-Vector(loc)).normalized()
     return d.to_track_quat('-Z', 'Y').to_euler()
 KEY = (-0.85, -0.55, 0.85)
-area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.30, 0.48, 46, (0.96, 0.99, 0.94))
+area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.30, 0.48, 40, (1.0, 0.97, 0.91))
 STRIP_L = (-0.55, -0.35, 0.30)
 area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.055, 0.62, 6, (0.94, 0.97, 1.0))
 STRIP_R = (0.85, 0.15, 0.42)
-strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66, 20, (0.97, 0.99, 0.95))
+strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66, 13, (1.0, 0.97, 0.92))
 TOP = (0.05, -0.15, 1.15)
 area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 3.2, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
@@ -1199,7 +1199,7 @@ def reflector_tex(name, loc, w, h, strength):
     L8.new(tc8.outputs['UV'], t8.inputs['Vector'])
     L8.new(t8.outputs['Color'], em8.inputs['Color'])
     return o
-reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 2.4)
+reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 3.4)
 for _i, (_cz, _ch, _cs) in enumerate(((0.34,0.16,0.4),(0.10,0.22,0.8))):
     reflector("CardL%d"%_i, (-0.75,-0.65,_cz), 0.55, _ch, _cs, (1.0,0.98,0.94))
 card_r = reflector("CardR", (0.95,-0.25,0.52), 0.16, 0.42, 2.1, (0.96,0.98,1.0))
