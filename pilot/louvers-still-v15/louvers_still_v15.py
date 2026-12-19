@@ -3387,7 +3387,7 @@ def _powder15(name, tint, rough_lo, rough_hi, under=False):
     b.inputs["Metallic"].default_value = 0.0      # paint, not bare metal
     try:
         b.inputs["Specular IOR Level"].default_value = 0.55
-        b.inputs["Coat Weight"].default_value = 0.18
+        b.inputs["Coat Weight"].default_value = 0.35
         b.inputs["Coat Roughness"].default_value = 0.38
     except KeyError:
         pass
@@ -3448,9 +3448,9 @@ for _i in range(8):
     _t = _r15.uniform(0.82, 1.16); _w = _r15.uniform(0.92, 1.08)
     _grey = _r15.uniform(0.0, 0.30)
     _tint = tuple((1-_grey)*c + _grey*0.035 for c in
-                  (0.052*_t*_w, 0.037*_t, 0.026*_t/_w))
+                  (0.056*_t*_w, 0.034*_t, 0.019*_t/_w))
     _top = _powder15("Blade15Top%d" % _i, _tint,
-                     _r15.uniform(0.34, 0.42), _r15.uniform(0.48, 0.58))
+                     _r15.uniform(0.30, 0.38), _r15.uniform(0.44, 0.54))
     _rewire(_top, dust=0.22)
     _utint = tuple(c*0.78 for c in _tint)
     _und = _powder15("Blade15Under%d" % _i, _utint,
@@ -3605,19 +3605,17 @@ def _curtain15_mat():
         b.inputs["Sheen Color"].default_value = (0.82, 0.77, 0.68, 1)
     except KeyError:
         pass
-    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.9
+    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.3
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     # warp/weft thread bump at readable scale
     mp3 = nd.new("ShaderNodeMapping")
-    mp3.inputs["Scale"].default_value = (150.0, 150.0, 1.0)
+    mp3.inputs["Scale"].default_value = (260.0, 260.0, 1.0)
     lk.new(tc.outputs["UV"], mp3.inputs["Vector"])
     chk = nd.new("ShaderNodeTexChecker")
     chk.inputs["Scale"].default_value = 1.0
     lk.new(mp3.outputs["Vector"], chk.inputs["Vector"])
     fib = noise(nd, lk, mp3.outputs["Vector"], 2.0, 2.0, 0.87)
-    hgt = mathop(nd, lk, "ADD",
-                 mathop(nd, lk, "MULTIPLY", chk.outputs["Fac"], 0.65),
-                 mathop(nd, lk, "MULTIPLY", fib.outputs["Fac"], 0.35))
+    hgt = fib.outputs["Fac"]
     lk.new(bump(nd, lk, hgt, 0.9, 0.00006, nm.outputs["Normal"]),
            b.inputs["Normal"])
     out = nd["Material Output"]
