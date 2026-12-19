@@ -95,12 +95,12 @@ while x<2.82:
         (0,random.uniform(-0.0015,0.0015),random.uniform(-0.0012,0.0012)))
     x+=w+random.uniform(0.016,0.024); i+=1
 # left wall art + shelf + objects
-box('art-frame',(-2.05,-0.06,1.85),(1.05,0.05,1.3),darkwood,0.005)
-plane('art',(-2.05,-0.095,1.85),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
+box('art-frame',(-4.6,-0.06,1.85),(1.05,0.05,1.3),darkwood,0.005)
+plane('art',(-4.6,-0.095,1.85),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
 # abstract shapes on art
 for j,(ax,az,r,c) in enumerate([]):
     cyl(f'artshape{j}',(ax,-0.10,az),r,0.012,simple(f'artc{j}',c,0.9),(math.radians(90),0,0))
-box('shelf',(-2.0,-0.22,0.95),(1.5,0.34,0.045),darkwood,0.004)
+box('shelf',(-4.6,-0.22,0.95),(1.5,0.34,0.045),darkwood,0.004)
 for j in range(6):
     box(f'shelfbook{j}',(-2.55+j*0.075,-0.22,1.10),(0.05,0.24,random.uniform(0.24,0.32)),simple(f'bk{j}',bookcols[j%5],0.85),0.003,(0,random.uniform(-0.03,0.03),0))
 cyl('vase',(-1.55,-0.22,1.10),0.075,0.26,ceramic)
@@ -118,16 +118,16 @@ for j in range(3):
 cyl('bowl',(1.75,-0.42,0.50),0.16,0.09,ceramic)
 cyl('candle',(2.25,-0.42,0.53),0.045,0.16,simple('candle',(0.85,0.80,0.70),0.6))
 # sofa foreground cropped, cushions askew
-sofa=box('sofa-base',(-2.05,-2.95,0.38),(2.9,1.05,0.55),linen,0.09)
-box('sofa-back',(-2.05,-3.38,0.78),(2.9,0.28,0.75),linen,0.09)
-box('sofa-armL',(-3.45,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
-box('sofa-armR',(-0.65,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
-for j,cx in enumerate([-2.70,-1.40]):
+sofa=box('sofa-base',(-4.6,-2.95,0.38),(2.9,1.05,0.55),linen,0.09)
+box('sofa-back',(-4.6,-3.38,0.78),(2.9,0.28,0.75),linen,0.09)
+box('sofa-armL',(-6.0,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
+box('sofa-armR',(-3.2,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
+for j,cx in enumerate([-5.25,-3.95]):
     box(f'seat{j}',(cx,-2.90,0.68),(1.22,0.92,0.22),linen,0.09,(random.uniform(-0.02,0.02),0,random.uniform(-0.025,0.025)))
     box(f'backc{j}',(cx,-3.28,0.95),(1.18,0.24,0.62),linen,0.10,(math.radians(-8),0,random.uniform(-0.03,0.03)))
-box('cushion1',(-2.85,-3.05,0.92),(0.52,0.18,0.52),linen2,0.10,(math.radians(-12),0,math.radians(7)))
-box('cushion2',(-1.20,-3.02,0.90),(0.50,0.18,0.50),photo('cush','rough_linen',(0.58,0.36,0.24),1.8),0.10,(math.radians(-10),0,math.radians(-9)))
-box('throw',(-3.25,-2.75,0.78),(0.55,0.85,0.07),photo('throw','rough_linen',(0.48,0.40,0.32),2.4),0.03,(0.06,0,0.10))
+box('cushion1',(-5.4,-3.05,0.92),(0.52,0.18,0.52),linen2,0.10,(math.radians(-12),0,math.radians(7)))
+box('cushion2',(-3.75,-3.02,0.90),(0.50,0.18,0.50),photo('cush','rough_linen',(0.58,0.36,0.24),1.8),0.10,(math.radians(-10),0,math.radians(-9)))
+box('throw',(-5.8,-2.75,0.78),(0.55,0.85,0.07),photo('throw','rough_linen',(0.48,0.40,0.32),2.4),0.03,(0.06,0,0.10))
 # coffee table + mug/books
 box('table',(0.75,-1.85,0.40),(1.35,0.70,0.05),darkwood,0.006)
 for sx in (0.18,1.32):
@@ -138,9 +138,9 @@ cyl('mug',(1.12,-1.70,0.485),0.05,0.11,ceramic)
 bpy.ops.mesh.primitive_torus_add(location=(1.175,-1.70,0.485),major_radius=0.035,minor_radius=0.008,rotation=(0,math.radians(90),0))
 bpy.context.object.data.materials.append(ceramic)
 # plant right
-cyl('pot',(2.85,-0.85,0.28),0.30,0.56,terra,verts=36)
-cyl('soil',(2.85,-0.85,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
-plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(2.85,-0.85,0.55)
+cyl('pot',(4.6,-0.85,0.28),0.30,0.56,terra,verts=36)
+cyl('soil',(4.6,-0.85,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
+plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(4.6,-0.85,0.55)
 for j in range(0):
     a=random.uniform(0,6.28); tilt=random.uniform(0.25,0.95); ln=random.uniform(0.55,1.25)
     ex=2.85+math.cos(a)*math.sin(tilt)*ln; ey=-0.85+math.sin(a)*math.sin(tilt)*ln*0.6; ez=0.55+math.cos(tilt)*ln
@@ -184,7 +184,7 @@ target=bpy.data.objects.new('target',None); sc.collection.objects.link(target)
 con=cam.constraints.new('TRACK_TO'); con.target=target; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
-    cam.location=(-1.65+0.40*s,-4.85+0.38*s,1.62-0.07*s+0.008*math.sin(2*math.pi*f/47))
+    cam.location=(-1.35+0.38*s,-4.90+0.38*s,1.58-0.07*s+0.008*math.sin(2*math.pi*f/47))
     target.location=(0.75+0.18*s,-0.2,1.22-0.05*s)
     sun.rotation_euler=(math.radians(55-4*s),math.radians(-32+7*s),0); sun.data.energy=9+2*s
     win.location=(-2.9,-2.7+0.7*s,2.25); win.data.energy=65+15*s
