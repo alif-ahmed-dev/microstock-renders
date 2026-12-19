@@ -619,7 +619,7 @@ for _ in range(16):  # wiped streaks running around the wire near the edges
 smudge = np.clip(blur(smudge, 3), 0, 0.85)
 random.setstate(_rs); np.random.set_state(_ns)
 paint_base = np.array([0.46, 0.24, 0.07], np.float32)  # v6 faded/dirty paint mark
-pcol = paint_base[None, None, :] * (0.82 + 0.27*np.clip(mottle, -1, 1)[..., None] + 0.13*streak[..., None])
+pcol = paint_base[None, None, :] * (0.84 + 0.22*np.clip(mottle, -1, 1)[..., None] + 0.07*streak[..., None])
 pcol += np.clip(mottle, 0, 1)[..., None]*np.array([0.02, 0.07, -0.02], np.float32)  # yellower where thick
 pcol -= (edge_d < 0.05)[..., None]*0.10                          # grime darkening at the paint edge
 steel_chip = np.array([0.17, 0.18, 0.20], np.float32)*(0.85+0.3*np.clip(mottle, -1, 1)[..., None])
@@ -796,6 +796,59 @@ for _cx9, _w9, _h9, _y9 in ((-0.92,0.20,0.075,1.02),(-0.66,0.13,0.05,0.96),
     else:
         box("BackClutter", (_cx9, _y9, _h9 / 2), (_w9, 0.10, _h9), _m9, bevel=0.003,
             rot=(0, 0, float(_rngc9.uniform(-0.07, 0.07))))
+# iter6 plate surface-life decal: fine scratches, arc scuffs, speckle and
+# irregular stain breakup (alpha mostly 0; no flat grime ovals, no pattern)
+_rngp6 = np.random.default_rng(2027)
+_PW6, _PH6 = 1600, 1120
+_pdec = np.zeros((_PH6, _PW6, 4), np.float32)
+for _ in range(950):  # thin scratches, mostly along bench direction
+    _x, _y = int(_rngp6.integers(0, _PW6)), int(_rngp6.integers(0, _PH6))
+    _ln = int(_rngp6.integers(18, 330)); _ang = float(_rngp6.normal(0, 0.16)) + float(_rngp6.choice([0,0,0,0.6,-0.5,1.2]))
+    _bright = _rngp6.random() < 0.58
+    _col = np.array([0.42,0.42,0.43,1.0], np.float32) if _bright else np.array([0.015,0.015,0.014,1.0], np.float32)
+    _a = float(_rngp6.uniform(0.05, 0.24))
+    for _s6 in range(_ln):
+        _xx, _yy = int(_x + _s6*math.cos(_ang)), int(_y + _s6*math.sin(_ang)*0.72)
+        if 0 <= _xx < _PW6 and 0 <= _yy < _PH6:
+            _f = _a * (1 - 0.55*_s6/_ln)
+            _pdec[_yy, _xx, :3] = _pdec[_yy, _xx, :3]*(1-_f) + _col[:3]*_f
+            _pdec[_yy, _xx, 3] = max(_pdec[_yy, _xx, 3], _f)
+for _ in range(150):  # arc scuffs from parts dragged/turned on the plate
+    _cx, _cy = float(_rngp6.uniform(0, _PW6)), float(_rngp6.uniform(0, _PH6))
+    _rad = float(_rngp6.uniform(40, 420)); _a0 = float(_rngp6.uniform(0, 6.28))
+    _span = float(_rngp6.uniform(0.2, 1.1)) * float(_rngp6.choice([1,-1]))
+    _bright = _rngp6.random() < 0.7; _a = float(_rngp6.uniform(0.05, 0.18))
+    _col = np.array([0.40,0.40,0.41], np.float32) if _bright else np.array([0.02,0.02,0.02], np.float32)
+    _steps = max(16, int(abs(_span)*_rad))
+    for _k in range(_steps):
+        _t = _k/_steps; _ang = _a0 + _span*_t
+        _xx, _yy = int(_cx + _rad*math.cos(_ang)), int(_cy + _rad*math.sin(_ang)*0.72)
+        if 0 <= _xx < _PW6 and 0 <= _yy < _PH6:
+            _f = _a * math.sin(math.pi*_t)**0.7
+            _pdec[_yy, _xx, :3] = _pdec[_yy, _xx, :3]*(1-_f) + _col*_f
+            _pdec[_yy, _xx, 3] = max(_pdec[_yy, _xx, 3], _f)
+_sp6 = _rngp6.random((_PH6, _PW6))
+_speck6 = ((_sp6 > 0.9982).astype(np.float32) - (_sp6 < 0.0016).astype(np.float32))
+_speck6 = blur(_speck6, 1)
+_pdec[..., :3] += np.clip(_speck6, 0, 1)[..., None]*0.20
+_pdec[..., 3] = np.maximum(_pdec[..., 3], np.abs(_speck6)*0.30)
+_stain6 = blur(_rngp6.standard_normal((28, 40)).astype(np.float32), 2)
+_stain6 = np.kron(_stain6, np.ones((_PH6//28+1, _PW6//40+1), np.float32))[:_PH6, :_PW6]
+_stain6 = np.clip((blur(_stain6, 18) - 0.25) * 0.55, 0, 0.16)  # irregular, broken edges
+_pdec[..., :3] = _pdec[..., :3]*(1-_stain6[..., None]) + np.array([0.03,0.026,0.02], np.float32)*_stain6[..., None]
+_pdec[..., 3] = np.maximum(_pdec[..., 3], _stain6)
+plate_decal_img = save_img("plate_decal", np.clip(_pdec, 0, 1))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0.10, 0.0, 0.00022))
+_pdo = bpy.context.object; _pdo.name = "PlateDecal"; _pdo.dimensions = (0.62, 0.44, 0)
+_pdo.rotation_euler.z = -0.021
+_pdm, _pN, _pL = mat("PlateDecalMat"); _pb = principled(_pN)
+_pt = tex_node(_pN, _pL, plate_decal_img); _ptc = _pN.new('ShaderNodeTexCoord')
+_pL.new(_ptc.outputs['UV'], _pt.inputs['Vector'])
+_pL.new(_pt.outputs['Color'], _pb.inputs['Base Color'])
+_pL.new(_pt.outputs['Alpha'], _pb.inputs['Alpha'])
+_pb.inputs['Roughness'].default_value = 0.46; _pb.inputs['Metallic'].default_value = 0.55
+_pdm.blend_method = 'BLEND'; _pdo.data.materials.append(_pdm); _pdo.visible_shadow = False
+
 # v9 plate rub streaks only (grime decals read as flat ovals, removed iter2)
 _rngd9 = np.random.default_rng(31337)
 _rub_mat9 = simple_mat("PlateRub", (0.10, 0.10, 0.105), 0.45, 0.8)
@@ -999,7 +1052,7 @@ for i in range(NSEG):
         a = j/SIDES*2*math.pi
         _s = min(1.0, min(i, NSEG-1-i)/45.0); _ss = _s*_s*(3-2*_s)
         taper_r = 0.94 + 0.06*_ss   # ground tip keeps near-full width (was 0.65 = pointed beak)...
-        taper_v = 0.46 + 0.54*_ss   # ...feathers in height only: flat ground wedge
+        taper_v = 0.55 + 0.45*_ss   # ...feathers in height only: flat ground wedge
         _disp9 = (_along9[i] + _lobe_amp9[i] * math.cos(3 * a + _lobe_ph9[i])
                   + 0.6 * _lobe_amp9[i] * math.cos(5 * a - 1.3 * _lobe_ph9[i])
                   + _dent9[i, j]) * _ss
