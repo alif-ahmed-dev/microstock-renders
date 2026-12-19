@@ -226,8 +226,8 @@ cy.max_bounces = 5; cy.transmission_bounces = 2; cy.caustics_reflective=False; c
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX*9/16)
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = 'AgX'
-sc.view_settings.look = 'AgX - Medium High Contrast'
-sc.view_settings.exposure = -0.13
+sc.view_settings.look = 'AgX - Medium Contrast'
+sc.view_settings.exposure = -0.05
 sc.render.film_transparent = False
 
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -408,7 +408,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchWoodPhoto', 'wood', scale=3.4, tint=(0.40,0.38,0.36), rough_mul=1.05, rot=0.012, grunge=0.46)
+_pm = photo_mat('BenchWoodPhoto', 'wood', scale=1.15, tint=(0.36,0.44,0.48), rough_mul=1.05, rot=0.012, grunge=0.42)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -440,9 +440,9 @@ _nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 700
 _bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value=0.2; _bp.inputs['Distance'].default_value=0.0003
 L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 wall_mat = m
-_pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.85, tint=(0.40,0.40,0.38), rot=0.03, grunge=0.30)
+_pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.2, tint=(0.44,0.45,0.45), rough_mul=0.92, metal=0.70, offset=(0.13,0.29), rot=0.38, grunge=0.52)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=5.5, tint=(0.36,0.41,0.48), rough_mul=1.0, metal=0.68, offset=(0.13,0.29), rot=0.38, grunge=0.60)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -536,7 +536,7 @@ for _ in range(16):  # wiped streaks running around the wire near the edges
     smudge[y:min(PH, y+ln), max(0, x-2):x+3] += np.linspace(0.30, 0.05, min(PH, y+ln)-y)[:, None]
 smudge = np.clip(blur(smudge, 3), 0, 0.85)
 random.setstate(_rs); np.random.set_state(_ns)
-paint_base = np.array([0.62, 0.30, 0.045], np.float32)  # v6 faded/dirty paint mark
+paint_base = np.array([0.46, 0.24, 0.07], np.float32)  # v6 faded/dirty paint mark
 pcol = paint_base[None, None, :] * (0.86 + 0.16*np.clip(mottle, -1, 1)[..., None] + 0.07*streak[..., None])
 pcol += np.clip(mottle, 0, 1)[..., None]*np.array([0.02, 0.07, -0.02], np.float32)  # yellower where thick
 pcol -= (edge_d < 0.05)[..., None]*0.10                          # grime darkening at the paint edge
@@ -599,7 +599,7 @@ if plate_mat:
     box("PlateEdgeShadow", (0.10, -0.224, -0.0015), (0.625, 0.006, 0.003),
         simple_mat("PlateEdgeDark", (0.012,0.011,0.010), 0.95), bevel=0)
 # ---------- v7 workshop context: detailed worn tools/cans (DOF-softened) ----------
-peg_mat = photo_mat("PegboardPly", "ply", scale=2.4, tint=(0.235,0.215,0.19), rot=0.01, grunge=0.44) \
+peg_mat = photo_mat("PegboardPly", "ply", scale=0.95, tint=(0.27,0.29,0.30), rot=0.01, grunge=0.46) \
     or photo_mat("PegboardWood", "wood", scale=2.2, tint=(0.27,0.23,0.19), grunge=0.3) \
     or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
 box("Pegboard", (-0.55, 0.865, 0.36), (1.05, 0.025, 0.78), peg_mat, bevel=0.002)
@@ -616,11 +616,11 @@ for _hx in range(15):
         cyl("PegHole", (-1.02+_hx*0.065+float(_rngp.normal(0,0.0007)), 0.851,
                         0.06+_hz*0.062+float(_rngp.normal(0,0.0007))),
             0.0035, 0.004, _hole_mat, verts=10, rot=(math.pi/2,0,0), bevel=0)
-tool_mat = simple_mat("ToolSteelWorn", (0.070,0.073,0.078), 0.40, 0.92)
+tool_mat = simple_mat("ToolSteelWorn", (0.038,0.040,0.044), 0.56, 0.90)
 dark_tool = simple_mat("ToolDarkSteel", (0.045,0.047,0.05), 0.38, 0.92)
-grip_mat = simple_mat("GripRed", (0.10, 0.016, 0.010), 0.55)
+grip_mat = simple_mat("GripRed", (0.055, 0.014, 0.010), 0.62)
 grip2_mat = simple_mat("GripBlack", (0.020, 0.020, 0.022), 0.72)
-grip3_mat = simple_mat("GripAmber", (0.28, 0.11, 0.018), 0.42)   # old translucent amber handle
+grip3_mat = simple_mat("GripAmber", (0.16, 0.075, 0.020), 0.50)   # old translucent amber handle
 
 def extrude_xz(name, pts, loc, thick, material, rotz=0.0):
     """Flat profile (x,z) extruded in y: wrench/plier silhouettes with real shape."""
@@ -713,7 +713,7 @@ def pliers(x, zc, ang=0.05, y=0.836):
         pts = [(sgn*0.004, 0.055), (sgn*0.013, 0.010), (sgn*0.020, -0.075),
                (sgn*0.027, -0.115), (sgn*0.012, -0.122), (sgn*0.002, -0.060),
                (-sgn*0.002, 0.020)]
-        extrude_xz("PlierHalf", pts, (x, y+sgn*0.0022, zc), 0.006, tool_mat, rotz=ang)
+        extrude_xz("PlierHalf", pts, (x, y+sgn*0.0022, zc), 0.006, dark_tool, rotz=ang)
         box("PlierGrip", (x+sgn*0.020, y+sgn*0.0022, zc-0.098), (0.016, 0.009, 0.062),
             grip2_mat, bevel=0.004, rot=(0,0,ang+sgn*0.10))
     cyl("PlierPivot", (x, y-0.005, zc+0.018), 0.010, 0.004, dark_tool, verts=20, rot=(math.pi/2,0,0), bevel=0.001)
@@ -765,9 +765,9 @@ _t4 = tex_node(_N4, _L4, paper_img)
 _tc4 = _N4.new('ShaderNodeTexCoord')
 _L4.new(_tc4.outputs['UV'], _t4.inputs['Vector']); _L4.new(_t4.outputs['Color'], _b4.inputs['Base Color'])
 _b4.inputs['Roughness'].default_value = 0.92
-box("JobCard", (-0.06, 0.848, 0.47), (0.115, 0.003, 0.155), _pm2, bevel=0, rot=(0,0,-0.035))
-cyl("CardPin", (-0.06, 0.843, 0.535), 0.005, 0.008, grip_mat, verts=14, rot=(math.pi/2,0,0), bevel=0)
-box("JobCard2", (0.30, 0.850, 0.42), (0.10, 0.003, 0.135), _pm2, bevel=0, rot=(0,0,0.05))
+box("JobCard", (-0.98, 0.848, 0.47), (0.115, 0.003, 0.155), _pm2, bevel=0, rot=(0,0,-0.035))
+cyl("CardPin", (-0.98, 0.843, 0.535), 0.005, 0.008, grip_mat, verts=14, rot=(math.pi/2,0,0), bevel=0)
+box("JobCard2", (1.05, 0.850, 0.42), (0.10, 0.003, 0.135), _pm2, bevel=0, rot=(0,0,0.05))
 
 # window glow far left background (daylight source motivation, blurred)
 win_mat_m, _N, _L = mat("WindowGlow"); _em = _N.new('ShaderNodeEmission')
@@ -803,8 +803,8 @@ def label_mat(name, base, stripe, accent):
     W2, H2 = 1024, 512
     img = np.ones((H2, W2, 3), np.float32)*np.array(base, np.float32)
     img += (0.025*np.random.randn(H2, W2, 1)).astype(np.float32)
-    img[40:120, :] = np.array(stripe, np.float32)                  # top band
-    img[400:440, :] = np.array(stripe, np.float32)                 # bottom band
+    img[58:98, :] = np.array(stripe, np.float32)                  # top band
+    img[408:434, :] = np.array(stripe, np.float32)                 # bottom band
     img[150:235, 90:560] = np.array(accent, np.float32)            # brand block
     for _r in range(165, 225, 20):                                 # brand text lines
         _x = 115
@@ -946,12 +946,12 @@ for _bp, _co in zip(_sp2.bezier_points, [(0.69,0.40,0.19),(0.78,0.40,0.265),(0.8
 _tbh = bpy.data.objects.new("ToolboxHandle", _cu2); bpy.context.collection.objects.link(_tbh)
 _tbh.data.materials.append(dark_tool)
 # shelf high right with blurred bottles/boxes (depth layer)
-box("Shelf", (0.72, 0.80, 0.62), (0.85, 0.20, 0.028), _batten, bevel=0.003)
-for _i, (_sx2, _sh, _sr, _sm) in enumerate(((0.45,0.17,0.035,_can3),(0.56,0.13,0.030,_can4),
-                                            (0.66,0.20,0.038,_can2),(0.92,0.15,0.034,_can1))):
+box("Shelf", (1.15, 0.80, 0.62), (0.85, 0.20, 0.028), _batten, bevel=0.003)
+for _i, (_sx2, _sh, _sr, _sm) in enumerate(((0.88,0.17,0.035,_can3),(0.99,0.13,0.030,_can4),
+                                            (1.09,0.20,0.038,_can2),(1.35,0.15,0.034,_can1))):
     cyl("ShelfBottle", (_sx2, 0.80, 0.635+_sh/2), _sr, _sh, _sm, verts=28, bevel=0.001)
     cyl("ShelfCap", (_sx2, 0.80, 0.645+_sh), _sr*0.55, 0.022, grip2_mat, verts=20, bevel=0.001)
-box("ShelfBox", (0.80, 0.80, 0.71), (0.17, 0.15, 0.15),
+box("ShelfBox", (1.23, 0.80, 0.71), (0.17, 0.15, 0.15),
     simple_mat("ShelfCard", (0.16,0.12,0.08), 0.95), bevel=0.004, rot=(0,0,0.04))
 
 # ---------- THE SPRING (hero) ----------
@@ -1198,7 +1198,7 @@ for _i, (_px, _py) in enumerate(((-0.175,-0.185),(0.375,-0.185),(-0.175,0.185),(
 _rag_mat = photo_mat("ShopRag", "denim", scale=2.4, tint=(0.40,0.44,0.52), rough_mul=1.1, grunge=0.42) \
     or simple_mat("ShopRagFb", (0.05,0.07,0.11), 0.95)
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=42, y_subdivisions=30, size=1,
-                                location=(0.47, -0.27, 0.004), rotation=(0,0,-0.35))
+                                location=(0.45, -0.17, 0.004), rotation=(0,0,-0.35))
 _rag = bpy.context.object; _rag.name = "ShopRag"; _rag.scale = (0.30, 0.20, 1.0)
 bpy.ops.object.transform_apply(scale=True)
 _rngr = np.random.default_rng(733)
@@ -1215,9 +1215,9 @@ bpy.context.view_layer.objects.active = _rag
 try: bpy.ops.object.modifier_apply(modifier=_sol.name)
 except Exception: pass
 bpy.ops.object.shade_smooth(); _rag.data.materials.append(_rag_mat)
-contact_shadow("RagAO", 0.47, -0.27, 0.42, z=0.0003)
+contact_shadow("RagAO", 0.45, -0.17, 0.42, z=0.0003)
 # metal shavings: tiny curled spirals near the plate, bright cut edges
-for _i in range(26):
+for _i in range(12):
     _sx3, _sy3 = float(_rngr.uniform(-0.30, 0.42)), float(_rngr.uniform(-0.26, 0.20))
     if math.hypot(_sx3-0.105, _sy3-0.02) < 0.09: continue
     bpy.ops.mesh.primitive_torus_add(major_radius=float(_rngr.uniform(0.0025,0.005)),
