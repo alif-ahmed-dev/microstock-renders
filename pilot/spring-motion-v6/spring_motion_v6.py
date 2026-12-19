@@ -137,8 +137,8 @@ spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 ox = (np.random.rand(SH, SW) > 0.9985).astype(np.float32)
 ox = blur(ox, 1)
 bright = np.clip(long_scratch*0.55 + np.clip(wear-0.35, 0, 1)*0.4, 0, 1)
-dark = np.array([0.205, 0.215, 0.228], np.float32)
-lite = np.array([0.58, 0.60, 0.61], np.float32)
+dark = np.array([0.30, 0.315, 0.33], np.float32)
+lite = np.array([0.72, 0.73, 0.74], np.float32)
 scol = dark[None, None, :]*(1-bright[..., None]) + lite[None, None, :]*bright[..., None]
 scol += ox[..., None]*np.array([0.10, 0.05, 0.015], np.float32)
 # v6 dust film settling on the upward face of the wire (UV v~0.25 = top)
@@ -232,9 +232,15 @@ tcol = tex_node(N, L, spring_col_img); trgh = tex_node(N, L, spring_rgh_img, Fal
 L.new(tc.outputs['UV'], tcol.inputs['Vector']); L.new(tc.outputs['UV'], trgh.inputs['Vector'])
 L.new(tcol.outputs['Color'], bsdf.inputs['Base Color'])
 L.new(trgh.outputs['Color'], bsdf.inputs['Roughness'])
-bsdf.inputs['Metallic'].default_value = 0.92
+bsdf.inputs['Metallic'].default_value = 0.88
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.0004
-L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
+L.new(trgh.outputs['Color'], bump.inputs['Height'])
+# v6c fine pitting/scale on the wire: high-freq noise bump chained in
+_nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 2600; _nz.inputs['Detail'].default_value = 3; _nz.inputs['Roughness'].default_value = 0.85
+L.new(tc.outputs['Object'], _nz.inputs['Vector'])
+_bp2 = N.new('ShaderNodeBump'); _bp2.inputs['Strength'].default_value = 0.55; _bp2.inputs['Distance'].default_value = 0.00012
+L.new(_nz.outputs['Fac'], _bp2.inputs['Height']); L.new(bump.outputs['Normal'], _bp2.inputs['Normal'])
+L.new(_bp2.outputs['Normal'], bsdf.inputs['Normal'])
 spring_mat = m
 
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1011); np.random.seed(1011)
@@ -348,7 +354,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchWoodPhoto', 'wood', scale=5.0, tint=(0.60,0.54,0.47), rough_mul=1.0)
+_pm = photo_mat('BenchWoodPhoto', 'wood', scale=1.15, tint=(0.85,0.82,0.78), rough_mul=1.0)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -382,7 +388,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.85, tint=(0.62,0.61,0.57))
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=0.55, tint=(0.66,0.66,0.67), rough_mul=0.8, metal=0.8, offset=(0.31,0.47))
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=1.35, tint=(0.72,0.72,0.73), rough_mul=0.85, metal=0.75, offset=(0.13,0.29))
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -537,33 +543,28 @@ wall = box("Wall", (0, 0.62, 0.55), (2.6, 0.06, 1.5), wall_mat, bevel=0)
 if plate_mat:
     box("SteelPlate", (0.10, 0.0, -0.004), (0.62, 0.44, 0.008), plate_mat, bevel=0.0015)
 # ---------- v6 workshop context (all background, DOF-softened) ----------
-peg_mat = photo_mat("PegboardWood", "wood", scale=3.0, tint=(0.42,0.34,0.26)) or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
+peg_mat = photo_mat("PegboardWood", "wood", scale=2.2, tint=(0.55,0.46,0.38)) or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
 box("Pegboard", (-0.42, 0.565, 0.34), (0.78, 0.025, 0.62), peg_mat, bevel=0.002)
 _hole_mat = simple_mat("PegHole", (0.02, 0.018, 0.015), 0.95)
 for _hx in range(15):
     for _hz in range(11):
         cyl("PegHole", (-0.755+_hx*0.048, 0.551, 0.085+_hz*0.052), 0.0035, 0.004, _hole_mat, verts=10, rot=(math.pi/2,0,0), bevel=0)
-tool_mat = simple_mat("ToolSteel", (0.10, 0.105, 0.11), 0.42, 0.9)
-grip_mat = simple_mat("GripRed", (0.16, 0.025, 0.018), 0.62)
+tool_mat = simple_mat("ToolSteel", (0.16, 0.165, 0.17), 0.38, 0.92)
+grip_mat = simple_mat("GripRed", (0.085, 0.016, 0.012), 0.62)
 grip2_mat = simple_mat("GripBlack", (0.018, 0.018, 0.02), 0.78)
 def hanging_wrench(x, z, ln, ang):
     box("HangWrench", (x, 0.545, z), (0.020, 0.006, ln), tool_mat, bevel=0.003, rot=(0, ang, 0))
     bpy.ops.mesh.primitive_torus_add(major_radius=0.020, minor_radius=0.0075, major_segments=20, minor_segments=8,
                                      location=(x+math.sin(ang)*ln*0.52, 0.545, z+math.cos(ang)*ln*0.52), rotation=(math.pi/2,0,0))
     o = bpy.context.object; o.name = "HangWrenchRing"; o.data.materials.append(tool_mat)
-hanging_wrench(-0.68, 0.28, 0.22, 0.06); hanging_wrench(-0.57, 0.26, 0.18, -0.05)
-hanging_wrench(-0.31, 0.30, 0.24, 0.03); hanging_wrench(-0.19, 0.25, 0.16, -0.09)
+hanging_wrench(-0.68, 0.24, 0.20, 0.06); hanging_wrench(-0.57, 0.22, 0.16, -0.05)
+hanging_wrench(-0.31, 0.26, 0.22, 0.03); hanging_wrench(-0.19, 0.21, 0.15, -0.09)
 for _x, _gm in ((-0.48, grip_mat), (-0.40, grip2_mat), (-0.10, grip_mat)):
-    cyl("HangDriverGrip", (_x, 0.545, 0.37), 0.015, 0.10, _gm, verts=16)
-    cyl("HangDriverShaft", (_x, 0.545, 0.265), 0.0035, 0.11, tool_mat, verts=10, bevel=0)
-# shelf with cans/boxes, right background
-shelf_mat = simple_mat("ShelfWood", (0.14, 0.10, 0.065), 0.9)
-box("Shelf", (0.30, 0.50, 0.335), (0.62, 0.20, 0.025), shelf_mat, bevel=0.002)
-_can_cols = [(0.20,0.22,0.24),(0.30,0.16,0.05),(0.10,0.16,0.14),(0.34,0.30,0.24),(0.16,0.10,0.06),(0.24,0.24,0.22)]
-for _i, _cx in enumerate((0.06, 0.15, 0.24, 0.33, 0.42, 0.51)):
-    _h = 0.11 + 0.025*math.sin(_i*2.3)
-    cyl("ShelfCan", (_cx, 0.50, 0.3475+_h/2), 0.034, _h, simple_mat("Can%d"%_i, _can_cols[_i], 0.55, 0.35), verts=24)
-    cyl("ShelfCanLid", (_cx, 0.50, 0.3475+_h+0.004), 0.035, 0.008, tool_mat, verts=24, bevel=0)
+    cyl("HangDriverGrip", (_x, 0.545, 0.32), 0.015, 0.10, _gm, verts=16)
+    cyl("HangDriverShaft", (_x, 0.545, 0.215), 0.0035, 0.11, tool_mat, verts=10, bevel=0)
+# hammer on pegboard
+cyl("HammerHandle", (-0.42, 0.545, 0.20), 0.011, 0.24, simple_mat("HammerWood", (0.22,0.14,0.08), 0.85), verts=14, rot=(0,0.05,0))
+box("HammerHead", (-0.426, 0.545, 0.335), (0.095, 0.024, 0.030), tool_mat, bevel=0.004, rot=(0,0,0.05))
 # window glow far left background (daylight source motivation, blurred)
 win_mat_m, _N, _L = mat("WindowGlow"); _em = _N.new('ShaderNodeEmission')
 _em.inputs['Color'].default_value = (0.92, 0.96, 1.0, 1); _em.inputs['Strength'].default_value = 2.6
@@ -574,18 +575,18 @@ box("WindowBarV", (-0.88, 0.565, 0.46), (0.025, 0.03, 0.66), frame_mat, bevel=0)
 box("WindowBarH", (-0.88, 0.565, 0.46), (0.30, 0.03, 0.025), frame_mat, bevel=0)
 
 # wall pipe + valve wheel + pinned paper sheet + hanging lamp (background)
-cyl("WallPipe", (-0.15, 0.565, 0.545), 0.021, 1.7, tool_mat, verts=20, rot=(0, math.pi/2, 0), bevel=0)
-cyl("WallPipe2", (-0.15, 0.565, 0.50), 0.013, 1.7, simple_mat("PipeRust", (0.16,0.09,0.05), 0.8, 0.4), verts=16, rot=(0, math.pi/2, 0), bevel=0)
+cyl("WallPipe", (-0.15, 0.565, 0.475), 0.021, 1.7, tool_mat, verts=20, rot=(0, math.pi/2, 0), bevel=0)
+cyl("WallPipe2", (-0.15, 0.565, 0.435), 0.013, 1.7, simple_mat("PipeRust", (0.16,0.09,0.05), 0.8, 0.4), verts=16, rot=(0, math.pi/2, 0), bevel=0)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.045, minor_radius=0.008, major_segments=28, minor_segments=10,
-                                 location=(0.34, 0.53, 0.47), rotation=(math.pi/2,0,0))
+                                 location=(0.36, 0.53, 0.40), rotation=(math.pi/2,0,0))
 _o = bpy.context.object; _o.name = "ValveWheel"; _o.data.materials.append(simple_mat("ValveRed", (0.20,0.03,0.02), 0.6, 0.3))
-box("PaperSheet", (-0.045, 0.588, 0.40), (0.17, 0.004, 0.23), simple_mat("Paper", (0.52,0.50,0.44), 0.95), bevel=0, rot=(0,0,0.03))
+box("PaperSheet", (-0.02, 0.588, 0.33), (0.17, 0.004, 0.23), simple_mat("Paper", (0.52,0.50,0.44), 0.95), bevel=0, rot=(0,0,0.03))
 for _i in range(6):
-    box("PaperLine", (-0.045, 0.585, 0.475-_i*0.028), (0.13-0.02*(_i%3), 0.003, 0.004), simple_mat("PaperInk", (0.08,0.08,0.09), 0.9), bevel=0, rot=(0,0,0.03))
-cyl("LampCord", (-0.52, 0.30, 0.62), 0.003, 0.30, grip2_mat, verts=8, bevel=0)
-bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.085, radius2=0.028, depth=0.09, location=(-0.52, 0.30, 0.46))
+    box("PaperLine", (-0.02, 0.585, 0.405-_i*0.028), (0.13-0.02*(_i%3), 0.003, 0.004), simple_mat("PaperInk", (0.08,0.08,0.09), 0.9), bevel=0, rot=(0,0,0.03))
+cyl("LampCord", (-0.55, 0.28, 0.55), 0.003, 0.26, grip2_mat, verts=8, bevel=0)
+bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.085, radius2=0.028, depth=0.09, location=(-0.55, 0.28, 0.40))
 _o = bpy.context.object; _o.name = "LampShade"; _o.data.materials.append(simple_mat("LampEnamel", (0.05,0.09,0.08), 0.45, 0.4))
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.020, location=(-0.52, 0.30, 0.425))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=0.020, location=(-0.55, 0.28, 0.365))
 _o = bpy.context.object; _o.name = "LampBulb"
 _bm, _N2, _L2 = mat("BulbGlow"); _em2 = _N2.new('ShaderNodeEmission')
 _em2.inputs['Color'].default_value = (1.0, 0.82, 0.58, 1); _em2.inputs['Strength'].default_value = 3.5
@@ -788,8 +789,8 @@ for (bx, by) in ((-0.62, -0.34), (0.66, -0.34), (-0.62, 0.40), (0.66, 0.40)):
 # ---------- v6 bench props: used workshop, not a product set ----------
 # screwdriver lying foreground-left (DOF-soft), diagonal
 _sd_ang = 0.62
-cyl("DriverGrip", (-0.30, -0.235, 0.017), 0.017, 0.11, grip_mat, verts=20, rot=(math.pi/2, 0, _sd_ang))
-cyl("DriverShaft", (-0.30+math.sin(_sd_ang)*0.105, -0.235+math.cos(_sd_ang)*0.105, 0.006), 0.0038, 0.12, tool_mat, verts=12, rot=(math.pi/2, 0, _sd_ang), bevel=0)
+cyl("DriverGrip", (-0.37, -0.17, 0.017), 0.017, 0.11, grip_mat, verts=20, rot=(math.pi/2, 0, _sd_ang))
+cyl("DriverShaft", (-0.37+math.sin(_sd_ang)*0.105, -0.17+math.cos(_sd_ang)*0.105, 0.006), 0.0038, 0.12, tool_mat, verts=12, rot=(math.pi/2, 0, _sd_ang), bevel=0)
 # combination wrench lying mid-left behind washers
 box("BenchWrench", (-0.26, 0.10, 0.005), (0.20, 0.024, 0.007), tool_mat, bevel=0.003, rot=(0, 0, -0.38))
 bpy.ops.mesh.primitive_torus_add(major_radius=0.021, minor_radius=0.008, major_segments=24, minor_segments=10,
@@ -803,6 +804,14 @@ for _i, (_bx, _by, _ba) in enumerate(((-0.12,-0.16,0.4),(0.02,-0.22,1.2),(0.34,0
 # cardboard box edge, back-left on bench
 box("BenchBox", (-0.60, 0.30, 0.080), (0.34, 0.26, 0.16), simple_mat("BenchCard", (0.20,0.145,0.09), 0.96), bevel=0.005, rot=(0,0,0.10))
 box("BenchBoxTape", (-0.60, 0.30, 0.162), (0.35, 0.055, 0.004), simple_mat("Tape", (0.32,0.28,0.22), 0.7), bevel=0, rot=(0,0,0.10))
+# dark oil stains soaked into plate/bench (glossy, irregular discs)
+for _i, (_ox, _oy, _or) in enumerate(((0.30,0.16,0.09),(-0.18,-0.24,0.07),(0.42,-0.05,0.055),(-0.45,0.12,0.08))):
+    bpy.ops.mesh.primitive_circle_add(vertices=28, radius=_or, fill_type='NGON', location=(_ox,_oy,0.00045))
+    _o = bpy.context.object; _o.name = "OilStainBench"; _o.scale.y = 0.62; _o.rotation_euler.z = _i*0.9
+    _om, _N3, _L3 = mat("OilStainMat%d"%_i); _b3 = principled(_N3)
+    _b3.inputs['Base Color'].default_value = (0.012,0.010,0.008,1); _b3.inputs['Roughness'].default_value = 0.12
+    _b3.inputs['Alpha'].default_value = 0.55; _om.blend_method = 'BLEND'
+    _o.data.materials.append(_om)
 # dust/grit specks settled on bench + plate
 _dust_mat = simple_mat("BenchDust", (0.16, 0.14, 0.11), 1.0)
 _rng2 = np.random.default_rng(97)
@@ -831,15 +840,15 @@ def look_rot(loc, target):
     d = (Vector(target)-Vector(loc)).normalized()
     return d.to_track_quat('-Z', 'Y').to_euler()
 KEY = (-0.85, -0.55, 0.85)
-area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.55, 0.75, 38, (1.0, 0.97, 0.92))
+area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.42, 0.62, 46, (1.0, 0.97, 0.92))
 STRIP_L = (-0.55, -0.35, 0.30)
-area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.10, 0.7, 24, (0.95, 0.97, 1.0))
+area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.10, 0.7, 13, (0.95, 0.97, 1.0))
 STRIP_R = (0.85, 0.15, 0.42)
 strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.08, 0.75, 44, (1.0, 0.96, 0.90))
 TOP = (0.05, -0.15, 1.15)
-area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 9, (1, 1, 1))
+area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 5, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
-area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 5, (0.96, 0.97, 1.0))
+area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 2.5, (0.96, 0.97, 1.0))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
@@ -875,11 +884,11 @@ if _hdri is not None:
     _wl.new(_tc.outputs['Generated'], _mp.inputs['Vector'])
     _wl.new(_mp.outputs['Vector'], _env.inputs['Vector'])
     _wl.new(_env.outputs['Color'], _wn["Background"].inputs[0])
-    _wn["Background"].inputs[1].default_value = 0.38
+    _wn["Background"].inputs[1].default_value = 0.26
 
 # ---------- camera ----------
 cam_data = bpy.data.cameras.new("Cam"); cam_data.lens = 58
-cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.8
+cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.2
 cam = bpy.data.objects.new("Cam", cam_data); bpy.context.collection.objects.link(cam)
 CAM = (-0.08, -1.12, 0.30); TGT = (-0.02, 0.02, 0.14)  # v6 58mm closer framing, nut/washers uncropped at push peak (projected)
 cam.location = CAM; cam.rotation_euler = look_rot(CAM, TGT)
