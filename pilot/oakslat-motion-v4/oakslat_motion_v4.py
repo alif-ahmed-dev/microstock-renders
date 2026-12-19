@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-3.0
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.4
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -17,28 +17,18 @@ def img(n,srgb=True):
     im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; return im
 def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; nd=m.node_tree.nodes; lk=m.node_tree.links
-    b=nd['Principled BSDF']
+    b=nd['Principled BSDF']; b.inputs['Roughness'].default_value=0.72*rough
     tc=nd.new('ShaderNodeTexCoord'); mp=nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,scale,scale)
     lk.new(tc.outputs['Object'],mp.inputs['Vector'])
-    for suf,port in [('diff','Base Color'),('rough','Roughness')]:
-        t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_{suf}_1k.jpg",suf=='diff'); t.extension='REPEAT'
-        lk.new(mp.outputs['Vector'],t.inputs['Vector'])
-        if suf=='diff':
-            mx=nd.new('ShaderNodeMixRGB'); mx.blend_type='MULTIPLY'; mx.inputs['Fac'].default_value=1
-            mx.inputs['Color2'].default_value=(*tint,1); lk.new(t.outputs['Color'],mx.inputs['Color1']); lk.new(mx.outputs['Color'],b.inputs['Base Color'])
-        else:
-            mr=nd.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value=0.35*rough; mr.inputs['To Max'].default_value=0.95
-            lk.new(t.outputs['Color'],mr.inputs['Value']); lk.new(mr.outputs['Result'],b.inputs['Roughness'])
-    t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_nor_gl_1k.jpg",False); t.extension='REPEAT'
+    t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_diff_1k.jpg",True); t.extension='REPEAT'
     lk.new(mp.outputs['Vector'],t.inputs['Vector'])
-    nm=nd.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.55
-    lk.new(t.outputs['Color'],nm.inputs['Color']); lk.new(nm.outputs['Normal'],b.inputs['Normal'])
-    # grime variation
-    nz=nd.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=2.2; nz.inputs['Detail'].default_value=5
-    lk.new(mp.outputs['Vector'],nz.inputs['Vector'])
-    ramp=nd.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position=0.35; ramp.color_ramp.elements[0].color=(0.82,0.78,0.72,1)
-    ramp.color_ramp.elements[1].position=0.75; ramp.color_ramp.elements[1].color=(1.05,1.03,1.0,1)
-    lk.new(nz.outputs['Fac'],ramp.inputs['Fac'])
+    mx=nd.new('ShaderNodeMixRGB'); mx.blend_type='MULTIPLY'; mx.inputs['Fac'].default_value=1.0
+    mx.inputs['Color2'].default_value=(*tint,1.0)
+    lk.new(t.outputs['Color'],mx.inputs['Color1']); lk.new(mx.outputs['Color'],b.inputs['Base Color'])
+    tn=nd.new('ShaderNodeTexImage'); tn.image=img(f"{tex}_nor_gl_1k.jpg",False); tn.extension='REPEAT'
+    lk.new(mp.outputs['Vector'],tn.inputs['Vector'])
+    nm=nd.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.25
+    lk.new(tn.outputs['Color'],nm.inputs['Color']); lk.new(nm.outputs['Normal'],b.inputs['Normal'])
     return m
 def simple(name,col,rough=0.85,metal=0.0,emit=None,estr=0):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
