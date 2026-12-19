@@ -516,7 +516,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.125,0.128,0.135), rough_mul=1.20, metal=0.46, offset=(0.13,0.29), rot=0.83, grunge=0.80, normal_strength=0.30, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.098,0.100,0.106), rough_mul=1.32, metal=0.40, offset=(0.13,0.29), rot=0.83, grunge=0.88, normal_strength=0.14, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -593,7 +593,7 @@ streak = np.kron(streak, np.ones((PH//16, PW//128), np.float32))[:PH, :PW]; stre
 chip_n = blur(np.random.randn(128, 128).astype(np.float32), 1)
 chip_n = np.kron(chip_n, np.ones((4, 4), np.float32))[:PH, :PW]; chip_n = blur(chip_n, 2)
 edge_d = np.minimum(pu, 1-pu)
-chip = np.clip((chip_n - edge_d*3.1 - 0.02)*5.0, 0, 1)          # erosion eats in from both edges
+chip = np.clip((chip_n - edge_d*3.9 - 0.09)*5.0, 0, 1)          # erosion eats in from both edges
 speck = blur((np.random.rand(PH, PW) > 0.9974).astype(np.float32), 1)
 chip = np.maximum(chip, np.clip(speck*3.0, 0, 1)*0.9)           # sparse chips in the field
 for _ in range(24):                                              # fine scratches through paint, mostly near edges
@@ -948,8 +948,8 @@ R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
 SX, SY = 0.105, 0.02   # hero right of centre
 # pitch profile: closed ends
 NSEG = 1400
-thetas = np.linspace(0, TURNS*2*math.pi, NSEG) + 1.30  # iter4 phase: top tip back-left, off the left silhouette (was exact silhouette = dark blob)
-turn = (thetas-1.30)/(2*math.pi)
+thetas = np.linspace(0, TURNS*2*math.pi, NSEG) + 0.63  # iter5 phase: both ground tips at back (top back-left behind coil, no silhouette beak/blob)
+turn = (thetas-0.63)/(2*math.pi)
 def pitch_factor(t):
     # 1 = closed (pitch=wire dia), active ~2.55
     end = 0.85
@@ -998,8 +998,8 @@ for i in range(NSEG):
     for j in range(SIDES):
         a = j/SIDES*2*math.pi
         _s = min(1.0, min(i, NSEG-1-i)/45.0); _ss = _s*_s*(3-2*_s)
-        taper_r = 0.87 + 0.13*_ss   # ground tip keeps near-full width (was 0.65 = pointed beak)...
-        taper_v = 0.34 + 0.66*_ss   # ...feathers in height only: flat ground wedge
+        taper_r = 0.94 + 0.06*_ss   # ground tip keeps near-full width (was 0.65 = pointed beak)...
+        taper_v = 0.46 + 0.54*_ss   # ...feathers in height only: flat ground wedge
         _disp9 = (_along9[i] + _lobe_amp9[i] * math.cos(3 * a + _lobe_ph9[i])
                   + 0.6 * _lobe_amp9[i] * math.cos(5 * a - 1.3 * _lobe_ph9[i])
                   + _dent9[i, j]) * _ss
@@ -1061,8 +1061,8 @@ idx = int(3.05/TURNS*(NSEG-1))
 best = min(range(idx-160, idx+160), key=lambda i: abs(math.sin(thetas[i])+1) + abs(i-idx)*0.002)
 bverts=[]; bfaces=[]; buvs=[]
 ROWS = 15; HALF = 3.9  # ~14mm wide band, interpolated along the coil
-jit0 = [0.17*math.sin(j*0.9) + 0.11*math.sin(j*2.3+1.0) + 0.06*math.sin(j*5.1) for j in range(SIDES)]  # ragged hand-dabbed edges
-jit1 = [0.15*math.sin(j*1.1+2.0) + 0.12*math.sin(j*2.7) + 0.05*math.sin(j*4.3+0.7) for j in range(SIDES)]
+jit0 = [0.13*math.sin(j*0.9) + 0.06*math.sin(j*2.3+1.0) for j in range(SIDES)]  # ragged hand-dabbed edges (low freq only, no sawtooth)
+jit1 = [0.12*math.sin(j*1.1+2.0) + 0.07*math.sin(j*2.7) for j in range(SIDES)]
 for ri in range(ROWS):
     t = -1.0 + 2.0*ri/(ROWS-1)
     for j in range(SIDES):
@@ -1302,7 +1302,7 @@ area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
 area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.94, 0.96, 1.0))
 GRAZE = (-0.78, -0.38, 0.17)  # iter4 low grazing light: plate/bench-back relief reads
-area("BenchGraze", GRAZE, look_rot(GRAZE, (0.18, 0.34, 0.0)), 0.55, 0.10, 3.4, (1.0, 0.96, 0.89))
+area("BenchGraze", GRAZE, look_rot(GRAZE, (0.05, 0.55, 0.0)), 0.55, 0.10, 1.7, (1.0, 0.96, 0.89))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
