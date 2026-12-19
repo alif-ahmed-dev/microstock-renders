@@ -177,10 +177,10 @@ _grain9 = blur(_rng9.standard_normal((SH, SW)).astype(np.float32), 1)
 # short cross-bands (0.8-3.6mm along length, partial around v) break it
 _rng15 = np.random.default_rng(1515)
 _break15 = np.zeros((SH, SW), np.float32)
-for _ in range(520):
-    _x15 = int(_rng15.integers(0, SW - 32)); _w15 = int(_rng15.integers(6, 31))
+for _ in range(400):  # iter17: softened, iter16 ribbing too regular
+    _x15 = int(_rng15.integers(0, SW - 24)); _w15 = int(_rng15.integers(5, 23))
     _y15 = int(_rng15.integers(0, SH - 80)); _h15 = min(int(_rng15.integers(60, 300)), SH - _y15)
-    _a15 = float(_rng15.uniform(0.35, 0.9))
+    _a15 = float(_rng15.uniform(0.28, 0.68))
     _prof15 = np.sin(np.pi * np.linspace(0, 1, _h15, dtype=np.float32)) ** 0.6
     _break15[_y15:_y15 + _h15, _x15:_x15 + _w15] = np.maximum(
         _break15[_y15:_y15 + _h15, _x15:_x15 + _w15],
@@ -193,7 +193,7 @@ for _ in range(140):  # matte speck clusters
         _break15[_py15, _px15] = max(_break15[_py15, _px15], float(_rng15.uniform(0.4, 0.9)))
 _break15 = np.clip(blur(_break15, 1), 0, 1)
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.38 * _rub9 - 0.38 * _oil9 + 0.44 * _matte9 + 0.48 * _break15
+                     - 0.38 * _rub9 - 0.38 * _oil9 + 0.44 * _matte9 + 0.40 * _break15
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
                      + 0.38 * _pit9 + 0.14 * _grain9, 0.23, 0.95)
@@ -211,7 +211,7 @@ scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], n
 scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
 scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
 scol -= _pit9[..., None] * 0.11
-scol = scol * (1 - _break15[..., None] * 0.32) + np.array([0.30, 0.265, 0.21], np.float32) * _break15[..., None] * 0.32
+scol = scol * (1 - _break15[..., None] * 0.26) + np.array([0.30, 0.265, 0.21], np.float32) * _break15[..., None] * 0.26
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
 scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
 # dust film settling on the upward face of the wire
@@ -535,7 +535,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.9, tint=(0.355,0.28,0.19), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.70, compress=0.12, compress_col=(0.12,0.10,0.078), rough_floor=0.72, normal_strength=1.45, grunge_scale=2.3)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.7, tint=(0.36,0.282,0.19), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.70, compress=0.12, compress_col=(0.12,0.10,0.078), rough_floor=0.72, normal_strength=1.45, grunge_scale=2.0)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -569,7 +569,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.2, tint=(0.375,0.275,0.19), rough_mul=1.0, metal=0.22, offset=(0.13,0.29), rot=0.83, grunge=0.72, normal_strength=0.18, wear=1.0, grunge_scale=3.6)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.2, tint=(0.39,0.28,0.185), rough_mul=1.0, metal=0.18, offset=(0.13,0.29), rot=0.83, grunge=0.72, normal_strength=0.18, wear=1.0, grunge_scale=3.6)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -627,7 +627,7 @@ for _ in range(70):  # rust/grime speck clusters, mm scale
         _zrust15[_py15, _px15] = max(_zrust15[_py15, _px15], float(_rngz15.uniform(0.35, 0.9)))
 _zrust15 = np.clip(blur(_zrust15, 1), 0, 1)
 z_lum = np.clip(0.27 + 0.026*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.09
-                + 0.032*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.24
+                + 0.032*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.27
                 - _zrust15*0.06, 0.06, 0.88)
 _zcol = z_lum[..., None]*np.array([1.02, 1.0, 0.96], np.float32)  # iter16 warm zinc
 _zcol = _zcol*(1-z_rust[..., None]*0.55) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.55
