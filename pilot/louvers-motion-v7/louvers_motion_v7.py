@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.38
+sc.view_settings.exposure = 0.52
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1093,8 +1093,8 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.93,0.88,0.79), 1.0, 0.65)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.80,0.74,0.64), 1.0, 0.65)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.98,0.94,0.87), 1.0, 0.65)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.92,0.87,0.78), 1.0, 0.65)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
 FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.88,0.74,0.58), 0.8, 0.55)
 OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.50,0.39,0.28), 0.8, 0.4, rand_tint=0.12)
@@ -1369,6 +1369,14 @@ for _o in list(bpy.data.objects):
         "ThrowFold","OakSlat","SlatBacking","SlatGap","SlatBaseAO","SlatFloorAO",
         "SideTable","TableBook","TableMug","PlantPot","PlantSoil")):
         _o.hide_render = True
+for _o in list(bpy.data.objects):
+    if _o.name.startswith(("SofaArm","SofaCushionFG","SofaPillowFG")):
+        _o.hide_render = True
+box("WallSlitFill", (-0.895, 0.07, 1.47), (0.035, 0.14, 2.95), PLASTER_PH, bevel=0)
+for _i,_dy in enumerate((-0.52,-0.26,0.0,0.26,0.52)):
+    _x,_y=_rug_pt(0,_dy)
+    _st=box(f"RugStripe{_i}",(_x,_y,0.013),(2.45,0.045,0.005),_line,bevel=0.002)
+    _st.rotation_euler=(0,0,_rug_a)
 print("V7 override done")
 
 # ---------------- lights ----------------
@@ -1384,7 +1392,7 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
 # sun: outside, high right, shining through blade gaps into room
 sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 12.5, (1.0, 0.78, 0.50),
                 angle=math.radians(0.55))
-sun.rotation_euler = Vector((-0.35, -1.0, -0.36)).normalized().to_track_quat("-Z", "Y").to_euler()
+sun.rotation_euler = Vector((-0.30, -1.0, -1.42)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
 portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 8.0, (0.88, 0.93, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
@@ -1429,7 +1437,7 @@ for ob in bpy.data.objects:
         _lever.append((ob, tuple(ob.location), tuple(ob.rotation_euler)))
 assert len(_blades) > 0 and len(_linkage) > 0 and len(_lever) == 2
 _cam_base = Vector(cam.location)
-_sun_dir_base = Vector((-0.35, -1.0, -0.36)).normalized()
+_sun_dir_base = Vector((-0.30, -1.0, -1.42)).normalized()
 _bounce_base_loc = Vector(bounce.location)
 _bounce_base_rot = tuple(bounce.rotation_euler)
 _lever_pivot = Vector((LX, -0.016, LZ))
