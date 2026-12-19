@@ -10,7 +10,7 @@ for tex in ('oak_veneer_03','oak_veneer_05'):
 dl('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/anniversary_lounge_4k.hdr',os.path.join(A,'anniversary_lounge_4k.hdr'))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=64; sc.cycles.use_denoising=True; sc.render.resolution_x=1280; sc.render.resolution_y=720
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.35
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=-.55
 def img(n,s=True):
  im=bpy.data.images.load(os.path.join(A,n)); im.colorspace_settings.name='sRGB' if s else 'Non-Color'; return im
 def oakmat(i):
@@ -24,21 +24,23 @@ def oakmat(i):
    nm=nd.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.35;lk.new(t.outputs['Color'],nm.inputs['Color']);lk.new(nm.outputs['Normal'],b.inputs['Normal'])
  return m
 mats=[oakmat(i) for i in range(24)]
+for m in mats:
+ b=m.node_tree.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value=.18
 def box(loc,dims,mat):
  bpy.ops.mesh.primitive_cube_add(location=loc);o=bpy.context.object;o.dimensions=dims;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
  mod=o.modifiers.new('bev','BEVEL');mod.width=.0015;mod.segments=2;o.data.materials.append(mat);return o
 # felt backing + slats on wall plane y=0, camera at y=-4
 dark=bpy.data.materials.new('felt');dark.use_nodes=True;dark.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.04,.035,.03,1);dark.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1
-box((0,.02,1.55),(3.0,.04,2.7),dark)
-x=-1.45;i=0
-while x<1.45:
- w=random.uniform(.038,.047);box((x+w/2,-.035,1.55),(w,.035,2.66),random.choice(mats));x+=w+random.uniform(.016,.025);i+=1
+box((.35,.02,1.62),(1.9,.04,2.25),dark)
+x=-.58;i=0
+while x<1.28:
+ w=random.uniform(.038,.047);box((x+w/2,-.035,1.62),(w,.035,2.21),random.choice(mats));x+=w+random.uniform(.016,.025);i+=1
 # world backplate
 w=bpy.data.worlds.new('W');sc.world=w;w.use_nodes=True;nd=w.node_tree.nodes;lk=w.node_tree.links;bg=nd['Background']
 env=nd.new('ShaderNodeTexEnvironment');env.image=img('anniversary_lounge_4k.hdr');tc=nd.new('ShaderNodeTexCoord');mp=nd.new('ShaderNodeMapping')
-lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=1.0
+lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=.72
 # sun from window
-ld=bpy.data.lights.new('sun','SUN');ld.energy=2.2;ld.color=(1,.88,.72);ld.angle=math.radians(4);sun=bpy.data.objects.new('sun',ld);sc.collection.objects.link(sun);sun.rotation_euler=(math.radians(62),0,math.radians(-48))
+ld=bpy.data.lights.new('sun','SUN');ld.energy=.35;ld.color=(1,.88,.72);ld.angle=math.radians(4);sun=bpy.data.objects.new('sun',ld);sc.collection.objects.link(sun);sun.rotation_euler=(math.radians(62),0,math.radians(-48))
 camd=bpy.data.cameras.new('cam');cam=bpy.data.objects.new('cam',camd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=(0,-4.15,1.55);cam.rotation_euler=(math.radians(90),0,0);camd.lens=30
 out=os.environ.get('OUTDIR','out');os.makedirs(out,exist_ok=True)
 for yaw in [int(v) for v in os.environ.get('YAWS','0').split(',')]:
