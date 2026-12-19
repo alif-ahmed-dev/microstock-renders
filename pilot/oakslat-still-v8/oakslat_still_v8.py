@@ -18,7 +18,7 @@ def fetch_texture(asset):
     for suf in ('diff','rough','nor_gl'):
         fn=f'{asset}_{suf}_2k.jpg'; path=os.path.join(ASSETS,fn)
         download(f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/{asset}/{fn}',path)
-for _a in ('white_plaster_rough_01','dirty_carpet','oak_veneer_03','oak_veneer_05','wool_boucle'):
+for _a in ('dirty_carpet','wool_boucle'):
     try: fetch_texture(_a)
     except Exception as e: print('texture fetch failed',_a,e)
 def model(asset):
@@ -93,7 +93,7 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 plaster=photo('plaster','painted_plaster_wall',(.76,.84,1.02),.24)
 plaster_side=photo('plaster_side','painted_plaster_wall',(.70,.78,.96),.22,1,'YZ')
 floor=photo('floor','wood_floor_worn',(.84,.74,.60),.34,.78,'XY')
-rugm=photo('rug','rough_linen',(.58,.50,.40),7.0,1,'XY')
+rugm=photo('rug','dirty_carpet',(.72,.66,.58),1.4,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_01','oak_veneer_03'])
@@ -121,25 +121,26 @@ while x<2.76:
 box('trimL',(-.235,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002); box('trimR',(2.795,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002)
 # window on left wall: frame, bright exterior, sheer wavy curtain
 winmat=simple('windowglow',(.92,.96,1),.4); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.75,.84,.95,1); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=1.4
-_w=plane('window',(-3.235,-1.55,1.75),(1.75,2.15),winmat,(math.radians(90),0,math.radians(90))); _w.hide_render=False
-for yy in (-2.42,-.68): box('winframe',(-3.20,yy,1.75),(.06,.07,2.25),simple('framew',(.78,.76,.72),.55),.004)
-for zz in (.66,2.84): box('winframeh',(-3.20,-1.55,zz),(.06,1.82,.07),simple('framew2',(.78,.76,.72),.55),.004)
-box('winmull',(-3.20,-1.55,1.75),(.045,.035,2.15),simple('framew3',(.72,.70,.66),.55),.002)
+_w=plane('window',(-1.85,-.015,1.78),(1.55,2.2),winmat,(math.radians(90),0,0)); _w.hide_render=False
+for xx in (-2.65,-1.05): box('winframe',(xx,-.04,1.78),(.07,.06,2.28),simple('framew',(.78,.76,.72),.55),.004)
+for zz in (.65,2.91): box('winframeh',(-1.85,-.04,zz),(1.68,.06,.07),simple('framew2',(.78,.76,.72),.55),.004)
+box('winmull',(-1.85,-.04,1.78),(.035,.045,2.2),simple('framew3',(.72,.70,.66),.55),.002)
 # curtain mesh
 verts=[]; faces=[]; rows=28; cols=18
 for r in range(rows+1):
     z=.62+2.28*r/rows
     for c in range(cols+1):
-        y=-2.38+1.66*c/cols; x=-3.13+.055*math.sin(c*2.35)+.018*math.sin(c*5.1+r*.25)
+        x=-2.60+1.50*c/cols; y=-.16+.055*math.sin(c*2.35)+.018*math.sin(c*5.1+r*.25)
         verts.append((x,y,z))
 for r in range(rows):
     for c in range(cols):
         a=r*(cols+1)+c; faces.append((a,a+1,a+cols+2,a+cols+1))
 mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.data.objects.new('curtain',mesh); sc.collection.objects.link(cur)
-cur.data.materials.append(photo('curtainm','rough_linen',(.88,.86,.80),2.4,1,'YZ')); cur.hide_render=False
+cur.data.materials.append(photo('curtainm','rough_linen',(.90,.88,.82),2.4,1,'XZ')); cur.hide_render=False
 # scanned furniture/props (Poly Haven CC0)
-sofa=model('sofa_02'); place(sofa,(-1.55,-2.85,0),rot_z=math.radians(178),target_w=2.15)
-art=model('hanging_picture_frame_01'); place(art,(-1.85,-.06,1.45),rot_z=0,target_h=.78)
+sofa=model('sofa_02'); place(sofa,(-1.35,-2.95,0),rot_z=math.radians(172),target_w=2.0)
+for _o in sofa:
+    if _o.type=='MESH': _o.data.materials.clear(); _o.data.materials.append(photo('sofafabric','wool_boucle',(.42,.46,.44),3.2,1,'XY'))
 table=model('coffee_table_round_01'); place(table,(.55,-2.25,0),rot_z=math.radians(-8),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.05)
@@ -152,7 +153,7 @@ for r in range(16):
     for c in range(12):
         a=r*13+c; faces.append((a,a+1,a+14,a+13))
 mesh=bpy.data.meshes.new('throw'); mesh.from_pydata(verts,[],faces); th=bpy.data.objects.new('throw',mesh); sc.collection.objects.link(th)
-th.data.materials.append(photo('throwm','wool_boucle',(.55,.48,.38),2.6,1,'XY'))
+th.hide_render=True
 # detailed books on table: cover, page block with line grooves, spine wear
 def book(loc,size,col,rot):
     g=[]
