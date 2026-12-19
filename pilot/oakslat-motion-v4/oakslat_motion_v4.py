@@ -163,7 +163,7 @@ for j in range(70):
 # world HDRI
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img('suburban_garden_1k.hdr')
-lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.25
+lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.015
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
