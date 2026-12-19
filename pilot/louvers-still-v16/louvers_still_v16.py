@@ -3779,7 +3779,7 @@ _r16 = random.Random(16016)
 
 def _bronze16(name, tint, rough_lo, rough_hi, under=False, flat=False):
     m, nd, lk = mat(name); b = bsdf(nd)
-    b.inputs["Metallic"].default_value = 0.0 if flat else (0.15 if under else 0.22)
+    b.inputs["Metallic"].default_value = 0.0
     try:
         b.inputs["Specular IOR Level"].default_value = 0.40
         b.inputs["Coat Weight"].default_value = 0.18
@@ -3802,7 +3802,7 @@ def _bronze16(name, tint, rough_lo, rough_hi, under=False, flat=False):
         lk.new(tc.outputs["Object"], sep.inputs["Vector"])
         cf = maprange(nd, lk, sep.outputs["Y"], -0.086, 0.086, 0.0, 1.0)
         if under:
-            grad = _ramp3(nd, lk, cf, [(0.0, (1.14, 1.10, 1.04)),
+            grad = _ramp3(nd, lk, cf, [(0.0, (1.05, 1.02, 0.98)),
                                        (0.25, (1.0, 1.0, 1.0)),
                                        (0.70, (0.84, 0.84, 0.85)),
                                        (1.0, (0.64, 0.64, 0.66))])
@@ -3858,11 +3858,11 @@ def _bronze16(name, tint, rough_lo, rough_hi, under=False, flat=False):
 _tops16, _unders16, _lips16 = [], [], []
 for _i in range(8):
     _t = _r16.uniform(0.84, 1.14); _w = _r16.uniform(0.93, 1.07)
-    _tint = (0.040*_t*_w, 0.0215*_t, 0.0095*_t/_w)   # warmer, darker bronze
+    _tint = (0.033*_t*_w, 0.0160*_t, 0.0058*_t/_w)   # warmer, darker bronze
     _top = _bronze16("Blade16Top%d" % _i, _tint,
                      _r16.uniform(0.28, 0.36), _r16.uniform(0.56, 0.68))
     _rewire(_top, dust=0.16)
-    _utint = tuple(c*0.72 for c in _tint)
+    _utint = tuple(c*0.82 for c in _tint)
     _und = _bronze16("Blade16Under%d" % _i, _utint,
                      _r16.uniform(0.48, 0.56), _r16.uniform(0.68, 0.80),
                      under=True)
@@ -3877,7 +3877,7 @@ _PROF16 = [(-0.086, -0.0035), (-0.084, 0.0018), (-0.078, 0.0052),
            (-0.014, 0.0032), (-0.008, 0.0030), (-0.002, 0.0086),
            (0.030, 0.0088), (0.058, 0.0068), (0.080, 0.0032),
            (0.086, 0.0006),                              # top, front->rear
-           (0.086, -0.0034), (0.050, -0.0062), (0.000, -0.0072),
+           (0.086, -0.0042), (0.050, -0.0068), (0.000, -0.0068),
            (-0.050, -0.0068), (-0.078, -0.0076)]         # underside
 _SEG16 = [2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2]
 _blades16 = [o for o in bpy.data.objects if o.name.startswith("Blade")]
@@ -3923,7 +3923,7 @@ for _o in _blades16:
     try:
         bpy.context.view_layer.objects.active = _o
         _o.select_set(True)
-        bpy.ops.object.shade_auto_smooth(angle=math.radians(14))
+        bpy.ops.object.shade_auto_smooth(angle=math.radians(8))
         _o.select_set(False)
     except Exception:
         pass
@@ -3952,14 +3952,14 @@ def _endgrain16(name, oy, oz, tint):
                       mathop(nd, lk, "MULTIPLY", dz, dz)))
     wn = noise(nd, lk, tc.outputs["Object"], 34.0, 3.0, 0.82)
     ph = mathop(nd, lk, "ADD",
-                mathop(nd, lk, "MULTIPLY", r, 920.0),     # wider rings
+                mathop(nd, lk, "MULTIPLY", r, 700.0),     # wider rings
                 mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 4.6))
     ring = mathop(nd, lk, "MULTIPLY",
                   mathop(nd, lk, "ADD",
                          mathop(nd, lk, "SINE", ph), 1.0), 0.5)
     ring = mathop(nd, lk, "POWER", ring, 2.2)   # thin dark latewood lines
     col = ramp2(nd, lk, ring,
-                tuple(c*0.30 for c in tint), tuple(c*1.30 for c in tint),
+                tuple(c*0.16 for c in tint), tuple(c*1.45 for c in tint),
                 0.22, 0.78)                     # strong ring contrast
     pore = noise(nd, lk, texcoord(nd, lk, (950, 950, 950)), 2.0, 2.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
@@ -3981,7 +3981,7 @@ _slats16 = sorted([o for o in bpy.data.objects
 for _i, _o in enumerate(_slats16):
     _t = _r16.uniform(0.86, 1.10)
     _om = photo_mat("Oak16_%d" % _i, "oak_veneer_01", "XY", 0.68,
-                    (0.128*_t, 0.097*_t, 0.070*_t), 1.0, 1.6, rand_tint=0.04)
+                    (0.112*_t, 0.083*_t, 0.058*_t), 1.0, 1.6, rand_tint=0.04)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
@@ -3995,7 +3995,7 @@ for _i, _o in enumerate(_slats16):
     _lk.new(_src, _bw.inputs["Color"])
     _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.50, 0.90),
             _b.inputs["Roughness"])
-    _rewire(_om, scratch=0.46, dust=0.38, drift=0.18)   # top wear
+    _rewire(_om, scratch=0.42, dust=0.20, drift=0.08)   # top wear
     _sm = photo_mat("Oak16Side_%d" % _i, "oak_veneer_01", "XZ", 0.68,
                     (0.110*_t, 0.083*_t, 0.060*_t), 1.0, 1.3)
     _em = _endgrain16("End16_%d" % _i, _r16.uniform(-0.022, 0.022),
@@ -4070,7 +4070,7 @@ def _curtain16_mat():
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     # warp/weft checker at readable scale, wired into bump (v15 left it out)
     mp3 = nd.new("ShaderNodeMapping")
-    mp3.inputs["Scale"].default_value = (95.0, 270.0, 1.0)
+    mp3.inputs["Scale"].default_value = (68.0, 195.0, 1.0)
     lk.new(tc.outputs["UV"], mp3.inputs["Vector"])
     chk = nd.new("ShaderNodeTexChecker")
     chk.inputs["Scale"].default_value = 1.0
@@ -4079,7 +4079,7 @@ def _curtain16_mat():
     hgt = mathop(nd, lk, "ADD",
                  mathop(nd, lk, "MULTIPLY", chk.outputs["Fac"], 0.65),
                  mathop(nd, lk, "MULTIPLY", fib.outputs["Fac"], 0.35))
-    lk.new(bump(nd, lk, hgt, 1.0, 0.00010, nm.outputs["Normal"]),
+    lk.new(bump(nd, lk, hgt, 1.0, 0.00017, nm.outputs["Normal"]),
            b.inputs["Normal"])
     out = nd["Material Output"]
     for _l in list(out.inputs["Surface"].links):
@@ -4102,16 +4102,20 @@ if _c16 and len(_c16.data.materials):
     for _vtx in _me16.vertices:
         _x, _y, _z = _vtx.co.x, _vtx.co.y, _vtx.co.z
         _env = max(0.0, min(1.0, (2.80 - _z) / 2.2)) ** 0.7
-        _vtx.co.x = _x + _env * (0.010 * math.sin(_z*2.3 + 1.7)
-                                 + 0.006 * math.sin(_z*4.1 + _x*5.0))
-        _vtx.co.y = _y + _env * (0.011 * math.sin(_x*7.0 + _z*1.9)
-                                 + 0.007 * math.sin(_x*13.0 - _z*3.1 + 2.0)
-                                 + 0.008 * math.sin(_x*3.1 + 0.6)
+        _s = math.sin(_x*9.0 + _z*1.2 + 0.8*math.sin(_z*2.0))
+        _sharp = math.copysign(abs(_s)**0.55, _s)   # flat faces, sharp valleys
+        _vtx.co.x = _x + _env * (0.016 * math.sin(_z*2.3 + 1.7)
+                                 + 0.009 * math.sin(_z*4.1 + _x*5.0))
+        _vtx.co.y = _y + _env * (0.013 * _sharp
+                                 + 0.016 * math.sin(_x*7.0 + _z*1.9)
+                                 + 0.010 * math.sin(_x*13.0 - _z*3.1 + 2.0)
+                                 + 0.012 * math.sin(_x*3.1 + 0.6)
                                    * math.sin(_z*1.4)
-                                 + 0.004 * math.sin(_z*6.3 + _x*3.0))
+                                 + 0.006 * math.sin(_z*6.3 + _x*3.0))
     _me16.update()
     print("V16 curtain irregular folds verts=%d" % len(_me16.vertices))
 print("V16 override done")
+cam_data.dof.aperture_fstop = 4.0
 sc.view_settings.exposure = -0.58
 
 
