@@ -34,7 +34,7 @@ sc.render.film_transparent=False; sc.cycles.pixel_filter_type="BLACKMAN_HARRIS";
 # dark world
 w=bpy.data.worlds.new("W"); sc.world=w; w.use_nodes=True
 wn=w.node_tree
-_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=0.42
+_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=1.15
 _env=wn.nodes.new("ShaderNodeTexEnvironment")
 _hp=os.path.join(HERE,"lab_2k.hdr")
 if os.path.exists(_hp): _env.image=bpy.data.images.load(_hp)
@@ -70,10 +70,10 @@ def grain(mat,scale,strength,dist,rough_lo=None,rough_hi=None):
         nt.links.new(n.outputs["Fac"],mr.inputs["Value"])
         nt.links.new(mr.outputs["Result"],nt.nodes["Principled BSDF"].inputs["Roughness"])
 
-mat_chuck,_=principled("ChuckCeramic",(0.020,0.022,0.026),0.15,0.42); grain(mat_chuck,260,0.35,0.00012,0.34,0.50)
+mat_chuck,_=principled("ChuckCeramic",(0.055,0.060,0.068),0.15,0.46); grain(mat_chuck,260,0.35,0.00012,0.34,0.50)
 mat_chuck_ring,_=principled("ChuckGroove",(0.008,0.009,0.011),0.2,0.55)
-mat_black,_=principled("Anodized",(0.014,0.014,0.016),0.75,0.38,0.4); grain(mat_black,700,0.22,0.00006,0.36,0.52)
-mat_black2,_=principled("Anodized2",(0.030,0.031,0.034),0.75,0.30,0.4); grain(mat_black2,700,0.20,0.00006,0.30,0.46)
+mat_black,_=principled("Anodized",(0.030,0.031,0.034),0.70,0.44,0.4); grain(mat_black,700,0.22,0.00006,0.36,0.52)
+mat_black2,_=principled("Anodized2",(0.048,0.050,0.054),0.70,0.38,0.4); grain(mat_black2,700,0.20,0.00006,0.30,0.46)
 # knurl wear: noise-driven worn-through patches, polished (lower rough) where worn
 mat_knurl,kb=principled("KnurlWorn",(0.016,0.016,0.018),0.85,0.40,0.3)
 _knt=mat_knurl.node_tree; _ktc=_knt.nodes.new("ShaderNodeTexCoord")
@@ -87,7 +87,7 @@ _knt.links.new(_ktc.outputs["Object"],_kn.inputs["Vector"])
 _knt.links.new(_kn.outputs["Fac"],_kr.inputs["Fac"]); _knt.links.new(_kr.outputs["Color"],kb.inputs["Base Color"])
 _knt.links.new(_kn.outputs["Fac"],_km.inputs["Value"]); _knt.links.new(_km.outputs["Result"],kb.inputs["Roughness"])
 mat_steel,_=principled("Steel",(0.38,0.40,0.43),1.0,0.33,0.6); grain(mat_steel,900,0.12,0.00004,0.24,0.42)
-mat_chrome,_=principled("Chrome",(0.52,0.55,0.59),1.0,0.17,0.4); grain(mat_chrome,800,0.10,0.00003,0.11,0.26)
+mat_chrome,_=principled("Chrome",(0.42,0.45,0.48),1.0,0.28,0.4); grain(mat_chrome,800,0.14,0.00004,0.19,0.38)
 mat_edge,_=principled("WaferEdge",(0.30,0.36,0.44),0.95,0.16,0.5); grain(mat_edge,1400,0.22,0.00003,0.10,0.24)
 mat_bg,_=principled("Backdrop",(0.002,0.003,0.004),0.0,0.92); grain(mat_bg,90,0.25,0.0004,0.85,0.96)
 # lens glass with coating tint
@@ -98,8 +98,8 @@ if "Coat Tint" in lb.inputs: lb.inputs["Coat Tint"].default_value=(0.55,0.95,0.7
 if "Thin Film Thickness" in lb.inputs: lb.inputs["Thin Film Thickness"].default_value=435; lb.inputs["Thin Film IOR"].default_value=1.38
 # wafer material
 mat_wafer=bpy.data.materials.new("WaferDies"); mat_wafer.use_nodes=True; nt=mat_wafer.node_tree
-bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.38; bsdf.inputs["Roughness"].default_value=0.2
-if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value=0.10; bsdf.inputs["Coat Roughness"].default_value=0.10
+bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.78; bsdf.inputs["Roughness"].default_value=0.16
+if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value=0.35; bsdf.inputs["Coat Roughness"].default_value=0.06
 if "Thin Film Thickness" in bsdf.inputs: bsdf.inputs["Thin Film Thickness"].default_value=460; bsdf.inputs["Thin Film IOR"].default_value=1.46
 tc=nt.nodes.new("ShaderNodeTexCoord")
 # thin-film thickness shifts with viewing angle (facing -> grazing iridescence)
@@ -113,10 +113,10 @@ for fname,dest,cs in [("wafer_die_color.png","Base Color","sRGB"),("wafer_die_ro
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=1.04; hs.inputs["Value"].default_value=0.84
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.92; hs.inputs["Value"].default_value=0.98
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
-        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.26; mr.inputs["To Max"].default_value=0.58
+        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.11; mr.inputs["To Max"].default_value=0.34
         nt.links.new(t.outputs["Color"],mr.inputs["Value"]); nt.links.new(mr.outputs["Result"],bsdf.inputs[dest])
 th=nt.nodes.new("ShaderNodeTexImage"); th.image=bpy.data.images.load(os.path.join(TEXDIR,"wafer_die_height.png"))
 th.image.colorspace_settings.name="Non-Color"; th.extension="CLIP"; th.interpolation="Linear"
@@ -181,8 +181,8 @@ def box(name,loc,scale,mat,bevel=0.002,rot=(0,0,0)):
 # backdrop: dark sweep pushed back; faint frosted cleanroom panels + light
 # strip far behind, defocused by DOF = depth cue only, no fake room detail.
 # Left stays darkest for copy space.
-mat_wall,_=principled("LabWall",(0.030,0.038,0.048),0.0,0.92); grain(mat_wall,60,0.3,0.0006,0.85,0.97)
-mat_bench_top,_=principled("BenchTop",(0.045,0.050,0.055),0.05,0.62); grain(mat_bench_top,180,0.25,0.0002,0.5,0.75)
+mat_wall,_=principled("LabWall",(0.105,0.125,0.145),0.0,0.92); grain(mat_wall,60,0.3,0.0006,0.85,0.97)
+mat_bench_top,_=principled("BenchTop",(0.13,0.14,0.15),0.05,0.62); grain(mat_bench_top,180,0.25,0.0002,0.5,0.75)
 box("Backdrop",(0,0.72,0.16),(1.05,0.02,0.62),mat_wall,0)
 box("Table",(0,0.02,-0.075),(0.95,0.62,0.014),mat_bench_top,0.003)
 # cleanroom wall mullions + frosted panels (blurred by DOF, copy space stays dark)
@@ -191,6 +191,12 @@ for _x in (-0.62,-0.24,0.14,0.52):
     box(f"Mull{_x}",(_x,0.695,0.20),(0.014,0.012,0.55),mat_mull,0.002)
 box("MullH",(0,0.695,0.34),(1.0,0.012,0.014),mat_mull,0.002)
 box("MullH2",(0,0.695,-0.02),(1.0,0.012,0.014),mat_mull,0.002)
+_frost=bpy.data.materials.new("FrostedGlass"); _frost.use_nodes=True
+_fb=_frost.node_tree.nodes["Principled BSDF"]; _fb.inputs["Base Color"].default_value=(0.35,0.42,0.48,1)
+_fb.inputs["Roughness"].default_value=0.85
+_fb.inputs["Emission Color"].default_value=(0.55,0.66,0.78,1); _fb.inputs["Emission Strength"].default_value=0.42
+for _px,_pw in ((-0.43,0.17),(-0.05,0.17),(0.33,0.17)):
+    box(f"Frost{_px}",(_px,0.702,0.16),(_pw,0.006,0.17),_frost,0.001)
 def panel(name,loc,scale,strength):
     m=bpy.data.materials.new(name); m.use_nodes=True
     b=m.node_tree.nodes["Principled BSDF"]
@@ -214,27 +220,31 @@ for nm,loc,rad,st in [("BenchGlowL",(-0.34,0.33,-0.0172),0.095,0.16)]:  # BenchG
 mat_bench,_=principled("BenchFar",(0.016,0.022,0.030),0.1,0.85)
 box("BenchFar",(0,0.47,-0.005),(0.85,0.05,0.045),mat_bench,0.004)
 # ---- real lab context (all background, DOF-blurred, dim) ----
-mat_housing,_=principled("PaintedHousing",(0.055,0.058,0.062),0.25,0.55); grain(mat_housing,420,0.20,0.00008,0.44,0.66)
-mat_housing2,_=principled("PaintedHousing2",(0.035,0.037,0.040),0.25,0.60); grain(mat_housing2,420,0.20,0.00008,0.48,0.70)
+mat_housing,_=principled("PaintedHousing",(0.10,0.105,0.11),0.25,0.58); grain(mat_housing,420,0.20,0.00008,0.44,0.66)
+mat_housing2,_=principled("PaintedHousing2",(0.065,0.068,0.072),0.25,0.62); grain(mat_housing2,420,0.20,0.00008,0.48,0.70)
 mat_rubber,_=principled("Rubber",(0.008,0.008,0.009),0.0,0.88); grain(mat_rubber,500,0.3,0.0001,0.78,0.95)
-mat_alu,_=principled("BrushedAlu",(0.30,0.32,0.35),0.95,0.42,0.7); grain(mat_alu,1100,0.14,0.00004,0.32,0.55)
+mat_alu,_=principled("BrushedAlu",(0.42,0.44,0.47),0.95,0.44,0.7); grain(mat_alu,1100,0.14,0.00004,0.32,0.55)
 mat_darksteel,_=principled("DarkSteel",(0.09,0.095,0.105),0.9,0.46,0.5); grain(mat_darksteel,800,0.16,0.00005,0.36,0.58)
 # monitor with dim screen, left-back
-box("Monitor",(-0.46,0.44,0.13),(0.17,0.016,0.105),mat_housing2,0.006,rot=(0,0,0.10))
+box("Monitor",(-0.40,0.36,0.14),(0.17,0.016,0.105),mat_housing2,0.006,rot=(0,0,0.10))
 _ms=bpy.data.materials.new("MonitorScreen"); _ms.use_nodes=True
 _mb=_ms.node_tree.nodes["Principled BSDF"]; _mb.inputs["Base Color"].default_value=(0.02,0.03,0.04,1)
-_mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.30
-box("MonitorScreen",(-0.46,0.422,0.13),(0.155,0.004,0.092),_ms,0.002,rot=(0,0,0.10))
-box("MonitorStand",(-0.46,0.46,-0.01),(0.02,0.03,0.06),mat_housing2,0.004)
+_mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.85
+box("MonitorScreen",(-0.40,0.342,0.14),(0.155,0.004,0.092),_ms,0.002,rot=(0,0,0.10))
+_ui=bpy.data.materials.new("ScreenUI"); _ui.use_nodes=True
+_ub=_ui.node_tree.nodes["Principled BSDF"]; _ub.inputs["Emission Color"].default_value=(0.65,0.78,0.88,1); _ub.inputs["Emission Strength"].default_value=0.7
+for _ux,_uz,_uw,_uh in ((-0.47,0.17,0.07,0.045),(-0.33,0.185,0.045,0.02),(-0.33,0.14,0.045,0.035),(-0.44,0.09,0.10,0.018)):
+    box(f"UI{_ux}_{_uz}",(_ux,0.336,_uz),(_uw,0.003,_uh),_ui,0.001,rot=(0,0,0.10))
+box("MonitorStand",(-0.40,0.38,0.0),(0.02,0.03,0.06),mat_housing2,0.004)
 # wafer cassette (FOUP-like) left-mid, slot lines on front
 mat_foup,_=principled("FOUP",(0.16,0.17,0.18),0.0,0.55); grain(mat_foup,300,0.2,0.0001,0.45,0.65)
-box("Cassette",(-0.40,0.16,0.015),(0.085,0.065,0.085),mat_foup,0.008,rot=(0,0,-0.12))
+box("Cassette",(-0.345,0.13,0.015),(0.085,0.065,0.085),mat_foup,0.008,rot=(0,0,-0.12))
 for _i in range(6):
-    box(f"CassSlot{_i}",(-0.40+0.008*math.sin(0.12),0.093, -0.045+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
+    box(f"CassSlot{_i}",(-0.345+0.008*math.sin(0.12),0.063, -0.045+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
 # ceiling light panel glow, top-left background (visible source for key)
 _cp=bpy.data.materials.new("CeilPanel"); _cp.use_nodes=True
 _cb=_cp.node_tree.nodes["Principled BSDF"]; _cb.inputs["Base Color"].default_value=(0.5,0.55,0.6,1)
-_cb.inputs["Emission Color"].default_value=(0.85,0.92,1.0,1); _cb.inputs["Emission Strength"].default_value=1.1
+_cb.inputs["Emission Color"].default_value=(0.85,0.92,1.0,1); _cb.inputs["Emission Strength"].default_value=1.8
 box("CeilPanel",(-0.30,0.60,0.46),(0.30,0.10,0.008),_cp,0.002,rot=(0.5,0,0.06))
 box("CeilPanel2",(0.28,0.62,0.50),(0.26,0.09,0.008),_cp,0.002,rot=(0.5,0,-0.04))
 # ---- XY stage: fixed base + rails, moving plate (stage group) ----
@@ -321,13 +331,13 @@ cyl("DICKnob",(0.243,0.030,0.186),0.0075,0.012,mat_rubber,32,0.0015).rotation_eu
 SX,SY=0.078,0.112
 cyl("Obj2Upper",(SX,SY,0.150),0.027,0.085,mat_black,96,0.0015)
 cyl("Obj2Label",(SX,SY,0.098),0.0285,0.030,mat_black2,96,0.0012)
-torus("Obj2Band",(SX,SY,0.086),0.0285,0.0016,principled("RedBand",(0.32,0.045,0.035),0.6,0.4)[0])
+torus("Obj2Band",(SX,SY,0.086),0.0285,0.0016,principled("RedBand",(0.17,0.028,0.022),0.6,0.45)[0])
 cyl("Obj2Nose",(SX,SY,0.072),0.019,0.020,mat_black2,96,0.0025)
 torus("Obj2Ring",(SX,SY,0.063),0.0195,0.0014,mat_chrome)
 # third objective stub top-right edge (mostly cropped)
 TX,TY=0.233,0.038
 cyl("Obj3Upper",(TX,TY,0.160),0.027,0.075,mat_black,96,0.0015)
-torus("Obj3Band",(TX,TY,0.126),0.0275,0.0016,principled("YellowBand",(0.42,0.30,0.05),0.6,0.4)[0])
+torus("Obj3Band",(TX,TY,0.126),0.0275,0.0016,principled("YellowBand",(0.30,0.21,0.035),0.6,0.45)[0])
 cyl("Obj3Nose",(TX,TY,0.108),0.019,0.022,mat_black2,96,0.0025)
 # cable drooping from housing down right side
 _cu=bpy.data.curves.new("Cable","CURVE"); _cu.dimensions="3D"; _cu.bevel_depth=0.0055; _cu.bevel_resolution=4
@@ -348,17 +358,23 @@ def area(name,loc,energy,size,color,shape="RECTANGLE",sizey=None,target=(0.045,0
     if sizey: ld.size_y=sizey
     ld.color=color; o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat("-Z","Y").to_euler(); return o
-area("KeySoftbox",(-0.28,-0.18,0.42),3.4,0.68,(1.0,0.98,0.95),"RECTANGLE",0.30)
-area("StripRight",(0.42,-0.05,0.30),1.5,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
-area("RimBack",(0.05,0.38,0.34),1.35,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
-area("FillLeft",(-0.45,0.05,0.18),0.22,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
-area("FillFront",(0.28,-0.48,0.24),0.10,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
+area("KeySoftbox",(-0.28,-0.18,0.42),5.2,0.68,(1.0,0.98,0.95),"RECTANGLE",0.30)
+area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
+area("RimBack",(0.05,0.38,0.34),2.0,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
+area("FillLeft",(-0.45,0.05,0.18),0.55,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
+area("FillFront",(0.28,-0.48,0.24),0.30,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
 # v11: grazing rim from low back-right rakes across nose bevel; low front fill
 # lifts nose front face only. Both aimed at nose, narrow, weak: no wafer wash.
 area("NoseRimGrazing",(0.40,0.20,0.060),0.65,0.022,(0.88,0.94,1.0),"RECTANGLE",0.20,target=(OX,OY,0.032))
 area("NoseFillLow",(-0.06,-0.36,0.050),0.30,0.30,(0.98,0.97,0.94),"RECTANGLE",0.07,target=(OX,OY,0.030))
+_cr=bpy.data.materials.new("CeilReflPanel"); _cr.use_nodes=True
+_ce2=_cr.node_tree.nodes.new("ShaderNodeEmission"); _ce2.inputs["Color"].default_value=(0.92,0.96,1.0,1); _ce2.inputs["Strength"].default_value=2.2
+_cr.node_tree.links.new(_ce2.outputs[0],_cr.node_tree.nodes["Material Output"].inputs[0])
+bpy.ops.mesh.primitive_plane_add(location=(-0.05,0.02,0.58),rotation=(0.35,0,0.08))
+_cro=bpy.context.object; _cro.name="CeilReflPanel"; _cro.scale=(0.42,0.20,1); _cro.data.materials.append(_cr)
+_cro.visible_camera=False; _cro.visible_shadow=False; _cro.visible_diffuse=False
 # epi-illumination pool under objective (physical inspection light)
-_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.30; _spd.spot_size=0.62; _spd.spot_blend=1.0
+_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.50; _spd.spot_size=0.62; _spd.spot_blend=1.0
 _spd.color=(0.96,0.98,1.0); _spo=bpy.data.objects.new("EpiSpot",_spd); sc.collection.objects.link(_spo)
 _spo.location=(OX,OY,0.17); _spo.rotation_euler=(0,0,0)
 # emissive reflection cards (invisible to camera, visible in wafer gloss)
@@ -393,14 +409,14 @@ for _i in range(22):
         location=(_r.uniform(-0.26,0.26),_r.uniform(-0.24,0.16),_r.uniform(0.015,0.24)))
     _o=bpy.context.object; _o.name=f"Mote{_i}"; _o.data.materials.append(_dm); _o.visible_shadow=False
 # camera low oblique macro, wafer fills frame, objective cropped top-right
-cam=bpy.data.cameras.new("Cam"); cam.lens=64; cam.clip_start=0.01; cam.clip_end=5
+cam=bpy.data.cameras.new("Cam"); cam.lens=57; cam.clip_start=0.01; cam.clip_end=5
 co=bpy.data.objects.new("Cam",cam); sc.collection.objects.link(co); sc.camera=co
-co.location=(-0.071,-0.358,0.178)
-target=Vector((0.034,0.042,0.029))
+co.location=(-0.088,-0.428,0.212)
+target=Vector((0.028,0.045,0.024))
 co.rotation_euler=(target-co.location).to_track_quat("-Z","Y").to_euler()
 cam.dof.use_dof=True; cam.dof.focus_distance=(Vector((0.074,0.010,0.018))-co.location).length  # between label and scribe plane
 cam.dof.aperture_fstop=8.0  # real lens DOF: lab/foreground fall off, text+scribedies hold
-sc.view_settings.exposure=0.12
+sc.view_settings.exposure=0.38
 sc.view_layers[0].use_pass_mist=True
 w.mist_settings.start=0.55; w.mist_settings.depth=0.70; w.mist_settings.falloff="QUADRATIC"
 sc.use_nodes=True; cn=sc.node_tree
