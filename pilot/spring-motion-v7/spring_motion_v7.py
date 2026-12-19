@@ -140,29 +140,29 @@ def _blotch(cells_y, cells_x, blur_r):
     return blur(a, blur_r)
 _oil7 = np.clip(_blotch(8, 64, 14) - 0.25, 0, 1)
 _dust7 = np.clip(_blotch(16, 128, 8) - 0.10, 0, 1)
-_pit7 = blur((_rng7.random((SH, SW)) > 0.9965).astype(np.float32), 1)
+_pit7 = blur((_rng7.random((SH, SW)) > 0.9986).astype(np.float32), 1)
 _circ7 = np.zeros((SH, SW), np.float32)
-for _ in range(700):
+for _ in range(240):
     _x = int(_rng7.integers(0, SW)); _y = int(_rng7.integers(0, SH-30)); _ln = int(_rng7.integers(8, 60))
-    _circ7[_y:_y+_ln, _x] += float(_rng7.uniform(0.15, 0.55))
+    _circ7[_y:_y+_ln, _x] += float(_rng7.uniform(0.06, 0.22))
 for _ in range(90):
     _x = int(_rng7.integers(0, SW)); _y = int(_rng7.integers(0, SH))
     _circ7[max(0,_y-2):_y+3, max(0,_x-6):_x+7] -= 0.25
-spring_rgh = np.clip(0.42 + 0.22*wear - long_scratch*0.42 - _oil7*0.34 + _dust7*0.30
-                     + _pit7*0.35 - np.clip(_circ7,0,1)*0.28, 0.07, 0.88)
+spring_rgh = np.clip(0.40 + 0.18*wear - long_scratch*0.36 - _oil7*0.20 + _dust7*0.22
+                     + _pit7*0.20 - np.clip(_circ7,0,1)*0.16, 0.13, 0.80)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 # colour: black-oxide blue-grey, worn bright where scratch/wear high, faint brown oxidation flecks
 ox = (np.random.rand(SH, SW) > 0.9985).astype(np.float32)
 ox = blur(ox, 1)
 bright = np.clip(long_scratch*0.55 + np.clip(wear-0.35, 0, 1)*0.4, 0, 1)
-dark = np.array([0.30, 0.315, 0.33], np.float32)
+dark = np.array([0.40, 0.415, 0.435], np.float32)
 lite = np.array([0.72, 0.73, 0.74], np.float32)
 scol = dark[None, None, :]*(1-bright[..., None]) + lite[None, None, :]*bright[..., None]
 scol += ox[..., None]*np.array([0.10, 0.05, 0.015], np.float32)
-scol = scol*(1-_oil7[...,None]*0.45) + np.array([0.05,0.045,0.04],np.float32)*_oil7[...,None]*0.45
-scol = scol*(1-_dust7[...,None]*0.30) + np.array([0.40,0.36,0.29],np.float32)*_dust7[...,None]*0.30
-scol -= np.clip(_circ7,0,1)[...,None]*np.array([0.10,0.09,0.07],np.float32)
-scol -= _pit7[...,None]*0.18
+scol = scol*(1-_oil7[...,None]*0.22) + np.array([0.10,0.095,0.09],np.float32)*_oil7[...,None]*0.22
+scol = scol*(1-_dust7[...,None]*0.18) + np.array([0.42,0.38,0.31],np.float32)*_dust7[...,None]*0.18
+scol -= np.clip(_circ7,0,1)[...,None]*np.array([0.035,0.032,0.028],np.float32)
+scol -= _pit7[...,None]*0.07
 # v6 dust film settling on the upward face of the wire (UV v~0.25 = top)
 _vv = np.linspace(0, 1, SH, dtype=np.float32)[:, None]
 _dustn = blur(np.random.randn(32, 128).astype(np.float32), 2)
@@ -227,7 +227,7 @@ sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX*9/16)
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = 'AgX'
 sc.view_settings.look = 'AgX - Medium High Contrast'
-sc.view_settings.exposure = -0.24
+sc.view_settings.exposure = -0.13
 sc.render.film_transparent = False
 
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -408,7 +408,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchWoodPhoto', 'wood', scale=2.6, tint=(0.52,0.48,0.43), rough_mul=1.05, rot=0.012, grunge=0.34)
+_pm = photo_mat('BenchWoodPhoto', 'wood', scale=3.4, tint=(0.40,0.38,0.36), rough_mul=1.05, rot=0.012, grunge=0.46)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -442,7 +442,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.85, tint=(0.40,0.40,0.38), rot=0.03, grunge=0.30)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=3.4, tint=(0.40,0.41,0.41), rough_mul=0.9, metal=0.72, offset=(0.13,0.29), rot=0.38, grunge=0.46)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.2, tint=(0.44,0.45,0.45), rough_mul=0.92, metal=0.70, offset=(0.13,0.29), rot=0.38, grunge=0.52)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -599,7 +599,7 @@ if plate_mat:
     box("PlateEdgeShadow", (0.10, -0.224, -0.0015), (0.625, 0.006, 0.003),
         simple_mat("PlateEdgeDark", (0.012,0.011,0.010), 0.95), bevel=0)
 # ---------- v7 workshop context: detailed worn tools/cans (DOF-softened) ----------
-peg_mat = photo_mat("PegboardPly", "ply", scale=1.9, tint=(0.30,0.26,0.21), rot=0.01, grunge=0.38) \
+peg_mat = photo_mat("PegboardPly", "ply", scale=2.4, tint=(0.235,0.215,0.19), rot=0.01, grunge=0.44) \
     or photo_mat("PegboardWood", "wood", scale=2.2, tint=(0.27,0.23,0.19), grunge=0.3) \
     or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
 box("Pegboard", (-0.55, 0.865, 0.36), (1.05, 0.025, 0.78), peg_mat, bevel=0.002)
@@ -616,7 +616,7 @@ for _hx in range(15):
         cyl("PegHole", (-1.02+_hx*0.065+float(_rngp.normal(0,0.0007)), 0.851,
                         0.06+_hz*0.062+float(_rngp.normal(0,0.0007))),
             0.0035, 0.004, _hole_mat, verts=10, rot=(math.pi/2,0,0), bevel=0)
-tool_mat = zinc_mat                      # scratched zinc/chrome, not flat grey
+tool_mat = simple_mat("ToolSteelWorn", (0.070,0.073,0.078), 0.40, 0.92)
 dark_tool = simple_mat("ToolDarkSteel", (0.045,0.047,0.05), 0.38, 0.92)
 grip_mat = simple_mat("GripRed", (0.10, 0.016, 0.010), 0.55)
 grip2_mat = simple_mat("GripBlack", (0.020, 0.020, 0.022), 0.72)
@@ -728,7 +728,7 @@ hook(-0.045, 0.41)
 # claw hammer: worn wood handle, steel head, split claw, wedge
 _hamwood = photo_mat("HammerWoodP", "wood", scale=3.2, tint=(0.55,0.42,0.30), grunge=0.35) \
     or simple_mat("HammerWood", (0.22,0.14,0.08), 0.85)
-cyl("HammerHandle", (-0.655, 0.840, 0.20), 0.0135, 0.27, _hamwood, verts=18, rot=(0,0.045,0))
+cyl("HammerHandle", (-0.645, 0.840, 0.235), 0.0135, 0.22, _hamwood, verts=18, rot=(0,0.045,0))
 box("HammerHead", (-0.662, 0.840, 0.345), (0.105, 0.027, 0.032), dark_tool, bevel=0.004, rot=(0,0,0.045))
 cyl("HammerFace", (-0.712, 0.840, 0.348), 0.0165, 0.014, tool_mat, verts=24, rot=(0,math.pi/2,0))
 for _s in (-1, 1):
@@ -748,9 +748,9 @@ for _bp, _co in zip(_sp.bezier_points,
 _cable = bpy.data.objects.new("HangCable", _cu); bpy.context.collection.objects.link(_cable)
 _cable.data.materials.append(grip2_mat)
 # pinned job card: paper with printed lines/scribbles, curled corner, pin
-_pap = np.ones((512, 384, 3), np.float32)*np.array([0.78,0.75,0.68], np.float32)
+_pap = np.ones((512, 384, 3), np.float32)*np.array([0.60,0.58,0.52], np.float32)
 _pap += (0.02*np.random.randn(512,384,1)).astype(np.float32)
-_pap[36:74, 30:354] *= np.array([0.25,0.35,0.55], np.float32)      # header band
+_pap[36:74, 30:354] *= np.array([0.45,0.48,0.52], np.float32)      # header band
 for _r in range(105, 470, 34):
     _pap[_r:_r+3, 30:354] *= 0.55
     _x = 36
@@ -765,9 +765,9 @@ _t4 = tex_node(_N4, _L4, paper_img)
 _tc4 = _N4.new('ShaderNodeTexCoord')
 _L4.new(_tc4.outputs['UV'], _t4.inputs['Vector']); _L4.new(_t4.outputs['Color'], _b4.inputs['Base Color'])
 _b4.inputs['Roughness'].default_value = 0.92
-box("JobCard", (0.16, 0.848, 0.40), (0.17, 0.003, 0.23), _pm2, bevel=0, rot=(0,0,-0.035))
-cyl("CardPin", (0.16, 0.843, 0.50), 0.006, 0.008, grip_mat, verts=14, rot=(math.pi/2,0,0), bevel=0)
-box("JobCard2", (0.335, 0.850, 0.345), (0.14, 0.003, 0.19), _pm2, bevel=0, rot=(0,0,0.05))
+box("JobCard", (-0.06, 0.848, 0.47), (0.115, 0.003, 0.155), _pm2, bevel=0, rot=(0,0,-0.035))
+cyl("CardPin", (-0.06, 0.843, 0.535), 0.005, 0.008, grip_mat, verts=14, rot=(math.pi/2,0,0), bevel=0)
+box("JobCard2", (0.30, 0.850, 0.42), (0.10, 0.003, 0.135), _pm2, bevel=0, rot=(0,0,0.05))
 
 # window glow far left background (daylight source motivation, blurred)
 win_mat_m, _N, _L = mat("WindowGlow"); _em = _N.new('ShaderNodeEmission')
@@ -837,6 +837,11 @@ def label_mat(name, base, stripe, accent):
     for _ in range(14):                                            # paint/oil drips over label
         _x = int(np.random.randint(0, W2)); _ln = int(np.random.randint(50, 220))
         img[0:_ln, _x:_x+7] = img[0:_ln, _x:_x+7]*0.35 + np.array(stripe, np.float32)*0.65
+    _grime = blur(np.random.randn(32, 64).astype(np.float32), 2)
+    _grime = np.kron(_grime, np.ones((H2//32, W2//64), np.float32))[:H2, :W2]
+    _grime = blur(_grime, 12)
+    img *= (0.72 + 0.20*np.clip(_grime, -1, 1))[..., None]     # aged, faded print
+    img = img*0.82 + np.array([0.30,0.27,0.22], np.float32)*0.18
     limg = save_img(name+"_img", np.clip(img, 0, 1))
     m2, N2, L2 = mat(name); b2 = principled(N2)
     t2 = tex_node(N2, L2, limg); tc2 = N2.new('ShaderNodeTexCoord')
@@ -885,7 +890,7 @@ def bench_can(x, y, r, h, lab, lid=True, dent=0.0016, brush=False):
             major_segments=44, minor_segments=8, location=(x, y, zz))
         o = bpy.context.object; o.name = nm; o.data.materials.append(dark_tool)
     if lid:
-        cyl("CanLid", (x, y, h+0.002), r*0.94, 0.005, zinc_mat, verts=44, bevel=0.001)
+        cyl("CanLid", (x, y, h+0.002), r*0.94, 0.005, dark_tool, verts=44, bevel=0.001)
         bpy.ops.mesh.primitive_torus_add(major_radius=r*0.62, minor_radius=0.0016,
             major_segments=40, minor_segments=6, location=(x, y, h+0.005))
         o = bpy.context.object; o.name = "CanLidRing"; o.data.materials.append(dark_tool)
@@ -899,10 +904,10 @@ def bench_can(x, y, r, h, lab, lid=True, dent=0.0016, brush=False):
                 zinc_mat, bevel=0.002, rot=(0.32,-0.22,0))
     return body
 
-_can1 = label_mat("CanLabelRed",   (0.62,0.60,0.55), (0.42,0.05,0.03), (0.75,0.72,0.66))
-_can2 = label_mat("CanLabelBlue",  (0.55,0.58,0.60), (0.03,0.10,0.34), (0.80,0.78,0.70))
-_can3 = label_mat("CanLabelGreen", (0.50,0.53,0.46), (0.04,0.22,0.10), (0.72,0.70,0.60))
-_can4 = label_mat("CanLabelAmber", (0.66,0.60,0.50), (0.55,0.28,0.03), (0.30,0.28,0.26))
+_can1 = label_mat("CanLabelRed",   (0.58,0.55,0.50), (0.34,0.10,0.08), (0.66,0.62,0.55))
+_can2 = label_mat("CanLabelBlue",  (0.52,0.54,0.55), (0.10,0.16,0.30), (0.68,0.66,0.58))
+_can3 = label_mat("CanLabelGreen", (0.48,0.50,0.44), (0.10,0.24,0.15), (0.62,0.60,0.52))
+_can4 = label_mat("CanLabelAmber", (0.60,0.55,0.47), (0.42,0.26,0.10), (0.34,0.32,0.30))
 bench_can(-0.52, 0.50, 0.047, 0.155, _can1, lid=True)
 bench_can(-0.395,0.545,0.039, 0.122, _can2, lid=False, brush=True)
 bench_can( 0.44, 0.525,0.044, 0.145, _can3, lid=True)
@@ -1190,10 +1195,10 @@ for _i, (_px, _py) in enumerate(((-0.175,-0.185),(0.375,-0.185),(-0.175,0.185),(
     box("PlateScrewSlot", (_px, _py, 0.0033), (0.011, 0.0022, 0.0009), darksteel,
         bevel=0, rot=(0,0,_i*0.9+0.4))
 # denim shop rag, right foreground: displaced plane, folded ridge, oil-dark centre
-_rag_mat = photo_mat("ShopRag", "denim", scale=2.4, tint=(0.30,0.34,0.42), rough_mul=1.1, grunge=0.42) \
+_rag_mat = photo_mat("ShopRag", "denim", scale=2.4, tint=(0.40,0.44,0.52), rough_mul=1.1, grunge=0.42) \
     or simple_mat("ShopRagFb", (0.05,0.07,0.11), 0.95)
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=42, y_subdivisions=30, size=1,
-                                location=(0.52, -0.30, 0.004), rotation=(0,0,-0.35))
+                                location=(0.47, -0.27, 0.004), rotation=(0,0,-0.35))
 _rag = bpy.context.object; _rag.name = "ShopRag"; _rag.scale = (0.30, 0.20, 1.0)
 bpy.ops.object.transform_apply(scale=True)
 _rngr = np.random.default_rng(733)
@@ -1210,7 +1215,7 @@ bpy.context.view_layer.objects.active = _rag
 try: bpy.ops.object.modifier_apply(modifier=_sol.name)
 except Exception: pass
 bpy.ops.object.shade_smooth(); _rag.data.materials.append(_rag_mat)
-contact_shadow("RagAO", 0.52, -0.30, 0.42, z=0.0003)
+contact_shadow("RagAO", 0.47, -0.27, 0.42, z=0.0003)
 # metal shavings: tiny curled spirals near the plate, bright cut edges
 for _i in range(26):
     _sx3, _sy3 = float(_rngr.uniform(-0.30, 0.42)), float(_rngr.uniform(-0.26, 0.20))
@@ -1231,24 +1236,24 @@ for _i, (_dx2, _dy2, _dr) in enumerate(((-0.48,-0.26,0.055),(0.18,-0.33,0.042),(
         if v.co.z < 0: v.co.z = 0
     _o.data.materials.append(_dustpile)
 # bright scratch lines gouged in bench front + plate (thin inset strips)
-_scr_mat = simple_mat("BenchScratch", (0.34,0.30,0.24), 0.6, 0.2)
-for _i in range(22):
+_scr_mat = simple_mat("BenchScratch", (0.19,0.17,0.14), 0.7, 0.1)
+for _i in range(9):
     _sx4, _sy4 = float(_rngr.uniform(-0.65, 0.60)), float(_rngr.uniform(-0.34, 0.28))
     if math.hypot(_sx4-0.105, _sy4-0.02) < 0.085: continue
     box("BenchScratch", (_sx4, _sy4, 0.0005),
-        (float(_rngr.uniform(0.03,0.16)), 0.0011, 0.0006), _scr_mat, bevel=0,
+        (float(_rngr.uniform(0.02,0.07)), 0.0006, 0.0004), _scr_mat, bevel=0,
         rot=(0,0,float(_rngr.uniform(-0.5,0.5))))
 # foreground out-of-focus wrench lying bottom-left (lens depth cue, cropped)
 extrude_xz("FgWrench", [(-0.016,-0.16),(0.016,-0.16),(0.012,0.05),(0.030,0.10),
                         (0.026,0.15),(-0.026,0.15),(-0.030,0.10),(-0.012,0.05)],
-           (-0.46, -0.46, 0.012), 0.010, dark_tool, rotz=0.0)
+           (-0.40, -0.40, 0.012), 0.010, dark_tool, rotz=0.0)
 _fg = bpy.context.scene.objects["FgWrench"]
 _fg.rotation_euler = (math.pi/2 - 0.06, 0, 0.85)   # lying flat, diagonal
 bpy.ops.mesh.primitive_torus_add(major_radius=0.030, minor_radius=0.011,
-    major_segments=26, minor_segments=10, location=(-0.355, -0.545, 0.012))
+    major_segments=26, minor_segments=10, location=(-0.295, -0.485, 0.012))
 _o = bpy.context.object; _o.name = "FgWrenchRing"; _o.scale.z = 0.45
 bpy.ops.object.transform_apply(scale=True); _o.data.materials.append(dark_tool)
-contact_shadow("FgWrenchAO", -0.42, -0.50, 0.34, z=0.0003)
+contact_shadow("FgWrenchAO", -0.36, -0.44, 0.34, z=0.0003)
 # loose screws + a wing nut in the near foreground
 for _i, (_lx2, _ly2, _la) in enumerate(((-0.10,-0.34,0.7),(0.30,-0.38,2.2),(0.44,-0.20,1.1))):
     cyl("FgScrewHead", (_lx2,_ly2,0.004), 0.007, 0.005, zinc_mat, verts=18, rot=(0,0,_la), bevel=0.001)
@@ -1275,7 +1280,7 @@ strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66
 TOP = (0.05, -0.15, 1.15)
 area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 3.2, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
-area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.1, (0.94, 0.96, 1.0))
+area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.94, 0.96, 1.0))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
