@@ -100,13 +100,13 @@ def pbr(name, texid, tint=(1,1,1), repeat=(1,1), rough_mul=1.0, metal=0.0, bump_
     nt.links.new(nor.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-def edge_wear(mat, worn=(0.30,0.31,0.33), lo=0.52, hi=0.78, rough_worn=0.22):
+def edge_wear(mat, worn=(0.17,0.18,0.19), lo=0.64, hi=0.88, rough_worn=0.22):
     """Pointiness-driven polished wear on ridges/edges (knurl, barrel)."""
     nt = mat.node_tree; b = nt.nodes["Principled BSDF"]
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     mr = nt.nodes.new("ShaderNodeMapRange")
     mr.inputs["From Min"].default_value = lo; mr.inputs["From Max"].default_value = hi
-    mr.inputs["To Min"].default_value = 0.0; mr.inputs["To Max"].default_value = 0.85
+    mr.inputs["To Min"].default_value = 0.0; mr.inputs["To Max"].default_value = 0.50
     nt.links.new(geo.outputs["Pointiness"], mr.inputs["Value"])
     # reroute current base colour through wear mix
     old = None
@@ -118,7 +118,7 @@ def edge_wear(mat, worn=(0.30,0.31,0.33), lo=0.52, hi=0.78, rough_worn=0.22):
     nt.links.new(mr.outputs["Result"], mx.inputs[0]); nt.links.new(mx.outputs[0], b.inputs["Base Color"])
     return mat
 
-mat_chuck,_=principled("ChuckCeramic",(0.055,0.060,0.068),0.15,0.46); grain(mat_chuck,260,0.35,0.00012,0.34,0.50)
+mat_chuck,_=principled("ChuckCeramic",(0.030,0.033,0.038),0.35,0.50); grain(mat_chuck,260,0.35,0.00012,0.38,0.56)
 mat_chuck_ring,_=principled("ChuckGroove",(0.008,0.009,0.011),0.2,0.55)
 mat_black,_=principled("Anodized",(0.030,0.031,0.034),0.70,0.44,0.4); grain(mat_black,700,0.22,0.00006,0.36,0.52)
 mat_black2,_=principled("Anodized2",(0.048,0.050,0.054),0.70,0.38,0.4); grain(mat_black2,700,0.20,0.00006,0.30,0.46)
@@ -162,7 +162,7 @@ for fname,dest,cs in [("wafer_die_color_v7.png","Base Color","sRGB"),("wafer_die
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.08
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.70; hs.inputs["Value"].default_value=1.02
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
         mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.16; mr.inputs["To Max"].default_value=0.38
@@ -187,10 +187,10 @@ nt.links.new(_hs.outputs[0],_mixb.inputs[1]); nt.links.new(_br.outputs[0],_mixb.
 # edge exclusion: bare silicon ring near rim (UV radius)
 _vm=nt.nodes.new("ShaderNodeVectorMath"); _vm.operation="DISTANCE"; _vm.inputs[1].default_value=(0.5,0.5,0)
 nt.links.new(tc.outputs["UV"],_vm.inputs[0])
-_emr=nt.nodes.new("ShaderNodeMapRange"); _emr.inputs["From Min"].default_value=0.452; _emr.inputs["From Max"].default_value=0.492
+_emr=nt.nodes.new("ShaderNodeMapRange"); _emr.inputs["From Min"].default_value=0.468; _emr.inputs["From Max"].default_value=0.494
 _emr.inputs["To Min"].default_value=0.0; _emr.inputs["To Max"].default_value=1.0
 nt.links.new(_vm.outputs["Value"],_emr.inputs["Value"])
-_mixe=nt.nodes.new("ShaderNodeMixRGB"); _mixe.inputs[2].default_value=(0.16,0.20,0.26,1)
+_mixe=nt.nodes.new("ShaderNodeMixRGB"); _mixe.inputs[2].default_value=(0.10,0.13,0.18,1)
 nt.links.new(_emr.outputs["Result"],_mixe.inputs[0]); nt.links.new(_mixb.outputs[0],_mixe.inputs[1])
 # dust specks: voronoi cell centres -> tiny dark dots
 _vor=nt.nodes.new("ShaderNodeTexVoronoi"); _vor.inputs["Scale"].default_value=650
@@ -233,8 +233,8 @@ def box(name,loc,scale,mat,bevel=0.002,rot=(0,0,0)):
 # strip far behind, defocused by DOF = depth cue only, no fake room detail.
 # Left stays darkest for copy space.
 mat_wall=pbr("LabWall","painted_plaster_wall",tint=(0.62,0.70,0.78),repeat=(2.2,1.3),bump_s=0.7)
-mat_bench_top=pbr("BenchTop","concrete_floor_painted",tint=(0.55,0.58,0.62),repeat=(3,2),rough_mul=0.72,bump_s=0.45)
-mat_esd=pbr("ESDMat","rubber_tiles",tint=(0.16,0.34,0.30),repeat=(4,3),bump_s=0.5)
+mat_bench_top=pbr("BenchTop","concrete_floor_painted",tint=(0.40,0.47,0.56),repeat=(3,2),rough_mul=0.72,bump_s=0.45)
+mat_esd,_=principled("ESDMat",(0.020,0.055,0.052),0.0,0.82); grain(mat_esd,650,0.30,0.00008,0.72,0.90)
 box("Backdrop",(0,0.72,0.16),(1.05,0.02,0.62),mat_wall,0)
 box("Table",(0,0.02,-0.075),(0.95,0.62,0.014),mat_bench_top,0.003)
 box("ESDMat",(0.02,-0.01,-0.0595),(0.44,0.36,0.0016),mat_esd,0.001)
@@ -249,7 +249,7 @@ def panel(name,loc,scale,strength):
         b.inputs["Emission Strength"].default_value=strength
     return box(name,loc,scale,m,0)
 # distant bench silhouette line behind wafer (soft, low contrast)
-mat_bench,_=principled("BenchFar",(0.075,0.085,0.095),0.1,0.85)
+mat_bench=pbr("BenchFar","concrete_floor_painted",tint=(0.30,0.36,0.44),repeat=(4,1),rough_mul=0.85,bump_s=0.4)
 box("BenchFar",(0,0.47,-0.005),(0.85,0.05,0.045),mat_bench,0.004)
 # ---- real lab context (all background, DOF-blurred, dim) ----
 mat_housing,_=principled("PaintedHousing",(0.10,0.105,0.11),0.25,0.58); grain(mat_housing,420,0.20,0.00008,0.44,0.66)
@@ -265,7 +265,7 @@ def screen_plane(name, loc, w, h, mat, yaw=0.10):
     o.rotation_mode = "QUATERNION"
     o.rotation_quaternion = _Quat((0,0,1), yaw) @ _Quat((1,0,0), math.pi/2)
     o.data.materials.append(mat); return o
-box("Monitor",(-0.235,0.360,0.062),(0.165,0.016,0.098),mat_housing2,0.006,rot=(0,0,0.10))
+box("Monitor",(-0.195,0.360,0.062),(0.165,0.016,0.098),mat_housing2,0.006,rot=(0,0,0.10))
 _ms=bpy.data.materials.new("MonitorScreen"); _ms.use_nodes=True
 _mb=_ms.node_tree.nodes["Principled BSDF"]; _mb.inputs["Roughness"].default_value=0.32
 _mt=_ms.node_tree.nodes.new("ShaderNodeTexImage")
@@ -275,19 +275,19 @@ _ms.node_tree.links.new(_mtc.outputs["UV"],_mt.inputs["Vector"])
 _ms.node_tree.links.new(_mt.outputs["Color"],_mb.inputs["Base Color"])
 _ms.node_tree.links.new(_mt.outputs["Color"],_mb.inputs["Emission Color"])
 _mb.inputs["Emission Strength"].default_value=0.85
-screen_plane("MonitorScreen",(-0.235+0.0016,0.360-0.0165,0.066),0.152,0.0855,_ms)
+screen_plane("MonitorScreen",(-0.195+0.0016,0.360-0.0165,0.066),0.152,0.0855,_ms)
 _gl=bpy.data.materials.new("ScreenGlass"); _gl.use_nodes=True
 _gb=_gl.node_tree.nodes["Principled BSDF"]
 _gb.inputs["Base Color"].default_value=(0.9,0.95,1.0,1); _gb.inputs["Roughness"].default_value=0.06
 _gb.inputs["Alpha"].default_value=0.10; _gb.inputs["Metallic"].default_value=0.0
 if "Coat Weight" in _gb.inputs: _gb.inputs["Coat Weight"].default_value=1.0; _gb.inputs["Coat Roughness"].default_value=0.04
-screen_plane("ScreenGlass",(-0.235+0.0019,0.360-0.0185,0.066),0.152,0.0855,_gl)
-box("MonitorNeck",(-0.235,0.385,-0.028),(0.024,0.020,0.042),mat_housing2,0.004,rot=(0,0,0.10))
-box("MonitorFoot",(-0.235,0.360,-0.056),(0.085,0.055,0.005),mat_housing2,0.004,rot=(0,0,0.10))
+screen_plane("ScreenGlass",(-0.195+0.0019,0.360-0.0185,0.066),0.152,0.0855,_gl)
+box("MonitorNeck",(-0.195,0.385,-0.028),(0.024,0.020,0.042),mat_housing2,0.004,rot=(0,0,0.10))
+box("MonitorFoot",(-0.195,0.360,-0.056),(0.085,0.055,0.005),mat_housing2,0.004,rot=(0,0,0.10))
 _ledm=bpy.data.materials.new("MonLED"); _ledm.use_nodes=True
 _lb=_ledm.node_tree.nodes["Principled BSDF"]
 _lb.inputs["Emission Color"].default_value=(0.3,1.0,0.55,1); _lb.inputs["Emission Strength"].default_value=2.2
-bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=6,radius=0.0016,location=(-0.105,0.335,-0.028))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=6,radius=0.0016,location=(-0.065,0.335,-0.028))
 bpy.context.object.name="MonLED"; bpy.context.object.data.materials.append(_ledm)
 # wafer cassette (FOUP-like) left-mid, slot lines on front
 mat_foup,_=principled("FOUP",(0.16,0.17,0.18),0.0,0.55); grain(mat_foup,300,0.2,0.0001,0.45,0.65)
@@ -328,14 +328,14 @@ cyl("ScrewShaft",(0.235,-0.085,-0.055),0.003,0.07,mat_darksteel,24,0.001).rotati
 # ---- v7 lab dressing: shelf w/ irregular bottles+boxes, lamp, notes, cables ----
 import random as _dr; _drr=_dr.Random(23)
 mat_shelf,_=principled("ShelfSteel",(0.16,0.17,0.19),0.7,0.55); grain(mat_shelf,500,0.2,0.00008,0.42,0.68)
-for _sx in (0.30,0.62):
+for _sx in (-0.06,0.26):
     box(f"ShelfUpright{_sx}",(_sx,0.60,0.10),(0.014,0.09,0.30),mat_shelf,0.002)
 for _sz in (-0.02,0.16,0.34):
-    box(f"ShelfBoard{_sz}",(0.46,0.60,_sz),(0.175,0.10,0.008),mat_shelf,0.002)
+    box(f"ShelfBoard{_sz}",(0.10,0.60,_sz),(0.175,0.10,0.008),mat_shelf,0.002)
 _bottle_cols=[(0.30,0.16,0.05),(0.10,0.22,0.24),(0.42,0.43,0.44),(0.14,0.26,0.16),(0.36,0.30,0.22),(0.20,0.20,0.30)]
 for _si,_sz in enumerate((-0.02,0.16,0.34)):
-    _x=0.325
-    while _x<0.575:
+    _x=-0.035
+    while _x<0.215:
         if _drr.random()<0.30:  # storage box, slight rotation
             _bw=_drr.uniform(0.045,0.075); _bh=_drr.uniform(0.05,0.10)
             _bm,_=principled(f"StoreBox{_si}_{_x:.2f}",_drr.choice([(0.30,0.28,0.24),(0.22,0.26,0.32),(0.34,0.32,0.30)]),0.0,0.8)
@@ -350,18 +350,18 @@ for _si,_sz in enumerate((-0.02,0.16,0.34)):
             cyl(f"ShelfLabel{_si}_{_x:.2f}",(_x+_br,0.60,_sz+0.008+_bh*0.45),_br*1.005,_bh*0.42,_lm,28,0)
             _x+=_br*2+_drr.uniform(0.006,0.03)
 # warm desk lamp right-back (practical light, colour contrast)
-cyl("LampBase",(0.40,0.33,-0.052),0.045,0.014,mat_darksteel,40,0.003)
+cyl("LampBase",(0.235,0.40,-0.052),0.045,0.014,mat_darksteel,40,0.003)
 _cu2=bpy.data.curves.new("LampArm","CURVE"); _cu2.dimensions="3D"; _cu2.bevel_depth=0.006; _cu2.bevel_resolution=3
 _sp2=_cu2.splines.new("BEZIER"); _sp2.bezier_points.add(2)
-for _bp,_co in zip(_sp2.bezier_points,[(0.40,0.33,-0.045),(0.42,0.32,0.10),(0.35,0.28,0.17)]):
+for _bp,_co in zip(_sp2.bezier_points,[(0.235,0.40,-0.045),(0.25,0.39,0.09),(0.20,0.36,0.16)]):
     _bp.co=_co; _bp.handle_left_type="AUTO"; _bp.handle_right_type="AUTO"
 _la=bpy.data.objects.new("LampArm",_cu2); sc.collection.objects.link(_la); _cu2.materials.append(mat_darksteel)
-bpy.ops.mesh.primitive_cone_add(vertices=40,radius1=0.052,radius2=0.020,depth=0.075,location=(0.335,0.265,0.185))
+bpy.ops.mesh.primitive_cone_add(vertices=40,radius1=0.052,radius2=0.020,depth=0.075,location=(0.19,0.35,0.175))
 _sh=bpy.context.object; _sh.name="LampShade"; _sh.rotation_euler=(0.9,0,0.5); _sh.data.materials.append(mat_darksteel)
 _bulb=bpy.data.materials.new("LampBulb"); _bulb.use_nodes=True
 _bb=_bulb.node_tree.nodes["Principled BSDF"]
 _bb.inputs["Emission Color"].default_value=(1.0,0.72,0.42,1); _bb.inputs["Emission Strength"].default_value=3.2
-bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=10,radius=0.016,location=(0.325,0.245,0.168))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=10,radius=0.016,location=(0.182,0.335,0.158))
 bpy.context.object.name="LampBulb"; bpy.context.object.data.materials.append(_bulb)
 # paper notes pinned on wall (irregular, real text texture)
 _notem=bpy.data.materials.new("PaperNote"); _notem.use_nodes=True
@@ -371,8 +371,8 @@ _nt2.image=bpy.data.images.load(os.path.join(HERE,"paper_note_v7.png"))
 _ntc=_notem.node_tree.nodes.new("ShaderNodeTexCoord")
 _notem.node_tree.links.new(_ntc.outputs["UV"],_nt2.inputs["Vector"])
 _notem.node_tree.links.new(_nt2.outputs["Color"],_nb.inputs["Base Color"])
-screen_plane("PaperNote1",(-0.46,0.688,0.24),0.055,0.069,_notem,yaw=0.045)
-screen_plane("PaperNote2",(-0.335,0.690,0.17),0.048,0.060,_notem,yaw=-0.06)
+screen_plane("PaperNote1",(-0.30,0.688,0.31),0.055,0.069,_notem,yaw=0.045)
+screen_plane("PaperNote2",(-0.185,0.690,0.24),0.048,0.060,_notem,yaw=-0.06)
 # hanging cables from monitor + shelf (catenary-ish curves)
 def hang_cable(name, pts, r=0.0035):
     cu=bpy.data.curves.new(name,"CURVE"); cu.dimensions="3D"; cu.bevel_depth=r; cu.bevel_resolution=3
@@ -381,7 +381,7 @@ def hang_cable(name, pts, r=0.0035):
         bp.co=co; bp.handle_left_type="AUTO"; bp.handle_right_type="AUTO"
     o=bpy.data.objects.new(name,cu); sc.collection.objects.link(o); cu.materials.append(mat_rubber); return o
 hang_cable("MonCable",[(-0.30,0.385,0.02),(-0.33,0.40,-0.06),(-0.26,0.38,-0.10),(-0.16,0.36,-0.058)])
-hang_cable("ShelfCable",[(0.58,0.58,0.30),(0.63,0.55,0.12),(0.60,0.50,-0.04),(0.50,0.42,-0.058)])
+hang_cable("ShelfCable",[(0.24,0.58,0.30),(0.29,0.55,0.12),(0.27,0.50,-0.04),(0.20,0.42,-0.058)])
 hang_cable("StageCable",[(0.33,0.03,-0.045),(0.40,-0.02,-0.055),(0.44,-0.12,-0.058),(0.40,-0.24,-0.058)],0.0045)
 hang_cable("ESDCord",[(-0.36,-0.28,-0.057),(-0.44,-0.36,-0.058),(-0.52,-0.30,-0.058)],0.0022)
 # keyboard keys (irregular grid reads real when blurred) + mouse
@@ -509,7 +509,7 @@ def area(name,loc,energy,size,color,shape="RECTANGLE",sizey=None,target=(0.045,0
     o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat("-Z","Y").to_euler(); return o
 area("KeySoftbox",(-0.28,-0.18,0.42),5.6,0.68,(1.0,0.97,0.92),"RECTANGLE",0.30)
 _pl=bpy.data.lights.new("LampPoint","POINT"); _pl.energy=0.55; _pl.color=(1.0,0.70,0.40); _pl.shadow_soft_size=0.03
-_plo=bpy.data.objects.new("LampPoint",_pl); sc.collection.objects.link(_plo); _plo.location=(0.325,0.24,0.165)
+_plo=bpy.data.objects.new("LampPoint",_pl); sc.collection.objects.link(_plo); _plo.location=(0.182,0.33,0.155)
 area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
 area("RimBack",(0.05,0.38,0.34),2.0,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
 area("FillLeft",(-0.45,0.05,0.18),0.55,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
