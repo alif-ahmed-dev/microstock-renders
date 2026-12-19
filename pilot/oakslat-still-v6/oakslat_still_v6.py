@@ -111,7 +111,7 @@ while x<2.76:
 box('trimL',(-.235,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002); box('trimR',(2.795,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002)
 # window on left wall: frame, bright exterior, sheer wavy curtain
 winmat=simple('windowglow',(.92,.96,1),.4); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.75,.84,.95,1); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=1.4
-plane('window',(-3.235,-1.55,1.75),(1.75,2.15),winmat,(math.radians(90),0,math.radians(90)))
+_w=plane('window',(-3.235,-1.55,1.75),(1.75,2.15),winmat,(math.radians(90),0,math.radians(90))); _w.hide_render=True
 for yy in (-2.42,-.68): box('winframe',(-3.20,yy,1.75),(.06,.07,2.25),simple('framew',(.78,.76,.72),.55),.004)
 for zz in (.66,2.84): box('winframeh',(-3.20,-1.55,zz),(.06,1.82,.07),simple('framew2',(.78,.76,.72),.55),.004)
 box('winmull',(-3.20,-1.55,1.75),(.045,.035,2.15),simple('framew3',(.72,.70,.66),.55),.002)
@@ -126,11 +126,11 @@ for r in range(rows):
     for c in range(cols):
         a=r*(cols+1)+c; faces.append((a,a+1,a+cols+2,a+cols+1))
 mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.data.objects.new('curtain',mesh); sc.collection.objects.link(cur)
-cur.data.materials.append(photo('curtainm','rough_linen',(.88,.86,.80),2.4,1,'YZ'))
+cur.data.materials.append(photo('curtainm','rough_linen',(.88,.86,.80),2.4,1,'YZ')); cur.hide_render=True
 # scanned furniture/props (Poly Haven CC0)
-sofa=model('sofa_03'); place(sofa,(-2.05,-3.75,0),rot_z=math.radians(90),target_w=2.35)
-table=model('modern_coffee_table_01'); place(table,(.45,-2.35,0),rot_z=math.radians(-4),target_h=.42)
-vase=model('ceramic_vase_01'); place(vase,(.82,-2.32,.43),target_h=.27)
+sofa=model('modern_arm_chair_01'); place(sofa,(-1.25,-2.05,0),rot_z=math.radians(155),target_h=.92)
+table=model('modern_coffee_table_01'); place(table,(.55,-1.95,0),rot_z=math.radians(-4),target_h=.42)
+vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(20),target_h=1.05)
 # detailed books on table: cover, page block with line grooves, spine wear
 def book(loc,size,col,rot):
@@ -140,13 +140,13 @@ def book(loc,size,col,rot):
     for k in range(5):
         off=-size[1]/2+.035+k*(size[1]-.07)/4
         g.append(box('pageline',(loc[0]-off*math.sin(rot)+size[0]/2*math.cos(rot),loc[1]+off*math.cos(rot)+size[0]/2*math.sin(rot),loc[2]),(.003,.004,size[2]-.014),simple('pline',(.55,.50,.42),1),0,(0,0,rot)))
-book((.18,-2.38,.455),(.34,.25,.038),(.38,.30,.22),.16)
-book((.20,-2.36,.493),(.30,.22,.034),(.24,.34,.36),-.07)
+book((.28,-1.98,.455),(.34,.25,.038),(.38,.30,.22),.16)
+book((.30,-1.96,.493),(.30,.22,.034),(.24,.34,.36),-.07)
 # mug with coffee, remote, glasses-ish torus
-cer=simple('ceramic',(.82,.80,.76),.32); cyl('mug',(.62,-2.58,.485),.042,.095,cer)
-cyl('coffee',(.62,-2.58,.532),.036,.004,simple('coffee',(.08,.04,.02),.22))
-bpy.ops.mesh.primitive_torus_add(location=(.668,-2.58,.485),major_radius=.029,minor_radius=.006,rotation=(0,math.radians(90),0)); bpy.context.object.data.materials.append(cer)
-box('remote',(.08,-2.64,.445),(.05,.16,.016),dark,.006,(0,0,.42))
+cer=simple('ceramic',(.82,.80,.76),.32); cyl('mug',(.72,-2.18,.485),.042,.095,cer)
+cyl('coffee',(.72,-2.18,.532),.036,.004,simple('coffee',(.08,.04,.02),.22))
+bpy.ops.mesh.primitive_torus_add(location=(.768,-2.18,.485),major_radius=.029,minor_radius=.006,rotation=(0,math.radians(90),0)); bpy.context.object.data.materials.append(cer)
+box('remote',(.18,-2.24,.445),(.05,.16,.016),dark,.006,(0,0,.42))
 # wall socket + cable, scuffs near floor (subtle geometry)
 box('socket',(-2.65,-.025,.30),(.16,.025,.09),simple('sock',(.80,.78,.74),.5),.004)
 for sx in (-2.685,-2.615): box('sockhole',(sx,-.042,.30),(.032,.006,.042),dark,.002)
@@ -167,8 +167,8 @@ light('windowlight','AREA',(-3.0,-1.55,1.85),95,(1,.92,.82),(math.radians(82),0,
 light('bounce','AREA',(.4,-4.3,2.5),12,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(1.65,-5.35,1.58); camd.lens=31; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
-tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(-.25,-.15,1.22)
+cam.location=(-1.05,-3.85,1.48); camd.lens=37; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
+tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(1.05,-.15,1.22)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
 bpy.ops.render.render(write_still=True); print('DONE',flush=True)
