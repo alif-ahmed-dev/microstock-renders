@@ -3781,8 +3781,8 @@ def _bronze16(name, tint, rough_lo, rough_hi, under=False, flat=False):
     m, nd, lk = mat(name); b = bsdf(nd)
     b.inputs["Metallic"].default_value = 0.0
     try:
-        b.inputs["Specular IOR Level"].default_value = 0.40
-        b.inputs["Coat Weight"].default_value = 0.18
+        b.inputs["Specular IOR Level"].default_value = 0.30
+        b.inputs["Coat Weight"].default_value = 0.08
         b.inputs["Coat Roughness"].default_value = 0.50
     except KeyError:
         pass
@@ -3860,8 +3860,8 @@ for _i in range(8):
     _t = _r16.uniform(0.84, 1.14); _w = _r16.uniform(0.93, 1.07)
     _tint = (0.033*_t*_w, 0.0160*_t, 0.0058*_t/_w)   # warmer, darker bronze
     _top = _bronze16("Blade16Top%d" % _i, _tint,
-                     _r16.uniform(0.28, 0.36), _r16.uniform(0.56, 0.68))
-    _rewire(_top, dust=0.16)
+                     _r16.uniform(0.36, 0.44), _r16.uniform(0.60, 0.72))
+    pass  # no dust wash on bronze (mauve root)
     _utint = tuple(c*0.82 for c in _tint)
     _und = _bronze16("Blade16Under%d" % _i, _utint,
                      _r16.uniform(0.48, 0.56), _r16.uniform(0.68, 0.80),
@@ -3981,7 +3981,7 @@ _slats16 = sorted([o for o in bpy.data.objects
 for _i, _o in enumerate(_slats16):
     _t = _r16.uniform(0.86, 1.10)
     _om = photo_mat("Oak16_%d" % _i, "oak_veneer_01", "XY", 0.68,
-                    (0.112*_t, 0.083*_t, 0.058*_t), 1.0, 1.6, rand_tint=0.04)
+                    (0.104*_t, 0.072*_t, 0.046*_t), 1.0, 1.6, rand_tint=0.04)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
@@ -3995,7 +3995,7 @@ for _i, _o in enumerate(_slats16):
     _lk.new(_src, _bw.inputs["Color"])
     _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.50, 0.90),
             _b.inputs["Roughness"])
-    _rewire(_om, scratch=0.42, dust=0.20, drift=0.08)   # top wear
+    _rewire(_om, scratch=0.42, dust=0.07, drift=0.08)   # top wear
     _sm = photo_mat("Oak16Side_%d" % _i, "oak_veneer_01", "XZ", 0.68,
                     (0.110*_t, 0.083*_t, 0.060*_t), 1.0, 1.3)
     _em = _endgrain16("End16_%d" % _i, _r16.uniform(-0.022, 0.022),
@@ -4017,7 +4017,7 @@ def _curtain16_mat():
     m, nd, lk = mat("Curtain16M"); b = bsdf(nd)
     tc = nd.new("ShaderNodeTexCoord")
     mp = nd.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (2.4, 5.2, 1.0)   # coarser weave
+    mp.inputs["Scale"].default_value = (1.3, 2.8, 1.0)   # coarser weave
     lk.new(tc.outputs["UV"], mp.inputs["Vector"])
     vec = mp.outputs["Vector"]
     def _ltex(suffix, srgb):
@@ -4031,11 +4031,11 @@ def _curtain16_mat():
     col = mixrgb(nd, lk, 1.0, _ltex("diff", True).outputs["Color"],
                  (0.48, 0.43, 0.35), "MULTIPLY")
     mp2 = nd.new("ShaderNodeMapping")          # horizontal slub bands
-    mp2.inputs["Scale"].default_value = (2.0, 130.0, 1.0)
+    mp2.inputs["Scale"].default_value = (2.0, 64.0, 1.0)
     lk.new(tc.outputs["UV"], mp2.inputs["Vector"])
     slub = noise(nd, lk, mp2.outputs["Vector"], 2.0, 3.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
-                 maprange(nd, lk, slub.outputs["Fac"], 0.18, 0.82, 0.89, 1.07),
+                 maprange(nd, lk, slub.outputs["Fac"], 0.18, 0.82, 0.82, 1.10),
                  "MULTIPLY")
     geo = nd.new("ShaderNodeNewGeometry")
     dn = noise(nd, lk, geo.outputs["Position"], 1.35, 3.0, 0.8)
@@ -4070,7 +4070,7 @@ def _curtain16_mat():
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     # warp/weft checker at readable scale, wired into bump (v15 left it out)
     mp3 = nd.new("ShaderNodeMapping")
-    mp3.inputs["Scale"].default_value = (68.0, 195.0, 1.0)
+    mp3.inputs["Scale"].default_value = (34.0, 98.0, 1.0)
     lk.new(tc.outputs["UV"], mp3.inputs["Vector"])
     chk = nd.new("ShaderNodeTexChecker")
     chk.inputs["Scale"].default_value = 1.0
@@ -4079,7 +4079,7 @@ def _curtain16_mat():
     hgt = mathop(nd, lk, "ADD",
                  mathop(nd, lk, "MULTIPLY", chk.outputs["Fac"], 0.65),
                  mathop(nd, lk, "MULTIPLY", fib.outputs["Fac"], 0.35))
-    lk.new(bump(nd, lk, hgt, 1.0, 0.00017, nm.outputs["Normal"]),
+    lk.new(bump(nd, lk, hgt, 1.0, 0.00030, nm.outputs["Normal"]),
            b.inputs["Normal"])
     out = nd["Material Output"]
     for _l in list(out.inputs["Surface"].links):
