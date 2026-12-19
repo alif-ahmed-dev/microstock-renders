@@ -97,16 +97,16 @@ while x<2.82:
     if i%13==6: box(f'slatknot{i}',(x+w/2,-0.056,random.uniform(0.5,2.5)),(0.012,0.004,0.035),simple(f'knot{i}',(0.22,0.13,0.07),0.9),0.002)
     x+=w+random.uniform(0.014,0.027); i+=1
 # left wall art + shelf + objects
-box('art-frame',(-1.95,-0.06,1.88),(1.05,0.05,1.3),darkwood,0.005)
-plane('art',(-1.95,-0.095,1.88),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
+box('art-frame',(-1.72,-0.06,1.88),(1.05,0.05,1.3),darkwood,0.005)
+plane('art',(-1.72,-0.095,1.88),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
 # abstract shapes on art
 for j,(ax,az,r,c) in enumerate([]):
     cyl(f'artshape{j}',(ax,-0.10,az),r,0.012,simple(f'artc{j}',c,0.9),(math.radians(90),0,0))
-box('shelf',(-1.95,-0.22,0.98),(1.5,0.34,0.045),darkwood,0.004)
+box('shelf',(-1.72,-0.22,0.98),(1.5,0.34,0.045),darkwood,0.004)
 for j in range(6):
     box(f'shelfbook{j}',(-2.48+j*0.075,-0.22,1.14),(0.05,0.24,random.uniform(0.24,0.32)),simple(f'bk{j}',bookcols[j%5],0.85),0.003,(0,random.uniform(-0.03,0.03),0))
 cyl('vase',(-1.38,-0.22,1.14),0.075,0.26,ceramic)
-for j in range(7):
+for j in range(0):
     a=random.uniform(-0.45,0.45)
     cyl(f'stem{j}',(-1.38+a*0.16,-0.22,1.46),0.006,0.5,leaf,(a,0,a*0.6),8)
     bpy.ops.mesh.primitive_uv_sphere_add(location=(-1.38+a*0.34,-0.22,1.70+random.uniform(-0.05,0.1)),scale=(0.05,0.02,0.11))
@@ -120,7 +120,7 @@ for j in range(3):
 cyl('bowl',(1.75,-0.42,0.50),0.16,0.09,ceramic)
 cyl('candle',(2.25,-0.42,0.53),0.045,0.16,simple('candle',(0.85,0.80,0.70),0.6))
 # sofa foreground cropped, cushions askew
-sofa=box('sofa-base',(-2.15,-3.05,0.38),(2.9,1.05,0.55),linen,0.09)
+sofa=box('sofa-base',(-2.35,-3.25,0.30),(2.9,1.05,0.55),linen,0.09)
 box('sofa-back',(-2.15,-3.48,0.78),(2.9,0.28,0.75),linen,0.09)
 box('sofa-armL',(-3.55,-3.05,0.62),(0.28,1.05,0.72),linen,0.08)
 box('sofa-armR',(-0.75,-3.05,0.62),(0.28,1.05,0.72),linen,0.08)
@@ -143,14 +143,14 @@ bpy.context.object.data.materials.append(ceramic)
 cyl('pot',(3.02,-0.78,0.28),0.30,0.56,terra,verts=36)
 cyl('soil',(3.02,-0.78,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
 plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(3.02,-0.78,0.55)
-for j in range(26):
+for j in range(0):
     a=random.uniform(0,6.28); tilt=random.uniform(0.25,0.95); ln=random.uniform(0.55,1.25)
     ex=3.02+math.cos(a)*math.sin(tilt)*ln; ey=-0.85+math.sin(a)*math.sin(tilt)*ln*0.6; ez=0.55+math.cos(tilt)*ln
     bpy.ops.mesh.primitive_uv_sphere_add(location=(ex,ey,ez),scale=(0.034,0.011,0.105))
     o=bpy.context.object; o.rotation_euler=(random.uniform(-1,1),random.uniform(-0.5,0.5),a); o.data.materials.append(random.choice([leaf,leaf2])); o.parent=plant
     o.matrix_parent_inverse=plant.matrix_world.inverted()
-for j in range(9):
-    a=random.uniform(-0.35,0.35)
+for j in range(6):
+    a=random.uniform(-0.22,0.22)
     cyl(f'branch{j}',(3.02+a*0.22,-0.78,1.05),0.008,1.25,simple(f'br{j}',(0.30,0.20,0.12),0.95),(a,random.uniform(-0.25,0.25),0),7)
 # floor lamp left
 cyl('lampbase',(-2.85,-1.15,0.02),0.16,0.035,black)
@@ -164,21 +164,21 @@ box('goboH',(-3.25,-0.8,2.35),(0.04,2.6,0.09),black,0)
 # dust motes
 dust=[]
 dm=simple('dust',(0.9,0.85,0.75),1,0,(1,0.9,0.75),0.04)
-for j in range(90):
+for j in range(0):
     bpy.ops.mesh.primitive_uv_sphere_add(location=(random.uniform(-2.6,2.6),random.uniform(-2.6,-0.2),random.uniform(0.3,2.6)),scale=(0.004,0.004,0.004))
     o=bpy.context.object; o.data.materials.append(dm); dust.append((o,o.location.copy(),random.uniform(0,6.28)))
 
 # --- v5 lived-in detail: socket, scuffs, book pages, plank table, contact grime ---
 box('socket',(-2.72,-0.035,0.32),(0.16,0.025,0.09),simple('socketm',(0.78,0.75,0.70),0.55),0.004)
 for sx in (-2.755,-2.685): box('socket-hole',(sx,-0.052,0.32),(0.035,0.006,0.045),simple('socketh',(0.12,0.11,0.10),0.7),0.002)
-for j in range(18):
+for j in range(0):
     box(f'scuff{j}',(random.uniform(-3.1,-0.35),-0.012,random.uniform(0.14,1.15)),(random.uniform(0.05,0.28),0.004,random.uniform(0.004,0.014)),simple(f'scuffm{j}',(0.42,0.34,0.27),0.95),0,(0,0,random.uniform(-0.25,0.25)))
 # book page blocks + spines on console/table stacks
 for j,(bx,by,bz,bw) in enumerate([(0.65,-0.42,0.48,0.42),(0.65,-0.42,0.525,0.38),(0.65,-0.42,0.57,0.34),(0.55,-1.85,0.455,0.46),(0.58,-1.83,0.50,0.40)]):
     box(f'pages{j}',(bx+0.012,by,bz),(bw-0.025,0.27,0.030),paper,0.002,(0,0,random.uniform(-0.04,0.04)))
     box(f'spine{j}',(bx-bw/2+0.012,by,bz),(0.024,0.285,0.038),simple(f'spinem{j}',bookcols[j%5],0.8),0.002)
 # table plank grooves + stretcher + coaster/coffee/remote
-for gy in (-2.02,-1.85,-1.68): box('tablegroove',(0.75,gy,0.428),(1.33,0.008,0.004),simple('groove',(0.20,0.13,0.08),0.9),0)
+for gy in (): box('tablegroove',(0.75,gy,0.428),(1.33,0.008,0.004),simple('groove',(0.20,0.13,0.08),0.9),0)
 box('stretcher',(0.75,-1.85,0.14),(1.14,0.035,0.035),black,0.003)
 cyl('coaster',(1.12,-1.70,0.432),0.072,0.008,simple('cork',(0.48,0.34,0.20),0.95))
 cyl('coffee',(1.12,-1.70,0.538),0.043,0.006,simple('coffee',(0.10,0.05,0.025),0.25))
@@ -188,7 +188,7 @@ for j in range(28):
     box(f'fringe{j}',(-1.62+j*0.125,-2.78,0.018),(0.012,0.14,0.006),simple(f'fringem{j}',(0.62,0.52,0.40),1),0,(0,0,random.uniform(-0.12,0.12)))
 box('rugborder',(0.1,-2.68,0.016),(3.55,0.07,0.008),simple('rugb',(0.38,0.25,0.18),1),0)
 # soft contact grime strips (thin, low contrast)
-for j,(gx,gy,gw) in enumerate([(1.35,-0.42,2.6),(0.75,-1.85,1.45),(3.02,-0.78,0.72),(-1.95,-0.22,1.6)]):
+for j,(gx,gy,gw) in enumerate([]):
     box(f'grime{j}',(gx,gy,0.014),(gw,0.55,0.004),simple(f'grimem{j}',(0.30,0.24,0.18),1),0)
 # keys tray + spectacles-ish torus pair on console
 cyl('tray',(1.18,-0.42,0.462),0.11,0.018,brass)
