@@ -86,7 +86,7 @@ plane('rug',(0.1,-1.55,0.012),(3.6,2.3),rugm)
 box('skirt-back',(0,-0.02,0.055),(8,0.03,0.11),simple('skirt',(0.80,0.76,0.70),0.7),0.002)
 box('skirt-left',(-3.38,-2.2,0.055),(0.03,4.6,0.11),simple('skirt2',(0.76,0.72,0.66),0.7),0.002)
 # slat panel on back wall, imperfect
-box('slat-backing',(1.35,0.015,1.55),(3.35,0.03,2.95),simple('felt',(0.08,0.07,0.06),0.95),0)
+box('slat-backing',(1.35,0.015,1.55),(2.98,0.03,2.95),simple('felt',(0.16,0.12,0.09),0.95),0)
 x=-0.12
 i=0
 while x<2.82:
@@ -141,12 +141,15 @@ bpy.context.object.data.materials.append(ceramic)
 cyl('pot',(2.85,-0.85,0.28),0.30,0.56,terra,verts=36)
 cyl('soil',(2.85,-0.85,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
 plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(2.85,-0.85,0.55)
-for j in range(44):
+for j in range(0):
     a=random.uniform(0,6.28); tilt=random.uniform(0.25,0.95); ln=random.uniform(0.55,1.25)
     ex=2.85+math.cos(a)*math.sin(tilt)*ln; ey=-0.85+math.sin(a)*math.sin(tilt)*ln*0.6; ez=0.55+math.cos(tilt)*ln
     bpy.ops.mesh.primitive_uv_sphere_add(location=(ex,ey,ez),scale=(0.034,0.011,0.105))
     o=bpy.context.object; o.rotation_euler=(random.uniform(-1,1),random.uniform(-0.5,0.5),a); o.data.materials.append(random.choice([leaf,leaf2])); o.parent=plant
     o.matrix_parent_inverse=plant.matrix_world.inverted()
+for j in range(9):
+    a=random.uniform(-0.35,0.35)
+    cyl(f'branch{j}',(2.85+a*0.35,-0.85,1.15),0.008,1.25,simple(f'br{j}',(0.30,0.20,0.12),0.95),(a,random.uniform(-0.25,0.25),0),7)
 # floor lamp left
 cyl('lampbase',(-2.85,-1.15,0.02),0.16,0.035,black)
 cyl('lamppole',(-2.85,-1.15,0.85),0.016,1.65,black)
@@ -182,8 +185,8 @@ con=cam.constraints.new('TRACK_TO'); con.target=target; con.track_axis='TRACK_NE
 def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
     cam.location=(-0.85+0.35*s,-5.05+0.40*s,1.68-0.08*s+0.008*math.sin(2*math.pi*f/47))
-    target.location=(0.45+0.22*s,-0.2,1.32-0.05*s)
-    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=7.5+1.5*s
+    target.location=(0.60+0.20*s,-0.2,1.24-0.05*s)
+    sun.rotation_euler=(math.radians(55-4*s),math.radians(-32+7*s),0); sun.data.energy=7.5+1.5*s
     win.location=(-2.9,-2.7+0.7*s,2.25); win.data.energy=65+15*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
