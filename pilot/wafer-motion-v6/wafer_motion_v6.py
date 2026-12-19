@@ -231,18 +231,18 @@ mat_darksteel,_=principled("DarkSteel",(0.09,0.095,0.105),0.9,0.46,0.5); grain(m
 box("Monitor",(-0.205,0.385,0.045),(0.15,0.014,0.085),mat_housing2,0.006,rot=(0,0,0.10))
 _ms=bpy.data.materials.new("MonitorScreen"); _ms.use_nodes=True
 _mb=_ms.node_tree.nodes["Principled BSDF"]; _mb.inputs["Base Color"].default_value=(0.02,0.03,0.04,1)
-_mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.85
+_mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.42
 box("MonitorScreen",(-0.205,0.369,0.045),(0.137,0.004,0.074),_ms,0.002,rot=(0,0,0.10))
 _ui=bpy.data.materials.new("ScreenUI"); _ui.use_nodes=True
-_ub=_ui.node_tree.nodes["Principled BSDF"]; _ub.inputs["Emission Color"].default_value=(0.65,0.78,0.88,1); _ub.inputs["Emission Strength"].default_value=0.7
+_ub=_ui.node_tree.nodes["Principled BSDF"]; _ub.inputs["Emission Color"].default_value=(0.65,0.78,0.88,1); _ub.inputs["Emission Strength"].default_value=0.55
 for _ux,_uz,_uw,_uh in ((-0.27,0.07,0.06,0.038),(-0.14,0.085,0.04,0.016),(-0.14,0.045,0.04,0.03),(-0.235,0.002,0.09,0.015)):
     box(f"UI{_ux}_{_uz}",(_ux,0.363,_uz),(_uw,0.003,_uh),_ui,0.001,rot=(0,0,0.10))
 box("MonitorStand",(-0.205,0.405,-0.05),(0.02,0.03,0.035),mat_housing2,0.004)
 # wafer cassette (FOUP-like) left-mid, slot lines on front
 mat_foup,_=principled("FOUP",(0.16,0.17,0.18),0.0,0.55); grain(mat_foup,300,0.2,0.0001,0.45,0.65)
-box("Cassette",(-0.20,0.17,-0.01),(0.085,0.065,0.075),mat_foup,0.008,rot=(0,0,-0.12))
+box("Cassette",(-0.245,0.27,-0.02),(0.065,0.05,0.06),mat_foup,0.008,rot=(0,0,-0.12))
 for _i in range(6):
-    box(f"CassSlot{_i}",(-0.20+0.008*math.sin(0.12),0.103, -0.065+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
+    box(f"CassSlot{_i}",(-0.245+0.006*math.sin(0.12),0.218, -0.065+_i*0.020),(0.052,0.002,0.0025),mat_rubber,0.001,rot=(0,0,-0.12))
 # ceiling light panel glow, top-left background (visible source for key)
 _cp=bpy.data.materials.new("CeilPanel"); _cp.use_nodes=True
 _cb=_cp.node_tree.nodes["Principled BSDF"]; _cb.inputs["Base Color"].default_value=(0.5,0.55,0.6,1)
@@ -254,7 +254,7 @@ for _bx,_bh,_br in ((0.295,0.075,0.026),(0.355,0.055,0.020)):
     cyl(f"Bottle{_bx}",(_bx,0.34,_bh-0.06),_br,_bh*2,mat_bottle,48,0.004)
     cyl(f"BottleCap{_bx}",(_bx,0.34,_bh*2-0.055),_br*0.55,0.018,mat_rubber,32,0.002)
 box("Keyboard",(-0.16,0.30,-0.052),(0.16,0.055,0.009),mat_housing2,0.004,rot=(0,0,0.16))
-cyl("SpareWafer",(-0.20,0.135,0.045),0.072,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(78),0,-0.12)
+cyl("SpareWafer",(-0.245,0.235,0.02),0.05,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(82),0,-0.12)
 box("BenchDrawerSeam",(-0.25,0.418,-0.005),(0.34,0.004,0.0025),mat_rubber,0)
 box("BenchHandle",(-0.25,0.410,0.012),(0.07,0.008,0.006),mat_darksteel,0.002)
 _mat_sticker,_=principled("Sticker",(0.55,0.56,0.54),0.0,0.7)
