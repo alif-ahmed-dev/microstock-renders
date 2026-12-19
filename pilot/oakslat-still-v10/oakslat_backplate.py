@@ -40,7 +40,8 @@ while x<1.28:
 # world backplate
 w=bpy.data.worlds.new('W');sc.world=w;w.use_nodes=True;nd=w.node_tree.nodes;lk=w.node_tree.links;bg=nd['Background']
 env=nd.new('ShaderNodeTexEnvironment');env.image=img('anniversary_lounge_4k.hdr');tc=nd.new('ShaderNodeTexCoord');mp=nd.new('ShaderNodeMapping')
-lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=.38
+lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);bg2=nd.new('ShaderNodeBackground');bg2.inputs['Strength'].default_value=.06;lk.new(env.outputs['Color'],bg2.inputs['Color']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=.55
+lp=nd.new('ShaderNodeLightPath');mixs=nd.new('ShaderNodeMixShader');lk.new(lp.outputs['Is Camera Ray'],mixs.inputs['Fac']);lk.new(bg2.outputs['Background'],mixs.inputs[1]);lk.new(bg.outputs['Background'],mixs.inputs[2]);lk.new(mixs.outputs['Shader'],nd['World Output'].inputs['Surface'])
 # sun from window
 ld=bpy.data.lights.new('sun','SUN');ld.energy=.35;ld.color=(1,.88,.72);ld.angle=math.radians(4);sun=bpy.data.objects.new('sun',ld);sc.collection.objects.link(sun);sun.rotation_euler=(math.radians(62),0,math.radians(-48))
 camd=bpy.data.cameras.new('cam');cam=bpy.data.objects.new('cam',camd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=(0,-4.15,1.55);cam.rotation_euler=(math.radians(90),0,0);camd.lens=30
