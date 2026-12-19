@@ -87,7 +87,7 @@ _knt.links.new(_ktc.outputs["Object"],_kn.inputs["Vector"])
 _knt.links.new(_kn.outputs["Fac"],_kr.inputs["Fac"]); _knt.links.new(_kr.outputs["Color"],kb.inputs["Base Color"])
 _knt.links.new(_kn.outputs["Fac"],_km.inputs["Value"]); _knt.links.new(_km.outputs["Result"],kb.inputs["Roughness"])
 mat_steel,_=principled("Steel",(0.38,0.40,0.43),1.0,0.33,0.6); grain(mat_steel,900,0.12,0.00004,0.24,0.42)
-mat_chrome,_=principled("Chrome",(0.35,0.38,0.41),1.0,0.38,0.4); grain(mat_chrome,800,0.16,0.00005,0.28,0.48)
+mat_chrome,_=principled("Chrome",(0.44,0.47,0.50),1.0,0.32,0.4); grain(mat_chrome,800,0.16,0.00005,0.23,0.42)
 mat_edge,_=principled("WaferEdge",(0.30,0.36,0.44),0.95,0.16,0.5); grain(mat_edge,1400,0.22,0.00003,0.10,0.24)
 mat_bg,_=principled("Backdrop",(0.002,0.003,0.004),0.0,0.92); grain(mat_bg,90,0.25,0.0004,0.85,0.96)
 # lens glass with coating tint
@@ -98,7 +98,7 @@ if "Coat Tint" in lb.inputs: lb.inputs["Coat Tint"].default_value=(0.55,0.95,0.7
 if "Thin Film Thickness" in lb.inputs: lb.inputs["Thin Film Thickness"].default_value=435; lb.inputs["Thin Film IOR"].default_value=1.38
 # wafer material
 mat_wafer=bpy.data.materials.new("WaferDies"); mat_wafer.use_nodes=True; nt=mat_wafer.node_tree
-bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.78; bsdf.inputs["Roughness"].default_value=0.16
+bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.64; bsdf.inputs["Roughness"].default_value=0.16
 if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value=0.35; bsdf.inputs["Coat Roughness"].default_value=0.06
 if "Thin Film Thickness" in bsdf.inputs: bsdf.inputs["Thin Film Thickness"].default_value=460; bsdf.inputs["Thin Film IOR"].default_value=1.46
 tc=nt.nodes.new("ShaderNodeTexCoord")
@@ -113,7 +113,7 @@ for fname,dest,cs in [("wafer_die_color.png","Base Color","sRGB"),("wafer_die_ro
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.78; hs.inputs["Value"].default_value=0.92
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.02
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
         mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.16; mr.inputs["To Max"].default_value=0.38
@@ -127,12 +127,12 @@ nt.links.new(bump.outputs["Normal"],bsdf.inputs["Normal"])
 # (mixed into base colour after hue/sat node output reroute)
 _hs=[n for n in nt.nodes if n.bl_idname=="ShaderNodeHueSaturation"][0]
 for _l in list(_hs.outputs[0].links): nt.links.remove(_l)
-_mixb=nt.nodes.new("ShaderNodeMixRGB"); _mixb.blend_type="MULTIPLY"; _mixb.inputs[0].default_value=0.32
+_mixb=nt.nodes.new("ShaderNodeMixRGB"); _mixb.blend_type="MULTIPLY"; _mixb.inputs[0].default_value=0.46
 _bn=nt.nodes.new("ShaderNodeTexNoise"); _bn.inputs["Scale"].default_value=2.6; _bn.inputs["Detail"].default_value=4; _bn.inputs["Roughness"].default_value=0.8
 nt.links.new(tc.outputs["Object"],_bn.inputs["Vector"])
 _br=nt.nodes.new("ShaderNodeValToRGB")
-_br.color_ramp.elements[0].position=0.25; _br.color_ramp.elements[0].color=(0.72,0.78,0.92,1)
-_br.color_ramp.elements[1].position=0.75; _br.color_ramp.elements[1].color=(1.05,1.0,0.90,1)
+_br.color_ramp.elements[0].position=0.25; _br.color_ramp.elements[0].color=(0.62,0.72,1.0,1)
+_br.color_ramp.elements[1].position=0.75; _br.color_ramp.elements[1].color=(1.12,0.98,0.78,1)
 nt.links.new(_bn.outputs["Fac"],_br.inputs["Fac"])
 nt.links.new(_hs.outputs[0],_mixb.inputs[1]); nt.links.new(_br.outputs[0],_mixb.inputs[2])
 # edge exclusion: bare silicon ring near rim (UV radius)
@@ -228,21 +228,21 @@ mat_rubber,_=principled("Rubber",(0.008,0.008,0.009),0.0,0.88); grain(mat_rubber
 mat_alu,_=principled("BrushedAlu",(0.42,0.44,0.47),0.95,0.44,0.7); grain(mat_alu,1100,0.14,0.00004,0.32,0.55)
 mat_darksteel,_=principled("DarkSteel",(0.09,0.095,0.105),0.9,0.46,0.5); grain(mat_darksteel,800,0.16,0.00005,0.36,0.58)
 # monitor with dim screen, left-back
-box("Monitor",(-0.42,0.40,0.055),(0.15,0.014,0.085),mat_housing2,0.006,rot=(0,0,0.10))
+box("Monitor",(-0.345,0.385,0.045),(0.15,0.014,0.085),mat_housing2,0.006,rot=(0,0,0.10))
 _ms=bpy.data.materials.new("MonitorScreen"); _ms.use_nodes=True
 _mb=_ms.node_tree.nodes["Principled BSDF"]; _mb.inputs["Base Color"].default_value=(0.02,0.03,0.04,1)
 _mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.85
-box("MonitorScreen",(-0.42,0.384,0.055),(0.137,0.004,0.074),_ms,0.002,rot=(0,0,0.10))
+box("MonitorScreen",(-0.345,0.369,0.045),(0.137,0.004,0.074),_ms,0.002,rot=(0,0,0.10))
 _ui=bpy.data.materials.new("ScreenUI"); _ui.use_nodes=True
 _ub=_ui.node_tree.nodes["Principled BSDF"]; _ub.inputs["Emission Color"].default_value=(0.65,0.78,0.88,1); _ub.inputs["Emission Strength"].default_value=0.7
-for _ux,_uz,_uw,_uh in ((-0.485,0.08,0.06,0.038),(-0.355,0.095,0.04,0.016),(-0.355,0.055,0.04,0.03),(-0.45,0.012,0.09,0.015)):
-    box(f"UI{_ux}_{_uz}",(_ux,0.378,_uz),(_uw,0.003,_uh),_ui,0.001,rot=(0,0,0.10))
-box("MonitorStand",(-0.42,0.42,-0.045),(0.02,0.03,0.035),mat_housing2,0.004)
+for _ux,_uz,_uw,_uh in ((-0.41,0.07,0.06,0.038),(-0.28,0.085,0.04,0.016),(-0.28,0.045,0.04,0.03),(-0.375,0.002,0.09,0.015)):
+    box(f"UI{_ux}_{_uz}",(_ux,0.363,_uz),(_uw,0.003,_uh),_ui,0.001,rot=(0,0,0.10))
+box("MonitorStand",(-0.345,0.405,-0.05),(0.02,0.03,0.035),mat_housing2,0.004)
 # wafer cassette (FOUP-like) left-mid, slot lines on front
 mat_foup,_=principled("FOUP",(0.16,0.17,0.18),0.0,0.55); grain(mat_foup,300,0.2,0.0001,0.45,0.65)
-box("Cassette",(-0.36,0.15,-0.01),(0.085,0.065,0.075),mat_foup,0.008,rot=(0,0,-0.12))
+box("Cassette",(-0.315,0.15,-0.01),(0.085,0.065,0.075),mat_foup,0.008,rot=(0,0,-0.12))
 for _i in range(6):
-    box(f"CassSlot{_i}",(-0.36+0.008*math.sin(0.12),0.083, -0.065+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
+    box(f"CassSlot{_i}",(-0.315+0.008*math.sin(0.12),0.083, -0.065+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
 # ceiling light panel glow, top-left background (visible source for key)
 _cp=bpy.data.materials.new("CeilPanel"); _cp.use_nodes=True
 _cb=_cp.node_tree.nodes["Principled BSDF"]; _cb.inputs["Base Color"].default_value=(0.5,0.55,0.6,1)
@@ -250,11 +250,28 @@ _cb.inputs["Emission Color"].default_value=(0.85,0.92,1.0,1); _cb.inputs["Emissi
 box("CeilPanel",(-0.30,0.60,0.46),(0.30,0.10,0.008),_cp,0.002,rot=(0.5,0,0.06))
 box("CeilPanel2",(0.28,0.62,0.50),(0.26,0.09,0.008),_cp,0.002,rot=(0.5,0,-0.04))
 mat_bottle,_=principled("Bottle",(0.20,0.23,0.25),0.0,0.35); grain(mat_bottle,300,0.15,0.00008,0.28,0.45)
-for _bx,_bh,_br in ((0.42,0.075,0.026),(0.485,0.055,0.020)):
+for _bx,_bh,_br in ((0.38,0.075,0.026),(0.445,0.055,0.020)):
     cyl(f"Bottle{_bx}",(_bx,0.34,_bh-0.06),_br,_bh*2,mat_bottle,48,0.004)
     cyl(f"BottleCap{_bx}",(_bx,0.34,_bh*2-0.055),_br*0.55,0.018,mat_rubber,32,0.002)
 box("Keyboard",(-0.30,0.30,-0.052),(0.16,0.055,0.009),mat_housing2,0.004,rot=(0,0,0.16))
-cyl("SpareWafer",(-0.36,0.115,0.045),0.072,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(78),0,-0.12)
+cyl("SpareWafer",(-0.315,0.115,0.045),0.072,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(78),0,-0.12)
+box("BenchDrawerSeam",(-0.25,0.418,-0.005),(0.34,0.004,0.0025),mat_rubber,0)
+box("BenchHandle",(-0.25,0.410,0.012),(0.07,0.008,0.006),mat_darksteel,0.002)
+_mat_sticker,_=principled("Sticker",(0.55,0.56,0.54),0.0,0.7)
+box("BenchSticker",(0.18,0.417,0.008),(0.035,0.003,0.022),_mat_sticker,0.0005,rot=(0,0,0.03))
+for _i in range(3):
+    box(f"StickerLine{_i}",(0.18,0.413,0.016-_i*0.008),(0.026,0.002,0.0016),mat_rubber,0)
+box("PowerStrip",(0.30,0.30,-0.052),(0.09,0.022,0.012),mat_foup,0.004,rot=(0,0,-0.2))
+# objective barrel dust/wear speckle (light grey patches in roughness+colour)
+for _mname,_base in (("Anodized",(0.030,0.031,0.034)),("Anodized2",(0.048,0.050,0.054))):
+    _m=bpy.data.materials[_mname]; _nt=_m.node_tree; _b=_nt.nodes["Principled BSDF"]
+    _tc=_nt.nodes.new("ShaderNodeTexCoord"); _n=_nt.nodes.new("ShaderNodeTexNoise")
+    _n.inputs["Scale"].default_value=160; _n.inputs["Detail"].default_value=5; _n.inputs["Roughness"].default_value=0.85
+    _r=_nt.nodes.new("ShaderNodeValToRGB")
+    _r.color_ramp.elements[0].position=0.55; _r.color_ramp.elements[0].color=(*_base,1)
+    _r.color_ramp.elements[1].position=0.85; _r.color_ramp.elements[1].color=(0.13,0.13,0.135,1)
+    _nt.links.new(_tc.outputs["Object"],_n.inputs["Vector"])
+    _nt.links.new(_n.outputs["Fac"],_r.inputs["Fac"]); _nt.links.new(_r.outputs["Color"],_b.inputs["Base Color"])
 # ---- XY stage: fixed base + rails, moving plate (stage group) ----
 box("StageBase",(0.045,0.030,-0.058),(0.25,0.21,0.016),mat_housing2,0.004)
 box("RailFront",(0.045,-0.150,-0.040),(0.24,0.011,0.007),mat_darksteel,0.002)
@@ -366,7 +383,7 @@ def area(name,loc,energy,size,color,shape="RECTANGLE",sizey=None,target=(0.045,0
     if sizey: ld.size_y=sizey
     ld.color=color; o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat("-Z","Y").to_euler(); return o
-area("KeySoftbox",(-0.28,-0.18,0.42),5.2,0.68,(1.0,0.98,0.95),"RECTANGLE",0.30)
+area("KeySoftbox",(-0.28,-0.18,0.42),5.6,0.68,(0.96,1.0,0.97),"RECTANGLE",0.30)
 area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
 area("RimBack",(0.05,0.38,0.34),2.0,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
 area("FillLeft",(-0.45,0.05,0.18),0.55,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
@@ -376,13 +393,13 @@ area("FillFront",(0.28,-0.48,0.24),0.30,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
 area("NoseRimGrazing",(0.40,0.20,0.060),0.65,0.022,(0.88,0.94,1.0),"RECTANGLE",0.20,target=(OX,OY,0.032))
 area("NoseFillLow",(-0.06,-0.36,0.050),0.30,0.30,(0.98,0.97,0.94),"RECTANGLE",0.07,target=(OX,OY,0.030))
 _cr=bpy.data.materials.new("CeilReflPanel"); _cr.use_nodes=True
-_ce2=_cr.node_tree.nodes.new("ShaderNodeEmission"); _ce2.inputs["Color"].default_value=(0.92,0.96,1.0,1); _ce2.inputs["Strength"].default_value=2.2
+_ce2=_cr.node_tree.nodes.new("ShaderNodeEmission"); _ce2.inputs["Color"].default_value=(0.92,0.96,1.0,1); _ce2.inputs["Strength"].default_value=3.0
 _cr.node_tree.links.new(_ce2.outputs[0],_cr.node_tree.nodes["Material Output"].inputs[0])
 bpy.ops.mesh.primitive_plane_add(location=(-0.05,0.02,0.58),rotation=(0.35,0,0.08))
 _cro=bpy.context.object; _cro.name="CeilReflPanel"; _cro.scale=(0.42,0.20,1); _cro.data.materials.append(_cr)
 _cro.visible_camera=False; _cro.visible_shadow=False; _cro.visible_diffuse=False
 # epi-illumination pool under objective (physical inspection light)
-_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.50; _spd.spot_size=0.62; _spd.spot_blend=1.0
+_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.85; _spd.spot_size=0.62; _spd.spot_blend=1.0
 _spd.color=(0.96,0.98,1.0); _spo=bpy.data.objects.new("EpiSpot",_spd); sc.collection.objects.link(_spo)
 _spo.location=(OX,OY,0.17); _spo.rotation_euler=(0,0,0)
 # emissive reflection cards (invisible to camera, visible in wafer gloss)
@@ -392,7 +409,7 @@ def card(name,loc,scale,rot,strength,color=(1,0.99,0.96)):
     m.node_tree.links.new(e.outputs[0],m.node_tree.nodes["Material Output"].inputs[0])
     bpy.ops.mesh.primitive_plane_add(location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.scale=scale
     o.data.materials.append(m); o.visible_camera=False; o.visible_shadow=False; return o
-card("ReflStrip",(-0.10,-0.30,0.34),(0.34,0.045,1),(math.radians(58),0,math.radians(-18)),0.55)
+card("ReflStrip",(-0.10,-0.30,0.34),(0.34,0.045,1),(math.radians(58),0,math.radians(-18)),0.95)
 card("ReflStrip2",(0.34,-0.22,0.26),(0.05,0.30,1),(math.radians(65),0,math.radians(24)),0.20,(0.92,0.96,1.0))
 # grounded ceiling/operator reflection: glossy-only card above-behind wafer,
 # soft ceiling panels + dark operator silhouette reflected in wafer/barrel
