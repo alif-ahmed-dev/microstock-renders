@@ -1936,6 +1936,7 @@ def _soft10(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
             v.co.y -= flop*0.5*(x-0.5)
         if flop and x < -0.6 and z > 0.6:
             v.co.z -= flop*0.6*(-x-0.6)*(z-0.6)*2.6
+        v.co.x *= 1 - 0.11*max(0.0, z)**2
         if z < -0.55:           # base spreads under weight
             v.co.x *= 1.045; v.co.y *= 1.05
         if z > 0.75:            # top edge dips unevenly
@@ -1967,18 +1968,18 @@ _piping("Seat10BPipe", (1.145, BENCH_Y+0.010, BENCH_H+0.064), 0.495, 0.395,
 _pilA10 = _fab10("Pil10Ochre", "linen_beige", "XZ", 0.14, (0.30, 0.115, 0.012), 1.7)
 _pilB10 = _fab10("Pil10Teal", "linen_beige", "XZ", 0.14, (0.010, 0.105, 0.090), 1.7)
 _pilC10 = _fab10("Pil10Clay", "linen_beige", "XZ", 0.14, (0.21, 0.070, 0.020), 1.5)
-_soft10("Pil10A", (0.545, -0.262, 0.715), (0.48, 0.175, 0.46), _pilA10,
-        (math.radians(-17), math.radians(6), math.radians(9)), 131,
-        dent=0.042, flop=0.085)
-_piping("Pil10APipe", (0.545, -0.270, 0.715), 0.455, 0.435,
-        (math.radians(-17), math.radians(6), math.radians(9)),
+_soft10("Pil10A", (0.545, -0.275, 0.685), (0.53, 0.19, 0.41), _pilA10,
+        (math.radians(-25), math.radians(7), math.radians(10)), 131,
+        dent=0.048, flop=0.13)
+_piping("Pil10APipe", (0.545, -0.283, 0.685), 0.50, 0.385,
+        (math.radians(-25), math.radians(7), math.radians(10)),
         _fab10("Pil10OchreP", "linen_beige", "XZ", 0.14, (0.24, 0.11, 0.02)),
         r=0.009)
-_soft10("Pil10B", (1.365, -0.272, 0.695), (0.47, 0.165, 0.45), _pilB10,
-        (math.radians(-13), math.radians(-7), math.radians(-11)), 147,
-        dent=0.038, flop=0.075)
-_piping("Pil10BPipe", (1.365, -0.280, 0.695), 0.445, 0.425,
-        (math.radians(-13), math.radians(-7), math.radians(-11)),
+_soft10("Pil10B", (1.365, -0.285, 0.670), (0.52, 0.185, 0.40), _pilB10,
+        (math.radians(-22), math.radians(-8), math.radians(-12)), 147,
+        dent=0.044, flop=0.12)
+_piping("Pil10BPipe", (1.365, -0.293, 0.670), 0.49, 0.375,
+        (math.radians(-22), math.radians(-8), math.radians(-12)),
         _fab10("Pil10TealP", "linen_beige", "XZ", 0.14, (0.012, 0.10, 0.09)),
         r=0.009)
 _soft10("Pil10C", (1.015, -0.415, 0.595), (0.41, 0.135, 0.245), _pilC10,
@@ -1989,14 +1990,14 @@ _verts = []; _faces = []; _nx, _nz = 34, 22
 for _iz in range(_nz+1):
     for _ix in range(_nx+1):
         _u = _ix/_nx; _v = _iz/_nz
-        _x = 0.30 + 0.46*_u + 0.02*math.sin(_v*5.0)
+        _x = 0.34 + 0.38*_u + 0.02*math.sin(_v*5.0)
         if _v < 0.42:
             _y = -0.60 + 0.34*(_v/0.42)
             _z = 0.548 + 0.010*math.sin(_u*17+_v*9) + 0.005*math.sin(_u*31)
         else:
             _t = (_v-0.42)/0.58
-            _y = -0.26 - 0.10*_t + 0.034*math.sin(_u*math.pi*5.3+0.8)*(0.3+0.7*_t)
-            _z = 0.548 - 0.30*_t + 0.016*math.sin(_u*23+1.0)*(1-_t*0.5)
+            _y = -0.26 - 0.12*_t + 0.052*math.sin(_u*math.pi*5.3+0.8)*(0.3+0.7*_t)
+            _z = 0.548 - 0.34*_t + 0.016*math.sin(_u*23+1.0)*(1-_t*0.5)
         _verts.append((_x, _y, _z))
 for _iz in range(_nz):
     for _ix in range(_nx):
@@ -2194,10 +2195,10 @@ for _i, (_sx, _sy, _rz, _lift) in enumerate([(0.70, -0.80, 16, 0.0),
     _in = box(f"Slip10In{_i}", (_sx, _sy+0.012, 0.037+_lift),
               (0.082, 0.24, 0.006), _insole, bevel=0.003)
     _in.rotation_euler = (math.radians(-3), 0, math.radians(_rz))
-    _soft10(f"Slip10Strap{_i}", (_sx-0.045*math.sin(math.radians(_rz)),
-            _sy-0.058, 0.048+_lift), (0.098, 0.075, 0.038), _suede,
-            (math.radians(-14), 0, math.radians(_rz)), 301+_i,
-            dent=0.010, flop=0.015)
+    _st = box(f"Slip10Strap{_i}", (_sx-0.045*math.sin(math.radians(_rz)),
+              _sy-0.058, 0.052+_lift), (0.096, 0.068, 0.020), _suede,
+              bevel=0.008)
+    _st.rotation_euler = (math.radians(-16), 0, math.radians(_rz))
 # folded cloth on lower shelf, soft not slab
 _soft10("Shelf10Cloth", (1.08, BENCH_Y+0.01, 0.185), (0.34, 0.26, 0.095),
         _fab10("Cloth10", "linen_beige", "XY", 0.14, (0.24, 0.14, 0.06), 1.5),
