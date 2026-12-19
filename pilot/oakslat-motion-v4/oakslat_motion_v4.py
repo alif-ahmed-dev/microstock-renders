@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-6.0
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.2
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -17,18 +17,24 @@ def img(n,srgb=True):
     im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; return im
 def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; nd=m.node_tree.nodes; lk=m.node_tree.links
-    b=nd['Principled BSDF']; b.inputs['Roughness'].default_value=0.72*rough; b.inputs['Emission Strength'].default_value=0.0
-    tc=nd.new('ShaderNodeTexCoord'); mp=nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,scale,scale)
-    lk.new(tc.outputs['Object'],mp.inputs['Vector'])
-    t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_diff_1k.jpg",True); t.extension='REPEAT'
-    lk.new(mp.outputs['Vector'],t.inputs['Vector'])
+    b=nd['Principled BSDF']; b.inputs['Emission Strength'].default_value=0.0
+    geo=nd.new('ShaderNodeNewGeometry'); sep=nd.new('ShaderNodeSeparateXYZ'); comb=nd.new('ShaderNodeCombineXYZ')
+    lk.new(geo.outputs['Position'],sep.inputs['Vector'])
+    lk.new(sep.outputs['X'],comb.inputs['X']); lk.new(sep.outputs['Z'],comb.inputs['Y'])
+    mp=nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,scale,1)
+    lk.new(comb.outputs['Vector'],mp.inputs['Vector'])
+    def tn(suf,srgb):
+        t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_{suf}_1k.jpg",srgb); t.extension='REPEAT'
+        lk.new(mp.outputs['Vector'],t.inputs['Vector']); return t
+    diff=tn('diff',True)
     mx=nd.new('ShaderNodeMixRGB'); mx.blend_type='MULTIPLY'; mx.inputs['Fac'].default_value=1.0
     mx.inputs['Color2'].default_value=(*tint,1.0)
-    lk.new(t.outputs['Color'],b.inputs['Base Color'])
-    tn=nd.new('ShaderNodeTexImage'); tn.image=img(f"{tex}_nor_gl_1k.jpg",False); tn.extension='REPEAT'
-    lk.new(mp.outputs['Vector'],tn.inputs['Vector'])
-    nm=nd.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.25
-    lk.new(tn.outputs['Color'],nm.inputs['Color']); lk.new(nm.outputs['Normal'],b.inputs['Normal'])
+    lk.new(diff.outputs['Color'],mx.inputs['Color1']); lk.new(mx.outputs['Color'],b.inputs['Base Color'])
+    r=tn('rough',False); mr=nd.new('ShaderNodeMapRange')
+    mr.inputs['To Min'].default_value=0.3*rough; mr.inputs['To Max'].default_value=0.95*rough
+    lk.new(r.outputs['Color'],mr.inputs['Value']); lk.new(mr.outputs['Result'],b.inputs['Roughness'])
+    n=tn('nor_gl',False); nm=nd.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.35
+    lk.new(n.outputs['Color'],nm.inputs['Color']); lk.new(nm.outputs['Normal'],b.inputs['Normal'])
     return m
 def simple(name,col,rough=0.85,metal=0.0,emit=None,estr=0):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
@@ -157,15 +163,15 @@ for j in range(70):
 # world HDRI
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img('suburban_garden_1k.hdr')
-lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.10
+lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.25
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
 sun=light('sun','SUN',(-4,-2,3.2),1.1,(1.0,0.82,0.62),(math.radians(52),0,math.radians(-58)),angle=math.radians(2.5))
 win=light('window','AREA',(-3.1,-1.4,1.9),35,(1.0,0.88,0.72),(math.radians(90),0,math.radians(90)),shape='RECTANGLE',size=2.4,size_y=2.2)
-lamp=light('lamp','POINT',(-2.85,-1.15,1.72),1.5,(1.0,0.72,0.45),shadow_soft_size=0.25)
-fill=light('fill','AREA',(0.5,-4.2,2.4),0.5,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
+lamp=light('lamp','POINT',(-2.85,-1.15,1.72),5,(1.0,0.72,0.45),shadow_soft_size=0.25)
+fill=light('fill','AREA',(0.5,-4.2,2.4),2.5,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
 camd.lens=34; camd.dof.use_dof=True; camd.dof.aperture_fstop=4.0; camd.dof.focus_distance=4.6
@@ -175,8 +181,8 @@ def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
     cam.location=(-1.55+0.38*s,-4.75+0.42*s,1.58-0.10*s+0.008*math.sin(2*math.pi*f/47))
     target.location=(0.55+0.25*s,-0.2,1.28-0.06*s)
-    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=0.55+0.15*s
-    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=1.2+0.4*s
+    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=2.4+0.6*s
+    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=7+2*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
         o.location=(base.x+0.05*math.sin(2*math.pi*f/240+ph),base.y+0.03*math.cos(2*math.pi*f/240+ph),base.z+0.04*math.sin(2*math.pi*f/240+ph*2))
