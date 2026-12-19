@@ -2228,7 +2228,7 @@ for _n,_dz,_rz in (("Pil10A",-0.035,4),("Pil10B",-0.045,-5),("Seat10A",-0.012,0)
 _c=bpy.data.objects.get("Curtain10")
 if _c: _c.location.x-=0.16
 # stronger captured-texture feel: walls/floor less flat via exposure in post
-sc.view_settings.exposure=-0.55
+sc.view_settings.exposure=-0.62
 for _o in list(bpy.data.objects):
     if any(k in _o.name for k in ("Mag","Cover","Page")): _o.hide_render=True
 _assign([o for o in bpy.data.objects if o.name.startswith("BenchSlat")],
@@ -2310,10 +2310,10 @@ def _rewire(m, scratch=0.0, dust=0.0, drift=0.0, base_scuff=0.0):
         df = mathop(nd, lk, "MULTIPLY", df,
                     maprange(nd, lk, dn2.outputs["Fac"], 0.25, 0.75, 0.55, 1.05))
         df = mathop(nd, lk, "MULTIPLY", df, dust)
-        col = mixrgb(nd, lk, df, col, (0.44, 0.41, 0.36))
+        col = mixrgb(nd, lk, df, col, (0.37, 0.34, 0.29))
         if rough is not None:
             rough = mathop(nd, lk, "ADD", rough,
-                           mathop(nd, lk, "MULTIPLY", df, 0.30))
+                           mathop(nd, lk, "MULTIPLY", df, 0.45))
     if col is not None and col is not col_src:
         for _lk in list(b.inputs["Base Color"].links):
             lk.remove(_lk)
@@ -2327,15 +2327,15 @@ def _rewire(m, scratch=0.0, dust=0.0, drift=0.0, base_scuff=0.0):
 # --- (2) blades: 6 tone/roughness variants, scratch+dust, scatter ---
 _blade_tops, _blade_unders = [], []
 for _i in range(6):
-    _t = _r12.uniform(0.86, 1.14)
+    _t = _r12.uniform(0.76, 1.24)
     _warm = _r12.uniform(0.94, 1.06)
     _top = anodised("Blade12Top%d" % _i,
                     (0.11*_t*_warm, 0.075*_t, 0.048*_t/_warm),
-                    (0.32*_t*_warm, 0.23*_t, 0.15*_t/_warm),
-                    _r12.uniform(0.34, 0.42), _r12.uniform(0.50, 0.60),
-                    brush_scale=_r12.uniform(260, 360), metallic=0.74,
-                    aniso=0.65, edge_wear=0.12, micro_grain=0.14)
-    _rewire(_top, scratch=0.34, dust=0.55)
+                    (0.235*_t*_warm, 0.165*_t, 0.105*_t/_warm),
+                    _r12.uniform(0.44, 0.54), _r12.uniform(0.60, 0.72),
+                    brush_scale=_r12.uniform(260, 360), metallic=0.52,
+                    aniso=0.65, edge_wear=0.12, micro_grain=0.24)
+    _rewire(_top, scratch=0.55, dust=0.90)
     _und = anodised("Blade12Under%d" % _i,
                     (0.065*_t, 0.042*_t, 0.026*_t),
                     (0.19*_t, 0.125*_t, 0.075*_t),
@@ -2352,9 +2352,9 @@ for _o in _blades12:
         _o.data.materials[1] = _blade_unders[_v]
     # per-blade mechanical scatter: angle, seating, lateral play
     _o.rotation_euler.x += math.radians(
-        max(-1.5, min(1.5, _r12.gauss(0, 0.55))))
+        max(-2.1, min(2.1, _r12.gauss(0, 0.85))))
     _o.rotation_euler.z += math.radians(_r12.gauss(0, 0.10))
-    _o.location.y += _r12.uniform(-0.0022, 0.0022)
+    _o.location.y += _r12.uniform(-0.0036, 0.0036)
     _o.location.z += _r12.uniform(-0.0018, 0.0018)
     _o.location.x += _r12.uniform(-0.0015, 0.0015)
 # two blades visibly a touch out of line (linkage play, lived-in)
@@ -2370,7 +2370,7 @@ _plate_img.colorspace_settings.name = "sRGB"
 _pm, _pnd, _plk = mat("GardenPlate")
 _pout = _pnd["Material Output"]
 _pem = _pnd.new("ShaderNodeEmission")
-_pem.inputs["Strength"].default_value = 1.30
+_pem.inputs["Strength"].default_value = 1.12
 _ptc = _pnd.new("ShaderNodeTexCoord")
 _ptex = _pnd.new("ShaderNodeTexImage"); _ptex.image = _plate_img
 _plk.new(_ptc.outputs["UV"], _ptex.inputs["Vector"])
@@ -2426,11 +2426,11 @@ if _curt:
     _curt.rotation_euler.z += math.radians(0.35)
     if _curt.data.materials:
         _cm = _curt.data.materials[0]
-        _rewire(_cm, drift=0.16)
+        _rewire(_cm, drift=0.24)
         _cb = bsdf(_cm.node_tree.nodes)
         _src = _cb.inputs["Base Color"].links[0].from_socket
         _nd2, _lk2 = _cm.node_tree.nodes, _cm.node_tree.links
-        _dim = mixrgb(_nd2, _lk2, 1.0, _src, (0.84, 0.82, 0.80), "MULTIPLY")
+        _dim = mixrgb(_nd2, _lk2, 1.0, _src, (0.70, 0.68, 0.66), "MULTIPLY")
         for _lk in list(_cb.inputs["Base Color"].links):
             _lk2.remove(_lk)
         _lk2.new(_dim, _cb.inputs["Base Color"])
@@ -2439,7 +2439,7 @@ if _curt:
 # --- (3b) walls/floor: drift, streaks, base scuff, wear ---
 for _nm in ("Wall10", "Wall10S"):
     _m = bpy.data.materials.get(_nm)
-    if _m: _rewire(_m, drift=0.13, base_scuff=0.42)
+    if _m: _rewire(_m, drift=0.19, base_scuff=0.58)
 _floor = bpy.data.objects.get("WoodFloor")
 if _floor and _floor.data.materials:
     _rewire(_floor.data.materials[0], drift=0.10, scratch=0.10, dust=0.18)
@@ -2448,19 +2448,19 @@ if _floor and _floor.data.materials:
 _slats = sorted([o for o in bpy.data.objects if o.name.startswith("BenchSlat")],
                 key=lambda o: o.name)
 for _i, _o in enumerate(_slats):
-    _o.location.z += _r12.uniform(-0.0013, 0.0013)
-    _o.location.y += _r12.uniform(-0.0022, 0.0022)
+    _o.location.z += _r12.uniform(-0.0026, 0.0026)
+    _o.location.y += _r12.uniform(-0.0036, 0.0036)
     _o.location.x += _r12.uniform(-0.004, 0.004)
     _o.rotation_euler.z += math.radians(_r12.gauss(0, 0.13))
     _o.rotation_euler.x += math.radians(_r12.gauss(0, 0.16))
     _t = _r12.uniform(0.88, 1.10)
     _om = photo_mat("Oak12_%d" % _i, "oak_veneer_01", "XY", 0.32,
-                    (0.30*_t, 0.20*_t, 0.12*_t), 0.85, 0.5, rand_tint=0.06)
+                    (0.215*_t, 0.14*_t, 0.082*_t), 1.0, 0.55, rand_tint=0.06)
     for _n in _om.node_tree.nodes:  # grain offset: no continuous veneer
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
                 _r12.uniform(0, 3), _r12.uniform(0, 3), 0)
-    _rewire(_om, scratch=0.16, dust=0.30)
+    _rewire(_om, scratch=0.28, dust=0.48)
     _o.data.materials[0] = _om
 # bench sits a hair askew, legs not in a perfect grid
 for _o in bpy.data.objects:
@@ -2526,7 +2526,7 @@ portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 0.0, (0.88, 0.93
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 0.9, (1.0, 0.90, 0.78),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 0.62, (1.0, 0.90, 0.78),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
