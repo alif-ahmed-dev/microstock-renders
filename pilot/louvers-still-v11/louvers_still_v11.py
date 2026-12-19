@@ -2213,7 +2213,7 @@ if _rod: _rod.location.x = -0.14
 # ---------------- v11 ROOT SIMPLIFY (real-life gate) ----------------
 # v10e tells were mostly fake props. Remove them; product = louvers.
 # No frames/ledges/plant/slippers/throw/piping/lumbar/basket/books/vase.
-_HIDE11=("Frame10","Ledge","Slip10","Throw10","Pil10C","Shelf10","Shelf9",
+_HIDE11=("Pil10","Seat10","Frame10","Ledge","Slip10","Throw10","Pil10C","Shelf10","Shelf9",
  "Book","Mug","Bowl","Vase","Basket","Plant","potted","ceramic","wicker",
  "side_table","Outlet","RugBord","RugLine","RugFringe","Sofa","Chair","Lamp","Art")
 for _o in list(bpy.data.objects):
@@ -2261,11 +2261,11 @@ add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.12, (1.0, 0.96, 0.90),
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-0.62, -2.85, 1.42)
-target = Vector((0.95, 0.0, 1.02))
+cam.location = (-0.35, -3.05, 1.30)
+target = Vector((1.00, 0.0, 1.05))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 42
+cam_data.lens = 38
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 3.25
 cam_data.dof.aperture_fstop = 2.8
