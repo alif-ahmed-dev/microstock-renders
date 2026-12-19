@@ -1391,8 +1391,8 @@ for _o in list(bpy.data.objects):
         "RugFringe","Throw","ShelfBook")):
         _o.hide_render = True
 # 2K captured PBR reassign
-_wall8 = photo_mat("Wall8","plastered_wall_04","XZ",1.6,(0.88,0.82,0.72),1.0,0.7)
-_wall8s = photo_mat("Wall8S","plastered_wall_04","YZ",1.6,(0.82,0.76,0.66),1.0,0.7)
+_wall8 = photo_mat("Wall8","plastered_wall_04","XZ",2.2,(1.06,0.93,0.75),1.0,0.7)
+_wall8s = photo_mat("Wall8S","plastered_wall_04","YZ",2.2,(1.0,0.88,0.71),1.0,0.7)
 _assign([bpy.data.objects.get(n) for n in ("WallLeftA","WallLeftB","WallRight",
     "WallLintel","WallBelow","RevealL","RevealR","WallSlitFill")], _wall8)
 _assign([bpy.data.objects.get("WallSideR")], _wall8s)
@@ -1412,8 +1412,8 @@ def _wrinkle(ob, strength=0.010, scale=0.55):
     dp.texture = tex; dp.strength = strength; dp.mid_level = 0.5
     dp.texture_coords = "GLOBAL"
 _ca = bpy.data.objects["CushionA"]; _cb = bpy.data.objects["CushionB"]
-_ca.data.materials[0] = photo_mat("SeatOlive","wool_boucle","XY",0.55,(0.34,0.42,0.24),1.0,0.9)
-_cb.data.materials[0] = photo_mat("SeatRust","wool_boucle","XY",0.55,(0.58,0.30,0.17),1.0,0.9)
+_ca.data.materials[0] = photo_mat("SeatOlive","rough_linen","XY",0.38,(0.34,0.42,0.24),1.0,0.9)
+_cb.data.materials[0] = photo_mat("SeatRust","rough_linen","XY",0.38,(0.58,0.30,0.17),1.0,0.9)
 _wrinkle(_ca, 0.012, 0.5); _wrinkle(_cb, 0.012, 0.62)
 _ca.rotation_euler = (math.radians(1.5),0,math.radians(3.5))
 _cb.rotation_euler = (math.radians(-1.0),0,math.radians(-2.5))
@@ -1424,7 +1424,7 @@ def _pillow8(name, loc, tint, rot):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bv=o.modifiers.new("bev","BEVEL"); bv.width=0.08; bv.segments=4
     o.rotation_euler=rot
-    o.data.materials.append(photo_mat(name+"M","wool_boucle","XZ",0.55,tint,1.0,0.9))
+    o.data.materials.append(photo_mat(name+"M","rough_linen","XZ",0.38,tint,1.0,0.9))
     for _p in o.data.polygons: _p.use_smooth=True
     _wrinkle(o, 0.016, 0.45)
     return o
@@ -1450,7 +1450,7 @@ for _iz in range(_nz):
         _a=_iz*(_nx+1)+_ix; _faces.append((_a,_a+1,_a+_nx+2,_a+_nx+1))
 _me=bpy.data.meshes.new("ThrowDrape"); _me.from_pydata(_verts,[],_faces); _me.update()
 _td=bpy.data.objects.new("ThrowDrape",_me); bpy.context.collection.objects.link(_td)
-_td.data.materials.append(photo_mat("Throw8","wool_boucle","XY",0.5,(0.70,0.50,0.24),1.0,0.9))
+_td.data.materials.append(photo_mat("Throw8","rough_linen","XY",0.38,(0.70,0.50,0.24),1.0,0.9))
 for _p in _td.data.polygons: _p.use_smooth=True
 _sol=_td.modifiers.new("sol","SOLIDIFY"); _sol.thickness=0.012
 # curtain: 2K linen, deeper folds, pulled to left edge
@@ -1474,6 +1474,9 @@ for _i in range(170):
     _mo=bpy.context.object; _mo.name=f"Mote{_i}"
     _r=_v8.uniform(0.0011,0.0028); _mo.scale=(_r,_r,_r)
     _mo.data.materials.append(_mote_m); _mo.visible_shadow=False
+for _o in list(bpy.data.objects):
+    if _o.name.startswith(("Curtain","Vase","ThrowDrape","CurtainRod","RodFinial")):
+        _o.hide_render = True
 print("V8 still override done")
 
 # ---------------- lights ----------------
@@ -1506,11 +1509,11 @@ add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.35, (1.0, 0.96, 0.90),
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-0.58, -2.62, 1.38)
+cam.location = (-0.74, -2.98, 1.44)
 target = Vector((1.02, 0.0, 1.02))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 40
+cam_data.lens = 38
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 4.93
 cam_data.dof.aperture_fstop = 2.8
