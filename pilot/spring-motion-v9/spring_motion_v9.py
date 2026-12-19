@@ -277,7 +277,7 @@ for _t9 in (tcol, trgh, tbmp): L.new(tc.outputs['UV'], _t9.inputs['Vector'])
 L.new(tcol.outputs['Color'], bsdf.inputs['Base Color'])
 L.new(trgh.outputs['Color'], bsdf.inputs['Roughness'])
 bsdf.inputs['Metallic'].default_value = 0.88
-try: bsdf.inputs['Anisotropic'].default_value = 0.30
+try: bsdf.inputs['Anisotropic'].default_value = 0.18
 except Exception: pass
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00055
 L.new(tbmp.outputs['Color'], bump.inputs['Height'])
@@ -424,7 +424,7 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
     if wear > 0:
         # v9 irregular dark wear: matte grime fields vs semi-gloss rub,
         # large blotches + finer breakup; obscures any repeating pattern
-        wn = N.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 9.0
+        wn = N.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 7.0
         wn.inputs['Detail'].default_value = 6; wn.inputs['Roughness'].default_value = 0.92
         L.new(tc.outputs['Object'], wn.inputs['Vector'])
         wn2 = N.new('ShaderNodeTexNoise'); wn2.inputs['Scale'].default_value = 38.0
@@ -435,9 +435,9 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(wn2.outputs['Fac'], wmul.inputs[0])
         L.new(wn.outputs['Fac'], wmix.inputs[0]); L.new(wmul.outputs[0], wmix.inputs[1])
         wramp = N.new('ShaderNodeValToRGB')
-        wramp.color_ramp.elements[0].position = 0.34
-        wramp.color_ramp.elements[0].color = (0.34, 0.33, 0.31, 1)
-        wramp.color_ramp.elements[1].position = 0.82
+        wramp.color_ramp.elements[0].position = 0.50
+        wramp.color_ramp.elements[0].color = (0.20, 0.195, 0.185, 1)
+        wramp.color_ramp.elements[1].position = 0.90
         wramp.color_ramp.elements[1].color = (0.94, 0.92, 0.88, 1)
         L.new(wmix.outputs[0], wramp.inputs['Fac'])
         base_src = b.inputs['Base Color'].links[0].from_socket
@@ -446,10 +446,10 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(base_src, mxw.inputs[1]); L.new(wramp.outputs['Color'], mxw.inputs[2])
         L.new(mxw.outputs['Color'], b.inputs['Base Color'])
         rramp = N.new('ShaderNodeValToRGB')
-        rramp.color_ramp.elements[0].position = 0.34
+        rramp.color_ramp.elements[0].position = 0.50
         rramp.color_ramp.elements[0].color = (0.90, 0.90, 0.90, 1)
-        rramp.color_ramp.elements[1].position = 0.82
-        rramp.color_ramp.elements[1].color = (0.60, 0.60, 0.60, 1)
+        rramp.color_ramp.elements[1].position = 0.90
+        rramp.color_ramp.elements[1].color = (0.68, 0.68, 0.68, 1)
         L.new(wmix.outputs[0], rramp.inputs['Fac'])
         if b.inputs['Roughness'].links:
             L.remove(b.inputs['Roughness'].links[0])
@@ -509,7 +509,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=3.4, tint=(0.078,0.081,0.086), rough_mul=1.45, metal=0.35, offset=(0.13,0.29), rot=0.57, grunge=0.97, normal_strength=0.30, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.066,0.069,0.074), rough_mul=1.45, metal=0.32, offset=(0.13,0.29), rot=0.83, grunge=0.97, normal_strength=0.12, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -612,7 +612,7 @@ oil_col = np.array([0.055, 0.038, 0.022], np.float32)  # v10 oil film over paint
 pcol = pcol*(1-smudge[..., None]*0.42) + oil_col*smudge[..., None]*0.42
 pcol = pcol*(1-chip[..., None]) + steel_chip*chip[..., None]
 paint_col_img = save_img("paint_col", np.clip(pcol, 0, 1))
-paint_rgh = np.clip(0.36 + 0.20*np.clip(mottle, -1, 1) + 0.10*streak, 0.16, 0.72)*(1-chip) + 0.40*chip
+paint_rgh = np.clip(0.48 + 0.20*np.clip(mottle, -1, 1) + 0.10*streak, 0.16, 0.72)*(1-chip) + 0.40*chip
 paint_rgh = paint_rgh*(1-smudge) + 0.10*smudge  # v10: oil smudges are glossy
 paint_rgh_img = save_img("paint_rgh", np.repeat(paint_rgh[..., None], 3, 2))
 paint_met_img = save_img("paint_met", np.repeat((chip*0.95)[..., None], 3, 2))
@@ -628,7 +628,7 @@ for img, srgb, sock in ((paint_col_img, True, 'Base Color'), (paint_rgh_img, Fal
 tb = tex_node(N, L, paint_bmp_img, False); L.new(tc.outputs['UV'], tb.inputs['Vector'])
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.7; bump.inputs['Distance'].default_value = 0.00035
 L.new(tb.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
-bsdf.inputs['Coat Weight'].default_value = 0.22
+bsdf.inputs['Coat Weight'].default_value = 0.10
 bsdf.inputs['Coat Roughness'].default_value = 0.38
 paint_yellow = m
 rubber = simple_mat("Rubber", (0.03, 0.03, 0.03), 0.9)
