@@ -177,15 +177,15 @@ _grain9 = blur(_rng9.standard_normal((SH, SW)).astype(np.float32), 1)
 # short cross-bands (0.8-3.6mm along length, partial around v) break it
 _rng15 = np.random.default_rng(1515)
 _break15 = np.zeros((SH, SW), np.float32)
-for _ in range(300):
-    _x15 = int(_rng15.integers(0, SW - 20)); _w15 = int(_rng15.integers(4, 19))
+for _ in range(520):
+    _x15 = int(_rng15.integers(0, SW - 32)); _w15 = int(_rng15.integers(6, 31))
     _y15 = int(_rng15.integers(0, SH - 80)); _h15 = min(int(_rng15.integers(60, 300)), SH - _y15)
-    _a15 = float(_rng15.uniform(0.25, 0.75))
+    _a15 = float(_rng15.uniform(0.35, 0.9))
     _prof15 = np.sin(np.pi * np.linspace(0, 1, _h15, dtype=np.float32)) ** 0.6
     _break15[_y15:_y15 + _h15, _x15:_x15 + _w15] = np.maximum(
         _break15[_y15:_y15 + _h15, _x15:_x15 + _w15],
         _a15 * _prof15[:, None] * np.linspace(0.4, 1.0, _w15, dtype=np.float32)[None, :])
-for _ in range(90):  # matte speck clusters
+for _ in range(140):  # matte speck clusters
     _cx15, _cy15 = int(_rng15.integers(0, SW)), int(_rng15.integers(0, SH))
     for _ in range(int(_rng15.integers(8, 40))):
         _px15 = int(np.clip(_cx15 + _rng15.normal(0, 18), 0, SW - 1))
@@ -193,10 +193,10 @@ for _ in range(90):  # matte speck clusters
         _break15[_py15, _px15] = max(_break15[_py15, _px15], float(_rng15.uniform(0.4, 0.9)))
 _break15 = np.clip(blur(_break15, 1), 0, 1)
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.42 * _rub9 - 0.38 * _oil9 + 0.44 * _matte9 + 0.36 * _break15
+                     - 0.38 * _rub9 - 0.38 * _oil9 + 0.44 * _matte9 + 0.48 * _break15
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
-                     + 0.38 * _pit9 + 0.14 * _grain9, 0.20, 0.95)
+                     + 0.38 * _pit9 + 0.14 * _grain9, 0.23, 0.95)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
@@ -211,7 +211,7 @@ scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], n
 scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
 scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
 scol -= _pit9[..., None] * 0.11
-scol = scol * (1 - _break15[..., None] * 0.24) + np.array([0.30, 0.265, 0.21], np.float32) * _break15[..., None] * 0.24
+scol = scol * (1 - _break15[..., None] * 0.32) + np.array([0.30, 0.265, 0.21], np.float32) * _break15[..., None] * 0.32
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
 scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
 # dust film settling on the upward face of the wire
@@ -455,9 +455,9 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(tc.outputs['Object'], gn2.inputs['Vector'])
         ramp = N.new('ShaderNodeValToRGB')
         ramp.color_ramp.elements[0].position = 0.25
-        ramp.color_ramp.elements[0].color = (1-grunge, 1-grunge*0.92, 1-grunge*0.8, 1)
+        ramp.color_ramp.elements[0].color = (1-grunge*0.80, 1-grunge*0.92, 1-grunge, 1)  # iter16 warm
         ramp.color_ramp.elements[1].position = 0.78
-        ramp.color_ramp.elements[1].color = (1.06, 1.03, 0.98, 1)
+        ramp.color_ramp.elements[1].color = (1.07, 1.03, 0.96, 1)
         L.new(gn.outputs['Fac'], ramp.inputs['Fac'])
         base_src = b.inputs['Base Color'].links[0].from_socket
         L.remove(b.inputs['Base Color'].links[0])
@@ -535,7 +535,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.4, tint=(0.33,0.27,0.19), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.60, compress=0.20, compress_col=(0.115,0.10,0.083), rough_floor=0.72, normal_strength=1.2, grunge_scale=3.2)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.9, tint=(0.355,0.28,0.19), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.70, compress=0.12, compress_col=(0.12,0.10,0.078), rough_floor=0.72, normal_strength=1.45, grunge_scale=2.3)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -569,7 +569,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.8, tint=(0.34,0.26,0.19), rough_mul=1.0, metal=0.30, offset=(0.13,0.29), rot=0.83, grunge=0.68, normal_strength=0.16, wear=1.0, grunge_scale=4.5)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.2, tint=(0.375,0.275,0.19), rough_mul=1.0, metal=0.22, offset=(0.13,0.29), rot=0.83, grunge=0.72, normal_strength=0.18, wear=1.0, grunge_scale=3.6)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -627,13 +627,13 @@ for _ in range(70):  # rust/grime speck clusters, mm scale
         _zrust15[_py15, _px15] = max(_zrust15[_py15, _px15], float(_rngz15.uniform(0.35, 0.9)))
 _zrust15 = np.clip(blur(_zrust15, 1), 0, 1)
 z_lum = np.clip(0.27 + 0.026*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.09
-                + 0.055*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.34
-                - _zrust15*0.10, 0.06, 0.88)
-_zcol = z_lum[..., None]*np.array([0.97, 1.0, 1.04], np.float32)
+                + 0.032*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.24
+                - _zrust15*0.06, 0.06, 0.88)
+_zcol = z_lum[..., None]*np.array([1.02, 1.0, 0.96], np.float32)  # iter16 warm zinc
 _zcol = _zcol*(1-z_rust[..., None]*0.55) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.55
-_zcol = _zcol*(1-_zrust15[..., None]*0.5) + np.array([0.23, 0.125, 0.06], np.float32)*_zrust15[..., None]*0.5
+_zcol = _zcol*(1-_zrust15[..., None]*0.34) + np.array([0.23, 0.125, 0.06], np.float32)*_zrust15[..., None]*0.34
 zinc_col_img = save_img("zinc_col", np.clip(_zcol, 0, 1))
-z_rgh = np.clip(0.60 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 0.08*np.clip(z_mottle, -1, 1) + z_grime*0.22 + z_rust*0.25 + 0.10*np.clip(_zpatch15, -1, 1) - np.clip(_zcoarse15, 0, 1)*0.20 + np.clip(-_zcoarse15, 0, 1)*0.16 + _zrust15*0.28, 0.18, 0.92)
+z_rgh = np.clip(0.60 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 0.08*np.clip(z_mottle, -1, 1) + z_grime*0.22 + z_rust*0.25 + 0.06*np.clip(_zpatch15, -1, 1) - np.clip(_zcoarse15, 0, 1)*0.15 + np.clip(-_zcoarse15, 0, 1)*0.12 + _zrust15*0.20, 0.18, 0.92)
 zinc_rgh_img = save_img("zinc_rgh", np.repeat(z_rgh[..., None], 3, 2))
 m, N, L = mat("ZincScratched"); _b = principled(N)
 _tc = N.new('ShaderNodeTexCoord'); _mp = N.new('ShaderNodeMapping')
@@ -646,14 +646,14 @@ _bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.85; _bp.
 L.new(_t2.outputs['Color'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 # iter15: sector grime on zinc flats (2-3 blotches per nut flat, finer
 # and weaker than chamfer ring grime so no single diagonal blotch)
-_gnz15 = N.new('ShaderNodeTexNoise'); _gnz15.inputs['Scale'].default_value = 85.0
+_gnz15 = N.new('ShaderNodeTexNoise'); _gnz15.inputs['Scale'].default_value = 140.0  # iter16 finer
 _gnz15.inputs['Detail'].default_value = 4; _gnz15.inputs['Roughness'].default_value = 0.85
 L.new(_tc.outputs['Object'], _gnz15.inputs['Vector'])
 _grz15 = N.new('ShaderNodeValToRGB')
 _grz15.color_ramp.elements[0].position = 0.35
-_grz15.color_ramp.elements[0].color = (0.52, 0.50, 0.47, 1)
+_grz15.color_ramp.elements[0].color = (0.68, 0.66, 0.62, 1)  # iter16 weaker
 _grz15.color_ramp.elements[1].position = 0.75
-_grz15.color_ramp.elements[1].color = (1.08, 1.06, 1.03, 1)
+_grz15.color_ramp.elements[1].color = (1.02, 1.01, 0.99, 1)
 L.new(_gnz15.outputs['Fac'], _grz15.inputs['Fac'])
 _srcz15 = _b.inputs['Base Color'].links[0].from_socket
 L.remove(_b.inputs['Base Color'].links[0])
@@ -948,24 +948,24 @@ for _i in range(22):
 # iter15: bench midground breakup - low-contrast scuff streaks + stain
 # patches behind the plate, sized (3-16cm) to survive f/1.8 DOF blur
 _rngm15 = np.random.default_rng(1517)
-_mid_mats15 = [simple_mat("MidScuffDark", (0.055, 0.047, 0.036), 0.92),
-               simple_mat("MidScuffWarm", (0.10, 0.082, 0.058), 0.88),
-               simple_mat("MidScuffPale", (0.13, 0.115, 0.09), 0.85)]
-for _i15 in range(34):
-    _sx15 = float(_rngm15.uniform(-0.72, 0.72)); _sy15 = float(_rngm15.uniform(0.24, 0.64))
+_mid_mats15 = [simple_mat("MidScuffDark", (0.038, 0.032, 0.024), 0.92),
+               simple_mat("MidScuffWarm", (0.115, 0.09, 0.06), 0.88),
+               simple_mat("MidScuffPale", (0.165, 0.14, 0.105), 0.85)]
+for _i15 in range(52):
+    _sx15 = float(_rngm15.uniform(-0.72, 0.72)); _sy15 = float(_rngm15.uniform(0.20, 0.64))
     box("BenchMidScuff", (_sx15, _sy15, 0.0005),
-        (float(_rngm15.uniform(0.03, 0.16)), float(_rngm15.uniform(0.0015, 0.0045)), 0.0006),
+        (float(_rngm15.uniform(0.04, 0.22)), float(_rngm15.uniform(0.002, 0.006)), 0.0006),
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0,
         rot=(0, 0, float(_rngm15.normal(0, 0.28))))
-for _i15 in range(9):
-    _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.26, 0.60))
+for _i15 in range(14):
+    _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.22, 0.60))
     _st15 = contact_shadow("BenchMidStain", _sx15, _sy15,
-                           float(_rngm15.uniform(0.13, 0.24)), z=0.00042, img=stain_img)
+                           float(_rngm15.uniform(0.16, 0.32)), z=0.00042, img=stain_img)
     _st15.scale = (1.0, float(_rngm15.uniform(0.4, 0.7)), 1.0)
     _st15.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
-for _i15 in range(46):  # grit clusters, midground
-    _sx15 = float(_rngm15.uniform(-0.70, 0.70)); _sy15 = float(_rngm15.uniform(0.24, 0.62))
-    _sz15 = float(_rngm15.uniform(0.0016, 0.0042))
+for _i15 in range(70):  # grit clusters, midground
+    _sx15 = float(_rngm15.uniform(-0.70, 0.70)); _sy15 = float(_rngm15.uniform(0.20, 0.62))
+    _sz15 = float(_rngm15.uniform(0.002, 0.0055))
     box("BenchMidGrit", (_sx15, _sy15, 0.0007),
         (_sz15, _sz15*float(_rngm15.uniform(0.5, 1.3)), 0.0012),
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0.0003,
@@ -1708,7 +1708,8 @@ reflector("CardTop2", (0.42,-0.30,1.02), 0.30, 0.34, 0.35, (0.94,0.96,1.0))
 reflector("CardDarkR", (0.58,-0.78,0.28), 0.42, 0.62, 0.0)
 reflector("CardDarkL", (-0.48,-0.85,0.10), 0.38, 0.30, 0.0)
 reflector("CardDarkTop", (-0.28,-0.88,0.78), 0.55, 0.30, 0.02)
-reflector("CardDarkMid", (0.05,-0.82,0.34), 0.16, 0.55, 0.0)  # iter15: dark break in front highlight
+reflector("CardDarkMid", (0.05,-0.82,0.34), 0.24, 0.55, 0.0)  # iter15/16: dark break in front highlight
+reflector("CardDarkMid2", (-0.30,-0.80,0.20), 0.14, 0.42, 0.0)  # iter16: second break, middle coils
 
 # HDRI environment: real workshop reflections/light (CC0 machine_shop_02)
 _hdri = load_asset("hdri.hdr", False)
@@ -1724,7 +1725,7 @@ if _hdri is not None:
 
 # ---------- camera ----------
 cam_data = bpy.data.cameras.new("Cam"); cam_data.lens = 58
-cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 1.8
+cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.0  # iter16
 cam = bpy.data.objects.new("Cam", cam_data); bpy.context.collection.objects.link(cam)
 CAM = (-0.08, -1.12, 0.30); TGT = (-0.02, 0.02, 0.14)  # v7c framing (v7d tighter crop rejected: top coil cut)  # v6 58mm closer framing, nut/washers uncropped at push peak (projected)
 cam.location = CAM; cam.rotation_euler = look_rot(CAM, TGT)
