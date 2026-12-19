@@ -1828,6 +1828,354 @@ for _o in list(bpy.data.objects):
         print("V9 hide FG", _o.name)
 print("V9 still override done")
 
+# ---------------- v10 STILL-ONLY: root fix of v9d tells ----------------
+# Root causes found in v9 code: (1) fabric roughness came from the photo
+# rough-map (mid-grey -> ~0.6) = vinyl sheen, sheen weight forced 0;
+# (2) _lean_frame overwrote the disc cylinder rotation -> disc stood
+# edge-on and protruded as a horizontal bar; art was 3D slabs, not print;
+# (3) wrinkle amplitude ~9mm + perfect bevel = slab silhouette.
+# Fix: matte fabric (rough .98, spec .12, sheen, strong boucle/linen
+# normal), dense sculpted cushions (deep sag/dent, crease ridges, corner
+# flop, base spread), flat generated print texture with paper grain in
+# real frame bars, rebuilt curtain (irregular folds, uneven hem), suede
+# slippers with insole+strap, plaster wall large-scale tonal drift.
+for _o in list(bpy.data.objects):
+    if _o.name.startswith(("Seat9", "Pil9", "FrameL", "FrameR", "Slip",
+                           "Curtain", "Shelf9Cloth", "Book9")) and \
+            not _o.name.startswith("CurtainRod"):
+        _o.hide_render = True
+
+def _matte(m, rough=0.98, sheen=0.65):
+    nd, lk = m.node_tree.nodes, m.node_tree.links
+    b = bsdf(nd)
+    for _lk in list(b.inputs["Roughness"].links):
+        lk.remove(_lk)
+    b.inputs["Roughness"].default_value = rough
+    try:
+        b.inputs["Specular IOR Level"].default_value = 0.12
+        b.inputs["Sheen Weight"].default_value = sheen
+        b.inputs["Sheen Roughness"].default_value = 0.6
+    except KeyError:
+        pass
+    return m
+
+def _fab10(name, tex, axes, repeat, tint, bump_str=1.4):
+    return _matte(photo_mat(name, tex, axes, repeat, tint, 1.0, bump_str))
+
+def _soft10(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
+            flop=0.0):
+    bpy.ops.mesh.primitive_cube_add(location=loc)
+    o = bpy.context.object; o.name = name; o.dimensions = dims
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bv = o.modifiers.new("bev", "BEVEL")
+    bv.width = min(dims) * 0.36; bv.segments = 5
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier="bev")
+    sd = o.modifiers.new("sub", "SUBSURF"); sd.levels = 3; sd.render_levels = 3
+    bpy.ops.object.modifier_apply(modifier="sub")
+    dx, dy, dz = dims[0]/2, dims[1]/2, dims[2]/2
+    r = random.Random(seed)
+    ph = [r.uniform(0, 6.28) for _ in range(8)]
+    for v in o.data.vertices:
+        x, y, z = v.co.x/dx, v.co.y/dy, v.co.z/dz
+        pinch = max(0.0, (abs(x) + abs(z) - 1.45)) * 0.16
+        v.co.x *= (1 - pinch*0.55); v.co.z *= (1 - pinch*0.55)
+        # strong asymmetric wrinkle (was 9mm, now ~28mm peak)
+        w = (0.020*math.sin(2.6*x + ph[0])*math.sin(2.1*z + ph[1])
+             + 0.013*math.sin(4.7*z + ph[2] + 1.9*x)
+             + 0.008*math.sin(6.3*x + ph[3])*math.cos(3.6*y + ph[4]))
+        edge = max(0.0, (1-x*x)*(1-z*z))
+        v.co.y += w * (0.3 + 0.7*edge) * (1 if y >= 0 else -1)
+        # diagonal crease ridges running in from two corners (front face)
+        if y < -0.25:
+            for (cx, cz, sgn) in ((-1, 1, 1), (1, -1, -1)):
+                d = abs((x-cx)*0.72 - (z-cz)*sgn*0.72)
+                v.co.y -= 0.016 * math.exp(-d*d*38.0) * (0.4 + 0.6*edge)
+        v.co.x += 0.010*math.sin(3.4*z + ph[5]) * (1-abs(x))
+        if abs(z) > 0.4:
+            v.co.z += 0.014*math.sin(3.1*x + ph[1])*math.cos(2.4*y + ph[3]) \
+                * (1 if z > 0 else -1)
+        if sag and z > 0.25:   # deep seat hollow, off-centre
+            v.co.z -= sag * math.exp(-((x-0.15)**2*1.5 + (y+0.1)**2*2.0)) * z
+            v.co.z -= sag*0.35 * math.exp(-((x+0.55)**2*3.0 + y*y*2.5)) * z
+        if dent and y < -0.25:  # slumped front, off-centre
+            v.co.y += dent * math.exp(-((x-0.12)**2*2.0 + (z+0.1)**2*2.0))
+        if flop and x > 0.5 and z > 0.5:  # corner ears droop
+            v.co.z -= flop*(x-0.5)*(z-0.5)*2.6
+            v.co.y -= flop*0.5*(x-0.5)
+        if flop and x < -0.6 and z > 0.6:
+            v.co.z -= flop*0.6*(-x-0.6)*(z-0.6)*2.6
+        if z < -0.55:           # base spreads under weight
+            v.co.x *= 1.045; v.co.y *= 1.05
+        if z > 0.75:            # top edge dips unevenly
+            v.co.z -= 0.012*(0.5 + 0.5*math.sin(2.2*x + ph[6]))*(z-0.75)*4
+    o.rotation_euler = rot
+    o.data.materials.append(material)
+    for _p in o.data.polygons:
+        _p.use_smooth = True
+    return o
+
+# seat cushions: rough linen, visible weave normal, deep sag
+_seatA10 = _fab10("Seat10Olive", "rough_linen", "XY", 0.20, (0.075, 0.145, 0.038), 1.5)
+_seatB10 = _fab10("Seat10Rust", "rough_linen", "XY", 0.20, (0.30, 0.095, 0.032), 1.5)
+_soft10("Seat10A", (0.60, BENCH_Y-0.008, BENCH_H+0.072), (0.53, 0.43, 0.155),
+        _seatA10, (math.radians(1.6), math.radians(-1.2), math.radians(3.6)),
+        111, sag=0.062, flop=0.07)
+_piping("Seat10APipe", (0.60, BENCH_Y-0.008, BENCH_H+0.066), 0.505, 0.405,
+        (0, 0, math.radians(3.6)),
+        _fab10("Pipe10Olive", "rough_linen", "XY", 0.2, (0.035, 0.07, 0.018)),
+        plane="XY", r=0.009)
+_soft10("Seat10B", (1.145, BENCH_Y+0.010, BENCH_H+0.070), (0.52, 0.42, 0.15),
+        _seatB10, (math.radians(-1.2), math.radians(1.4), math.radians(-2.8)),
+        123, sag=0.056, flop=0.06)
+_piping("Seat10BPipe", (1.145, BENCH_Y+0.010, BENCH_H+0.064), 0.495, 0.395,
+        (0, 0, math.radians(-2.8)),
+        _fab10("Pipe10Rust", "rough_linen", "XY", 0.2, (0.14, 0.045, 0.015)),
+        plane="XY", r=0.009)
+# back pillows: wool boucle (visible loop grain), dented, uneven lean
+_pilA10 = _fab10("Pil10Ochre", "wool_boucle", "XZ", 0.30, (0.42, 0.20, 0.035), 1.7)
+_pilB10 = _fab10("Pil10Teal", "wool_boucle", "XZ", 0.30, (0.020, 0.17, 0.155), 1.7)
+_pilC10 = _fab10("Pil10Clay", "rough_linen", "XZ", 0.20, (0.34, 0.13, 0.045), 1.5)
+_soft10("Pil10A", (0.545, -0.262, 0.715), (0.48, 0.175, 0.46), _pilA10,
+        (math.radians(-17), math.radians(6), math.radians(9)), 131,
+        dent=0.068, flop=0.085)
+_piping("Pil10APipe", (0.545, -0.270, 0.715), 0.455, 0.435,
+        (math.radians(-17), math.radians(6), math.radians(9)),
+        _fab10("Pil10OchreP", "wool_boucle", "XZ", 0.3, (0.24, 0.11, 0.02)),
+        r=0.009)
+_soft10("Pil10B", (1.365, -0.272, 0.695), (0.47, 0.165, 0.45), _pilB10,
+        (math.radians(-13), math.radians(-7), math.radians(-11)), 147,
+        dent=0.060, flop=0.075)
+_piping("Pil10BPipe", (1.365, -0.280, 0.695), 0.445, 0.425,
+        (math.radians(-13), math.radians(-7), math.radians(-11)),
+        _fab10("Pil10TealP", "wool_boucle", "XZ", 0.3, (0.012, 0.10, 0.09)),
+        r=0.009)
+_soft10("Pil10C", (1.015, -0.415, 0.595), (0.41, 0.135, 0.245), _pilC10,
+        (math.radians(-27), math.radians(-5), math.radians(-15)), 159,
+        dent=0.034, flop=0.06)
+# rumpled throw draped over seat A front edge (breaks slab edge, lived-in)
+_verts = []; _faces = []; _nx, _nz = 34, 22
+for _iz in range(_nz+1):
+    for _ix in range(_nx+1):
+        _u = _ix/_nx; _v = _iz/_nz
+        _x = 0.30 + 0.46*_u + 0.02*math.sin(_v*5.0)
+        if _v < 0.42:
+            _y = -0.60 + 0.34*(_v/0.42)
+            _z = 0.548 + 0.020*math.sin(_u*17+_v*9) + 0.010*math.sin(_u*31)
+        else:
+            _t = (_v-0.42)/0.58
+            _y = -0.26 - 0.10*_t + 0.034*math.sin(_u*math.pi*5.3+0.8)*(0.3+0.7*_t)
+            _z = 0.548 - 0.30*_t + 0.016*math.sin(_u*23+1.0)*(1-_t*0.5)
+        _verts.append((_x, _y, _z))
+for _iz in range(_nz):
+    for _ix in range(_nx):
+        _a = _iz*(_nx+1)+_ix; _faces.append((_a, _a+1, _a+_nx+2, _a+_nx+1))
+_me = bpy.data.meshes.new("Throw10"); _me.from_pydata(_verts, [], _faces); _me.update()
+_td = bpy.data.objects.new("Throw10", _me); bpy.context.collection.objects.link(_td)
+_td.data.materials.append(_fab10("Throw10M", "wool_boucle", "XY", 0.30,
+                                 (0.55, 0.38, 0.16), 1.6))
+for _p in _td.data.polygons:
+    _p.use_smooth = True
+_sol = _td.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.010
+
+# --- flat print art: generated paper-grain print, real frame bars ---
+import numpy as _np
+def _print_image(name, seed, sky, hill1, hill2, sun_c):
+    W, H = 448, 560
+    rng = _np.random.default_rng(seed)
+    yy, xx = _np.mgrid[0:H, 0:W].astype(_np.float32)
+    u, v = xx/W, yy/H  # v=0 bottom in Blender image space
+    img = _np.zeros((H, W, 3), _np.float32)
+    for c in range(3):  # sky gradient
+        img[:, :, c] = sky[0][c]*(1-v) + sky[1][c]*v
+    sun = ((u-0.66)**2 + ((v-0.68)*1.25)**2) < 0.030
+    for c in range(3):
+        img[:, :, c] = _np.where(sun, sun_c[c], img[:, :, c])
+    arch = ((u-0.34)**2 + ((v-0.52)*1.25)**2 < 0.045) & (v > 0.30)
+    arch |= (abs(u-0.34) < 0.21) & (v >= 0.16) & (v <= 0.52)
+    for c in range(3):
+        img[:, :, c] = _np.where(arch, hill1[c], img[:, :, c])
+    ridge = 0.30 + 0.10*_np.sin(u*5.1+seed) + 0.04*_np.sin(u*11.7)
+    hill = v < ridge
+    for c in range(3):
+        img[:, :, c] = _np.where(hill, hill2[c], img[:, :, c])
+    # brush streaks + paper grain + slight vignette
+    streak = _np.convolve(rng.normal(0, 1, W*4), _np.ones(24)/24, "same")[:W]
+    img *= (1 + 0.045*streak[None, :, None] + rng.normal(0, 0.028, (H, W, 1)))
+    img *= (1 - 0.10*(((u-0.5)**2 + (v-0.5)**2)*2))[..., None]
+    im = bpy.data.images.new(name, W, H, alpha=False)
+    px = _np.ones((H, W, 4), _np.float32)
+    px[:, :, :3] = _np.clip(img, 0, 1)
+    im.pixels = px.ravel().tolist()
+    im.pack()
+    return im
+
+def _print_mat(name, seed, sky, h1, h2, sun_c):
+    m, nd, lk = mat(name); b = bsdf(nd)
+    tc = nd.new("ShaderNodeTexCoord")
+    t = nd.new("ShaderNodeTexImage")
+    t.image = _print_image(name+"Img", seed, sky, h1, h2, sun_c)
+    lk.new(tc.outputs["UV"], t.inputs["Vector"])
+    lk.new(t.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.92
+    try:
+        b.inputs["Specular IOR Level"].default_value = 0.18
+    except KeyError:
+        pass
+    gn = noise(nd, lk, tc.outputs["UV"], 260, 2.0, 0.8)
+    lk.new(bump(nd, lk, gn.outputs["Fac"], 0.7, 0.00012), b.inputs["Normal"])
+    return m
+
+_PRINTS = [
+    _print_mat("Print10A", 3, ((0.82,0.74,0.58),(0.62,0.66,0.55)),
+               (0.30,0.38,0.24), (0.16,0.22,0.13), (0.85,0.55,0.25)),
+    _print_mat("Print10B", 7, ((0.85,0.76,0.62),(0.70,0.58,0.44)),
+               (0.55,0.30,0.16), (0.34,0.19,0.11), (0.30,0.42,0.40)),
+    _print_mat("Print10C", 11, ((0.78,0.78,0.70),(0.50,0.62,0.60)),
+               (0.14,0.34,0.34), (0.09,0.22,0.22), (0.82,0.62,0.30)),
+    _print_mat("Print10D", 17, ((0.86,0.78,0.64),(0.66,0.60,0.48)),
+               (0.42,0.34,0.20), (0.24,0.20,0.12), (0.58,0.28,0.15)),
+]
+_mat10 = _fab10("MatBoard10", "linen_beige", "XZ", 0.5, (0.82, 0.77, 0.66), 0.8)
+
+def _frame10(name, loc, w, h, frame_m, print_m, rot, side=False):
+    """Frame bars + mat + FLAT print plane. No protruding shapes."""
+    g = []
+    d = 0.026  # frame depth
+    if not side:
+        g.append(box(name+"Back", loc, (w, 0.012, h), frame_m, bevel=0.002))
+        g.append(box(name+"Mat", (loc[0], loc[1]-0.009, loc[2]),
+                     (w-0.045, 0.004, h-0.045), _mat10, bevel=0.001))
+        g.append(box(name+"Print", (loc[0], loc[1]-0.012, loc[2]),
+                     (w-0.16, 0.002, h-0.16), print_m, bevel=0.0))
+        for nm, lx, lz, dw, dh in (("T", 0, h/2-0.016, w, 0.032),
+                                   ("B", 0, -h/2+0.016, w, 0.032),
+                                   ("L", -w/2+0.016, 0, 0.032, h-0.064),
+                                   ("R", w/2-0.016, 0, 0.032, h-0.064)):
+            g.append(box(name+"Bar"+nm, (loc[0]+lx, loc[1]-0.013, loc[2]+lz),
+                         (dw, d, dh), frame_m, bevel=0.003))
+    else:
+        g.append(box(name+"Back", loc, (0.012, w, h), frame_m, bevel=0.002))
+        g.append(box(name+"Mat", (loc[0]-0.009, loc[1], loc[2]),
+                     (0.004, w-0.045, h-0.045), _mat10, bevel=0.001))
+        g.append(box(name+"Print", (loc[0]-0.012, loc[1], loc[2]),
+                     (0.002, w-0.16, h-0.16), print_m, bevel=0.0))
+        for nm, ly, lz, dw, dh in (("T", 0, h/2-0.016, w, 0.032),
+                                   ("B", 0, -h/2+0.016, w, 0.032),
+                                   ("L", -w/2+0.016, 0, 0.032, h-0.064),
+                                   ("R", w/2-0.016, 0, 0.032, h-0.064)):
+            g.append(box(name+"Bar"+nm, (loc[0]-0.013, loc[1]+ly, loc[2]+lz),
+                         (d, dw, dh), frame_m, bevel=0.003))
+    for o in g:
+        o.rotation_euler = rot
+    return g
+
+_frame10("Frame10L1", (-1.02, -0.055, 1.83), 0.46, 0.58, _frame_oak,
+         _PRINTS[0], (math.radians(-7), 0, math.radians(1.5)))
+_frame10("Frame10L2", (-0.70, -0.078, 1.76), 0.36, 0.44, _frame_blk,
+         _PRINTS[1], (math.radians(-8), 0, math.radians(-2)))
+_frame10("Frame10L3", (-0.575, -0.098, 1.68), 0.24, 0.30, _frame_oak,
+         _PRINTS[2], (math.radians(-9), 0, math.radians(3)))
+_frame10("Frame10R1", (2.445, -1.02, 1.72), 0.48, 0.60, _frame_blk,
+         _PRINTS[3], (0, math.radians(7), 0), side=True)
+_frame10("Frame10R2", (2.425, -0.60, 1.64), 0.34, 0.42, _frame_oak,
+         _PRINTS[2], (0, math.radians(8), 0), side=True)
+_frame10("Frame10R3", (2.40, -0.38, 0.42), 0.44, 0.78, _frame_oak,
+         _PRINTS[1], (0, math.radians(10), 0), side=True)
+
+# --- walls: plaster grain + large tonal drift + faint vertical streaks ---
+def _wall10(name, axes, tint):
+    m = photo_mat(name, "painted_plaster_wall", axes, 0.85, tint, 1.0, 1.5)
+    nd, lk = m.node_tree.nodes, m.node_tree.links
+    b = bsdf(nd)
+    src = b.inputs["Base Color"].links[0].from_socket
+    for _lk in list(b.inputs["Base Color"].links):
+        lk.remove(_lk)
+    geo = nd.new("ShaderNodeNewGeometry")
+    dn = noise(nd, lk, geo.outputs["Position"], 0.75, 4.0, 0.85)
+    col = mixrgb(nd, lk, 1.0, src,
+                 maprange(nd, lk, dn.outputs["Fac"], 0.22, 0.78, 0.80, 1.09),
+                 "MULTIPLY")
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (7.0, 7.0, 0.35)
+    lk.new(geo.outputs["Position"], mp.inputs["Vector"])
+    sn = noise(nd, lk, mp.outputs["Vector"], 1.6, 3.0, 0.8)
+    col = mixrgb(nd, lk, 1.0, col,
+                 maprange(nd, lk, sn.outputs["Fac"], 0.3, 0.7, 0.93, 1.03),
+                 "MULTIPLY")
+    lk.new(col, b.inputs["Base Color"])
+    for _lk in list(b.inputs["Roughness"].links):
+        lk.remove(_lk)
+    b.inputs["Roughness"].default_value = 0.96
+    return m
+
+_assign([bpy.data.objects.get(n) for n in ("WallLeftA", "WallLeftB",
+        "WallRight", "WallLintel", "WallBelow", "RevealL", "RevealR",
+        "WallSlitFill")], _wall10("Wall10", "XZ", (0.94, 0.86, 0.74)))
+_assign([bpy.data.objects.get("WallSideR")],
+        _wall10("Wall10S", "YZ", (0.88, 0.80, 0.68)))
+
+# --- curtain rebuilt: irregular folds, drift, uneven hem, slight pool ---
+_verts = []; _faces = []; _nx, _nz = 72, 44
+_cr = random.Random(1010)
+_fph = [_cr.uniform(0, 6.28) for _ in range(5)]
+for _iz in range(_nz+1):
+    for _ix in range(_nx+1):
+        _u = _ix/_nx; _v = _iz/_nz  # v=0 hem, 1 top
+        _gather = 0.82 + 0.18*(1-_v)          # narrower at rod
+        _x = -0.14 + ( _u-0.5)*0.52*_gather + 0.035*math.sin(_v*2.6+0.4)*(1-_v)
+        _hem = 0.10 + 0.055*math.sin(_u*9.0+1.3) + 0.03*math.sin(_u*23.0)
+        _z = _hem + (2.86-_hem)*_v
+        _amp = 0.045 + 0.055*(1-_v)**1.4       # folds open toward hem
+        _y = -0.205 + _amp*math.sin(_u*math.pi*6.4 + _fph[0]
+                                     + 0.9*math.sin(_v*3.1+_u*4.0))
+        _y += 0.020*math.sin(_u*math.pi*13.7 + _fph[1] + _v*2.0)
+        _y += 0.008*math.sin(_u*math.pi*29.0 + _fph[2])
+        if _v < 0.06:                          # hem kicks out, slight pool
+            _y -= 0.05*(0.06-_v)/0.06*(0.6+0.4*math.sin(_u*12.0))
+        _verts.append((_x, _y, _z))
+for _iz in range(_nz):
+    for _ix in range(_nx):
+        _a = _iz*(_nx+1)+_ix; _faces.append((_a, _a+1, _a+_nx+2, _a+_nx+1))
+_me = bpy.data.meshes.new("Curtain10"); _me.from_pydata(_verts, [], _faces); _me.update()
+_co = bpy.data.objects.new("Curtain10", _me); bpy.context.collection.objects.link(_co)
+_co.data.materials.append(_fab10("Curtain10M", "rough_linen", "XZ", 0.18,
+                                 (0.86, 0.79, 0.66), 1.3))
+for _p in _co.data.polygons:
+    _p.use_smooth = True
+_sol = _co.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.0035
+
+# --- slippers: tan suede, insole, strap arc, toe upturn, worn asymmetry ---
+_suede = _fab10("Slipper10M", "wool_boucle", "XY", 0.25, (0.36, 0.20, 0.09), 1.4)
+_insole = _fab10("Insole10M", "linen_beige", "XY", 0.25, (0.62, 0.48, 0.32), 1.0)
+for _i, (_sx, _sy, _rz, _lift) in enumerate([(0.70, -0.80, 16, 0.0),
+                                             (0.92, -0.86, -11, 0.012)]):
+    _sole = _soft10(f"Slip10Sole{_i}", (_sx, _sy, 0.020+_lift),
+                    (0.105, 0.285, 0.030), _suede,
+                    (math.radians(-3), 0, math.radians(_rz)), 201+_i,
+                    sag=0.008, flop=0.02)
+    _in = box(f"Slip10In{_i}", (_sx, _sy+0.012, 0.037+_lift),
+              (0.082, 0.24, 0.006), _insole, bevel=0.003)
+    _in.rotation_euler = (math.radians(-3), 0, math.radians(_rz))
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=0.047, minor_radius=0.016, major_segments=20,
+        minor_segments=8,
+        location=(_sx-0.045*math.sin(math.radians(_rz)),
+                  _sy-0.062, 0.040+_lift),
+        rotation=(math.radians(90), 0, math.radians(_rz)))
+    _st = bpy.context.object; _st.name = f"Slip10Strap{_i}"
+    _st.scale = (1.0, 0.62, 1.35)
+    _st.data.materials.append(_suede)
+# folded cloth on lower shelf, soft not slab
+_soft10("Shelf10Cloth", (1.08, BENCH_Y+0.01, 0.185), (0.34, 0.26, 0.095),
+        _fab10("Cloth10", "wool_boucle", "XY", 0.3, (0.30, 0.20, 0.10), 1.5),
+        (0, 0, math.radians(-7)), 211, sag=0.03, flop=0.04)
+print("V10 still override done")
+
+
+_rod = bpy.data.objects.get("CurtainRod")
+if _rod: _rod.location.x = -0.14
+
 # ---------------- lights ----------------
 def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
     ld = bpy.data.lights.new(name, typ)
