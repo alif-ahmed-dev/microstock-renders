@@ -34,7 +34,7 @@ sc.render.film_transparent=False; sc.cycles.pixel_filter_type="BLACKMAN_HARRIS";
 # dark world
 w=bpy.data.worlds.new("W"); sc.world=w; w.use_nodes=True
 wn=w.node_tree
-_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=1.15
+_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=1.30
 _env=wn.nodes.new("ShaderNodeTexEnvironment")
 _hp=os.path.join(HERE,"lab_2k.hdr")
 if os.path.exists(_hp): _env.image=bpy.data.images.load(_hp)
@@ -113,7 +113,7 @@ for fname,dest,cs in [("wafer_die_color.png","Base Color","sRGB"),("wafer_die_ro
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.02
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.08
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
         mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.16; mr.inputs["To Max"].default_value=0.38
@@ -228,21 +228,21 @@ mat_rubber,_=principled("Rubber",(0.008,0.008,0.009),0.0,0.88); grain(mat_rubber
 mat_alu,_=principled("BrushedAlu",(0.42,0.44,0.47),0.95,0.44,0.7); grain(mat_alu,1100,0.14,0.00004,0.32,0.55)
 mat_darksteel,_=principled("DarkSteel",(0.09,0.095,0.105),0.9,0.46,0.5); grain(mat_darksteel,800,0.16,0.00005,0.36,0.58)
 # monitor with dim screen, left-back
-box("Monitor",(-0.345,0.385,0.045),(0.15,0.014,0.085),mat_housing2,0.006,rot=(0,0,0.10))
+box("Monitor",(-0.205,0.385,0.045),(0.15,0.014,0.085),mat_housing2,0.006,rot=(0,0,0.10))
 _ms=bpy.data.materials.new("MonitorScreen"); _ms.use_nodes=True
 _mb=_ms.node_tree.nodes["Principled BSDF"]; _mb.inputs["Base Color"].default_value=(0.02,0.03,0.04,1)
 _mb.inputs["Emission Color"].default_value=(0.30,0.42,0.52,1); _mb.inputs["Emission Strength"].default_value=0.85
-box("MonitorScreen",(-0.345,0.369,0.045),(0.137,0.004,0.074),_ms,0.002,rot=(0,0,0.10))
+box("MonitorScreen",(-0.205,0.369,0.045),(0.137,0.004,0.074),_ms,0.002,rot=(0,0,0.10))
 _ui=bpy.data.materials.new("ScreenUI"); _ui.use_nodes=True
 _ub=_ui.node_tree.nodes["Principled BSDF"]; _ub.inputs["Emission Color"].default_value=(0.65,0.78,0.88,1); _ub.inputs["Emission Strength"].default_value=0.7
-for _ux,_uz,_uw,_uh in ((-0.41,0.07,0.06,0.038),(-0.28,0.085,0.04,0.016),(-0.28,0.045,0.04,0.03),(-0.375,0.002,0.09,0.015)):
+for _ux,_uz,_uw,_uh in ((-0.27,0.07,0.06,0.038),(-0.14,0.085,0.04,0.016),(-0.14,0.045,0.04,0.03),(-0.235,0.002,0.09,0.015)):
     box(f"UI{_ux}_{_uz}",(_ux,0.363,_uz),(_uw,0.003,_uh),_ui,0.001,rot=(0,0,0.10))
-box("MonitorStand",(-0.345,0.405,-0.05),(0.02,0.03,0.035),mat_housing2,0.004)
+box("MonitorStand",(-0.205,0.405,-0.05),(0.02,0.03,0.035),mat_housing2,0.004)
 # wafer cassette (FOUP-like) left-mid, slot lines on front
 mat_foup,_=principled("FOUP",(0.16,0.17,0.18),0.0,0.55); grain(mat_foup,300,0.2,0.0001,0.45,0.65)
-box("Cassette",(-0.315,0.15,-0.01),(0.085,0.065,0.075),mat_foup,0.008,rot=(0,0,-0.12))
+box("Cassette",(-0.20,0.17,-0.01),(0.085,0.065,0.075),mat_foup,0.008,rot=(0,0,-0.12))
 for _i in range(6):
-    box(f"CassSlot{_i}",(-0.315+0.008*math.sin(0.12),0.083, -0.065+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
+    box(f"CassSlot{_i}",(-0.20+0.008*math.sin(0.12),0.103, -0.065+_i*0.024),(0.070,0.003,0.004),mat_rubber,0.001,rot=(0,0,-0.12))
 # ceiling light panel glow, top-left background (visible source for key)
 _cp=bpy.data.materials.new("CeilPanel"); _cp.use_nodes=True
 _cb=_cp.node_tree.nodes["Principled BSDF"]; _cb.inputs["Base Color"].default_value=(0.5,0.55,0.6,1)
@@ -250,11 +250,11 @@ _cb.inputs["Emission Color"].default_value=(0.85,0.92,1.0,1); _cb.inputs["Emissi
 box("CeilPanel",(-0.30,0.60,0.46),(0.30,0.10,0.008),_cp,0.002,rot=(0.5,0,0.06))
 box("CeilPanel2",(0.28,0.62,0.50),(0.26,0.09,0.008),_cp,0.002,rot=(0.5,0,-0.04))
 mat_bottle,_=principled("Bottle",(0.20,0.23,0.25),0.0,0.35); grain(mat_bottle,300,0.15,0.00008,0.28,0.45)
-for _bx,_bh,_br in ((0.38,0.075,0.026),(0.445,0.055,0.020)):
+for _bx,_bh,_br in ((0.295,0.075,0.026),(0.355,0.055,0.020)):
     cyl(f"Bottle{_bx}",(_bx,0.34,_bh-0.06),_br,_bh*2,mat_bottle,48,0.004)
     cyl(f"BottleCap{_bx}",(_bx,0.34,_bh*2-0.055),_br*0.55,0.018,mat_rubber,32,0.002)
-box("Keyboard",(-0.30,0.30,-0.052),(0.16,0.055,0.009),mat_housing2,0.004,rot=(0,0,0.16))
-cyl("SpareWafer",(-0.315,0.115,0.045),0.072,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(78),0,-0.12)
+box("Keyboard",(-0.16,0.30,-0.052),(0.16,0.055,0.009),mat_housing2,0.004,rot=(0,0,0.16))
+cyl("SpareWafer",(-0.20,0.135,0.045),0.072,0.0012,mat_edge,96,0.0005).rotation_euler=(math.radians(78),0,-0.12)
 box("BenchDrawerSeam",(-0.25,0.418,-0.005),(0.34,0.004,0.0025),mat_rubber,0)
 box("BenchHandle",(-0.25,0.410,0.012),(0.07,0.008,0.006),mat_darksteel,0.002)
 _mat_sticker,_=principled("Sticker",(0.55,0.56,0.54),0.0,0.7)
@@ -272,6 +272,14 @@ for _mname,_base in (("Anodized",(0.030,0.031,0.034)),("Anodized2",(0.048,0.050,
     _r.color_ramp.elements[1].position=0.85; _r.color_ramp.elements[1].color=(0.13,0.13,0.135,1)
     _nt.links.new(_tc.outputs["Object"],_n.inputs["Vector"])
     _nt.links.new(_n.outputs["Fac"],_r.inputs["Fac"]); _nt.links.new(_r.outputs["Color"],_b.inputs["Base Color"])
+box("WallOutlet",(0.24,0.688,0.02),(0.045,0.008,0.03),_mat_sticker,0.002)
+box("WallSeam",(0,0.69,0.10),(1.0,0.006,0.003),mat_rubber,0)
+# tweezers resting on stage plate left of chuck
+for _s in (-1,1):
+    box(f"Tweezer{_s}",(-0.155+_s*0.004,-0.085,-0.0175),(0.0016,0.055,0.0012),mat_darksteel,0.0004,rot=(0,0,0.35+_s*0.045))
+# screwdriver on bench right foreground
+cyl("ScrewHandle",(0.27,-0.14,-0.052),0.011,0.075,principled("HandleBlue",(0.03,0.08,0.16),0.0,0.5)[0],32,0.003).rotation_euler=(math.radians(90),0,0.5)
+cyl("ScrewShaft",(0.235,-0.085,-0.055),0.003,0.07,mat_darksteel,24,0.001).rotation_euler=(math.radians(90),0,0.5)
 # ---- XY stage: fixed base + rails, moving plate (stage group) ----
 box("StageBase",(0.045,0.030,-0.058),(0.25,0.21,0.016),mat_housing2,0.004)
 box("RailFront",(0.045,-0.150,-0.040),(0.24,0.011,0.007),mat_darksteel,0.002)
@@ -441,7 +449,7 @@ target=Vector((0.026,0.050,0.026))
 co.rotation_euler=(target-co.location).to_track_quat("-Z","Y").to_euler()
 cam.dof.use_dof=True; cam.dof.focus_distance=(Vector((0.074,0.010,0.018))-co.location).length  # between label and scribe plane
 cam.dof.aperture_fstop=6.3  # real lens DOF: lab/foreground fall off, text+scribedies hold
-sc.view_settings.exposure=0.38
+sc.view_settings.exposure=0.48
 sc.view_layers[0].use_pass_mist=True
 w.mist_settings.start=0.55; w.mist_settings.depth=0.70; w.mist_settings.falloff="QUADRATIC"
 sc.use_nodes=True; cn=sc.node_tree
