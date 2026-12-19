@@ -1012,7 +1012,7 @@ _wprof13 = np.where(_wu13 < 0.8, np.exp(-((_wu13-0.8)/0.30)**2), np.exp(-((_wu13
 _wn13 = blur(_rngw13.standard_normal((64, 16)).astype(np.float32), 2)
 _wn13 = np.kron(_wn13, np.ones((_WH13//64+1, _WW13//16+1), np.float32))[:_WH13, :_WW13]
 _wn13 = blur(_wn13, 7)
-_wash_a13 = (_wprof13 * np.clip(0.72+0.45*_wn13, 0.15, 1.0) * 0.44).astype(np.float32)
+_wash_a13 = (_wprof13 * np.clip(0.72+0.45*_wn13, 0.15, 1.0) * 0.52).astype(np.float32)
 _wash_col13 = np.ones((_WH13, _WW13, 3), np.float32)*np.array([0.045, 0.038, 0.028], np.float32)
 wash_img = save_img("plate_wash13", np.dstack([_wash_col13, _wash_a13]))
 bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.2396, 0.0129, 0.00035))
@@ -1374,7 +1374,7 @@ AO_DISCS = [(contact_disc("WasherAO_A", (-0.038, -0.100, 0.00035), 0.068), -0.03
 washer("WasherA", (-0.038, -0.100, 0.0018))
 washer("WasherB", (-0.020, -0.084, 0.0052))
 # hex nut with real hole (boolean)
-nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 0.85))
+nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 1.02))
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0115, depth=0.05, location=(0.228, -0.088, 0.011))
 cutter = bpy.context.object
 mod = nut.modifiers.new("hole", 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.object = cutter
@@ -1390,8 +1390,8 @@ for _v in nut.data.vertices:  # forged flats/ring are not perfectly planar
     _r = math.hypot(_v.co.x, _v.co.y)
     _a = math.atan2(_v.co.y, _v.co.x)
     if _r > 0.017:
-        _d = (0.00038*math.sin(_a*7.0 + _v.co.z*260.0)
-              + 0.00024*math.sin(_a*13.0 - _v.co.z*150.0)
+        _d = (0.00026*math.sin(_a*7.0 + _v.co.z*35.0)
+              + 0.00017*math.sin(_a*13.0 - _v.co.z*25.0)
               + 0.00016*math.sin(_a*9.4 + 2.1))
         _v.co.x += _d*math.cos(_a); _v.co.y += _d*math.sin(_a)
     if _v.co.z > 0.005:  # non-harmonic worn height, hole rim included
