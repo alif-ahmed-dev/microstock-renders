@@ -43,8 +43,8 @@ def download(url, dst):
     print("got", dst, os.path.getsize(dst), "from", url)
 
 JOBS = [
-    ("wood_table_worn", "wood"), ("plastered_wall_05", "wall"),
-    ("metal_plate_02", "plate"),
+    ("dark_wooden_planks", "wood"), ("plastered_wall_05", "wall"),
+    ("metal_plate", "plate"),
 ]
 for asset_id, prefix in JOBS:
     files = get_json(f"https://api.polyhaven.com/files/{asset_id}")
