@@ -93,11 +93,11 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 plaster=photo('plaster','painted_plaster_wall',(.76,.84,1.02),.24)
 plaster_side=photo('plaster_side','painted_plaster_wall',(.70,.78,.96),.22,1,'YZ')
 floor=photo('floor','wood_floor_worn',(.84,.74,.60),.34,.78,'XY')
-rugm=photo('rug','rough_linen',(.72,.64,.52),5.5,1,'XY')
+rugm=photo('rug','rough_linen',(.58,.50,.40),7.0,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_03','oak_veneer_05'])
-    t=random.uniform(.80,.99); oak.append(photo(f'oak{i}',tex,(t,t*random.uniform(.90,.97),t*random.uniform(.80,.90)),(random.uniform(2.4,3.6),random.uniform(.32,.55)),random.uniform(.62,.92),offset=(random.uniform(0,5),random.uniform(0,5))))
+    t=random.uniform(.70,.90); oak.append(photo(f'oak{i}',tex,(t,t*random.uniform(.90,.97),t*random.uniform(.80,.90)),(random.uniform(2.4,3.6),random.uniform(.32,.55)),random.uniform(.62,.92),offset=(random.uniform(0,5),random.uniform(0,5))))
 dark=simple('dark',(.035,.032,.03),.6,.25); paper=simple('paper',(.86,.83,.76),.95)
 # room
 plane('backwall',(0,0,1.55),(7.6,3.1),plaster,(math.radians(90),0,0))
@@ -188,12 +188,10 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
 light('sun','SUN',(-4,-2,3),4.0,(1,.86,.70),(math.radians(58),0,math.radians(-62)),angle=math.radians(3))
 light('windowlight','AREA',(-3.0,-1.55,1.85),78,(1,.92,.82),(math.radians(82),0,math.radians(-82)),shape='RECTANGLE',size=1.7,size_y=2.1)
 light('bounce','AREA',(.4,-4.3,2.5),10,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
-spot=light('sunpatch','SPOT',(-2.85,-1.55,2.15),900,(1,.88,.72),spot_size=math.radians(52),spot_blend=.35)
-spot.rotation_euler=(Vector((1.0,-.4,.55))-spot.location).to_track_quat('-Z','Y').to_euler()
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(-1.55,-5.05,1.48); camd.lens=36; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
-tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.78,-.15,1.08)
+cam.location=(-1.05,-3.55,1.52); camd.lens=40; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=3.6
+tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.92,-.10,1.22)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
 bpy.ops.render.render(write_still=True); print('DONE',flush=True)
