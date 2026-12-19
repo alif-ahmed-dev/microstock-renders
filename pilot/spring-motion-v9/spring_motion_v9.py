@@ -609,7 +609,7 @@ _zcoarse15 = np.zeros((ZH, ZW), np.float32)
 for _ in range(300):  # 2-3px wide scratches, flat-scale length
     _x15, _y15 = int(_rngz15.integers(0, ZW)), int(_rngz15.integers(0, ZH))
     _ln15 = int(_rngz15.integers(25, 170))
-    _ang15 = float(_rngz15.gauss(0, 0.4) + _rngz15.choice([0, 0, 1.57, -0.8, 0.7]))
+    _ang15 = float(_rngz15.normal(0, 0.4) + _rngz15.choice([0, 0, 1.57, -0.8, 0.7]))
     _v15 = float(_rngz15.uniform(0.20, 0.55) * _rngz15.choice([1, 1, -0.9]))
     for _s15 in range(_ln15):
         _xx15 = int(_x15 + _s15*math.cos(_ang15)); _yy15 = int(_y15 + _s15*math.sin(_ang15))
