@@ -349,8 +349,8 @@ _stain_col13 = np.ones((OW, OW, 3), np.float32)*np.array([0.030, 0.025, 0.018], 
 stain_img = save_img("stain13", np.dstack([_stain_col13, np.clip(_stain_a13, 0, 1).astype(np.float32)]))
 # iter25: soft bench stain - mid+upper planes stack 3-4 deep at x~0,y~0.43,
 # near-black alpha-peak 0.46 stacking into one dark elongated patch.
-_stain_soft_col25 = np.ones((OW, OW, 3), np.float32)*np.array([0.052, 0.045, 0.034], np.float32)
-stain_soft_img = save_img("stain_soft25", np.dstack([_stain_soft_col25, np.clip(_stain_a13*0.55, 0, 1).astype(np.float32)]))
+_stain_soft_col25 = np.ones((OW, OW, 3), np.float32)*np.array([0.068, 0.059, 0.045], np.float32)  # iter26 lifted to bench tone
+stain_soft_img = save_img("stain_soft25", np.dstack([_stain_soft_col25, np.clip(_stain_a13*0.32, 0, 1).astype(np.float32)]))  # iter26 alpha: iter25 area gain outweighed x0.55
 
 # ---------- scene setup ----------
 sc = bpy.context.scene
@@ -1043,8 +1043,8 @@ for _i15 in range(64):  # iter19: shorter/wider/diagonal, no seam streaks
 for _i15 in range(14):
     _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.22, 0.60))
     _st15 = contact_shadow("BenchMidStain", _sx15, _sy15,
-                           float(_rngm15.uniform(0.15, 0.29)), z=0.00042, img=stain_soft_img)  # iter25 no stacked dark patch
-    _st15.scale = (1.0, float(_rngm15.uniform(0.62, 0.88)), 1.0)  # iter25 less elongated
+                           float(_rngm15.uniform(0.13, 0.24)), z=0.00042, img=stain_soft_img)  # iter26 smaller
+    _st15.scale = (1.0, float(_rngm15.uniform(0.55, 0.80)), 1.0)  # iter26
     _st15.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i15 in range(70):  # grit clusters, midground
     _sx15 = float(_rngm15.uniform(-0.70, 0.70)); _sy15 = float(_rngm15.uniform(0.20, 0.62))
@@ -1069,8 +1069,8 @@ for _i18 in range(52):  # iter21: more/wider diagonal breakup, no seam streaks
 for _i18 in range(16):  # iter21: more/bigger DOF-scale stains upper-left
     _sx18 = float(_rngm15.uniform(-0.66, 0.08)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
     _st18 = contact_shadow("BenchUpperStain", _sx18, _sy18,
-                           float(_rngm15.uniform(0.17, 0.34)), z=0.00075, img=stain_soft_img)  # iter25
-    _st18.scale = (1.0, float(_rngm15.uniform(0.62, 0.88)), 1.0)  # iter25 less elongated
+                           float(_rngm15.uniform(0.14, 0.28)), z=0.00075, img=stain_soft_img)  # iter26 smaller
+    _st18.scale = (1.0, float(_rngm15.uniform(0.55, 0.80)), 1.0)  # iter26
     _st18.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i18 in range(42):
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
