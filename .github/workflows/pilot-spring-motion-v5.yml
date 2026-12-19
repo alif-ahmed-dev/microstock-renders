@@ -19,6 +19,7 @@ jobs:
           tar -xf /tmp/blender.tar.xz -C /tmp; nproc
       - name: render spring motion v5 chunk
         run: |
+          set -o pipefail
           mkdir -p out
           S=$(( ${{ matrix.chunk }} * 6 )); E=$(( S + 5 ))
           FRAME_START=$S FRAME_END=$E OUTDIR=$PWD/out RESX=1280 SAMPLES=${{ inputs.samples }} \
