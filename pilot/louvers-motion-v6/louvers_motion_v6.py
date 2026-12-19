@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.16
+sc.view_settings.exposure = 0.30
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1089,15 +1089,15 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 3.6, (1.08,1.05,1.00), 1.0, 0.22)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 3.6, (1.04,1.01,0.97), 1.0, 0.22)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 2.2, (0.94,0.90,0.84), 1.0, 0.38)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 2.2, (0.90,0.86,0.80), 1.0, 0.38)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
-FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 3.0, (1.05,0.97,0.88), 0.85, 0.45)
+FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 3.0, (0.96,0.89,0.80), 0.85, 0.45)
 OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 1.1, (0.78,0.72,0.66), 0.8, 0.3, rand_tint=0.07)
-OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 1.1, (0.72,0.66,0.60), 0.8, 0.3, rand_tint=0.09)
-LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.55, (1.12,1.02,0.86), 1.0, 0.55, rand_tint=0.04)
+OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 1.1, (0.60,0.55,0.50), 0.8, 0.3, rand_tint=0.09)
+LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.42, (0.96,0.89,0.75), 1.0, 0.65, rand_tint=0.04)
 THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.5, (0.62,0.30,0.20), 1.0, 0.7)
-RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.65, (0.92,0.80,0.62), 1.0, 0.7)
+RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.65, (0.74,0.64,0.50), 1.0, 0.7)
 
 def _assign(objs, material):
     for ob in objs:
@@ -1126,7 +1126,7 @@ rug.rotation_euler = (0, 0, math.radians(-1.2))
 wnt = world.node_tree; wnd, wlk = wnt.nodes, wnt.links
 for n in list(wnd): wnd.remove(n)
 wout = wnd.new("ShaderNodeOutputWorld")
-wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.85
+wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.70
 wenv = wnd.new("ShaderNodeTexEnvironment")
 wenv.image = _img("greenwich_park_02_1k.hdr")
 wtc = wnd.new("ShaderNodeTexCoord")
@@ -1145,7 +1145,7 @@ def simple_mat(name, col, rough=0.8):
 PAGE = simple_mat("BookPages", (0.72,0.68,0.60), 0.92)
 BOOK1 = simple_mat("BookSage", (0.16,0.22,0.15), 0.75)
 BOOK2 = simple_mat("BookClay", (0.38,0.16,0.09), 0.75)
-CERAMIC = simple_mat("Ceramic", (0.55,0.52,0.47), 0.32)
+CERAMIC = simple_mat("Ceramic", (0.32,0.36,0.31), 0.32)
 LEAF = surface("LeafGreen", (0.03,0.09,0.025), (0.10,0.24,0.07), 0.55, 0.8,
                big=3.0, mid=12.0, fine=500, bump_str=0.6, bump_dist=0.0003)
 POT = simple_mat("Terracotta", (0.34,0.15,0.09), 0.9)
@@ -1167,10 +1167,10 @@ cyl("Vase", (0.24, -0.03, PZ0+0.075), 0.045, 0.15, CERAMIC, verts=28, bevel=0.01
 cyl("VaseNeck", (0.24, -0.03, PZ0+0.165), 0.026, 0.05, CERAMIC, verts=24)
 # foreground chair back bottom-left (out-of-focus depth, real camera feel)
 CHAIR = photo_mat("ChairOak", "oak_veneer_01", "XZ", 0.9, (0.55,0.46,0.38), 0.75, 0.3)
-box("ChairTopRail", (-1.62, -2.72, 0.98), (0.62, 0.035, 0.11), CHAIR, bevel=0.012).rotation_euler=(0,0,math.radians(-7))
-box("ChairMidRail", (-1.62, -2.72, 0.78), (0.58, 0.03, 0.07), CHAIR, bevel=0.01).rotation_euler=(0,0,math.radians(-7))
-for _cx in (-1.88, -1.36):
-    box("ChairPost", (_cx, -2.72, 0.52), (0.045, 0.04, 1.04), CHAIR, bevel=0.008)
+box("ChairTopRail", (-1.22, -2.88, 1.04), (0.62, 0.035, 0.11), CHAIR, bevel=0.012).rotation_euler=(0,0,math.radians(-7))
+box("ChairMidRail", (-1.22, -2.88, 0.84), (0.58, 0.03, 0.07), CHAIR, bevel=0.01).rotation_euler=(0,0,math.radians(-7))
+for _cx in (-1.48, -0.96):
+    box("ChairPost", (_cx, -2.88, 0.55), (0.045, 0.04, 1.04), CHAIR, bevel=0.008)
 
 # ---------------- lights ----------------
 def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
@@ -1184,18 +1184,18 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
 
 # sun: outside, high right, shining through blade gaps into room
 sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 5.0, (1.0, 0.90, 0.76),
-                angle=math.radians(1.4))
+                angle=math.radians(1.0))
 sun.rotation_euler = Vector((-0.22, -1.0, -0.80)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
-portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 32, (0.92, 0.95, 1.0),
+portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 14, (0.92, 0.95, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 18, (1.0, 0.94, 0.86),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 8, (1.0, 0.94, 0.86),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
-add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 7, (1.0, 0.96, 0.90),
+add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 3, (1.0, 0.96, 0.90),
           rot=(0, 0, 0), shape="RECTANGLE", size=2.6, size_y=1.4)
 
 # ---------------- camera ----------------
@@ -1297,7 +1297,7 @@ def apply_frame(f):
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
                              _bounce_base_rot[2] + math.radians(5.0) * p)
-    portal.data.energy = 32.0 * (1.08 - 0.16 * p)
+    portal.data.energy = 14.0 * (1.08 - 0.16 * p)
     return p
 
 FRAME_START = int(os.environ.get("FRAME_START", "0"))
