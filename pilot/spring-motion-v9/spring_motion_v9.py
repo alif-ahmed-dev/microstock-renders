@@ -213,8 +213,29 @@ for _ in range(220):  # iter21: more matte speck clusters
         _py15 = int(np.clip(_cy15 + _rng15.normal(0, 13), 0, SH - 1))
         _break15[_py15, _px15] = max(_break15[_py15, _px15], float(_rng15.uniform(0.3, 0.75)))
 _break15 = np.clip(blur(_break15, 5), 0, 1)  # iter22: blob field, no transverse edge
+# iter23: diagonal matte interruptions, short along u so the front
+# highlight cannot run smooth for a long stretch; strong shear +
+# feather + blur so no edge reads as transverse banding (iter21 fault)
+_rng23 = np.random.default_rng(2323)
+_break23 = np.zeros((SH, SW), np.float32)
+for _ in range(190):
+    _x23 = int(_rng23.integers(60, SW - 100)); _w23 = int(_rng23.integers(12, 34))
+    _y23 = int(_rng23.integers(0, SH - 40)); _h23 = min(int(_rng23.integers(36, 105)), SH - _y23)
+    _a23 = float(_rng23.uniform(0.18, 0.42))
+    _shear23 = float(_rng23.uniform(-0.9, 0.9))
+    _prof23 = np.clip(np.sin(np.pi * np.linspace(0, 1, _h23, dtype=np.float32)), 0, 1) ** 1.3
+    _xprof23 = np.clip(np.sin(np.pi * np.linspace(0, 1, _w23, dtype=np.float32)), 0, 1) ** 1.3
+    _rn23 = np.convolve(np.pad(_rng23.standard_normal(_h23).astype(np.float32), 6, mode='edge'),
+                        np.ones(13, np.float32) / 13, mode='valid')
+    _rn23 = np.clip(0.78 + 0.45 * _rn23, 0.35, 1.15).astype(np.float32)
+    for _j23 in range(_h23):
+        _xo23 = int(np.clip(_x23 + _shear23 * (_j23 - _h23 / 2), 0, SW - _w23))
+        _break23[_y23 + _j23, _xo23:_xo23 + _w23] = np.maximum(
+            _break23[_y23 + _j23, _xo23:_xo23 + _w23],
+            _a23 * _prof23[_j23] * _rn23[_j23] * _xprof23)
+_break23 = np.clip(blur(_break23, 4), 0, 1)  # iter23: no band edge
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.38 * _rub9 - 0.32 * _oil9 + 0.44 * _matte9 + 0.48 * _break15  # iter22
+                     - 0.38 * _rub9 - 0.32 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.62 * _break23  # iter23 highlight length
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
                      + 0.38 * _pit9 + 0.14 * _grain9, 0.23, 0.95)
@@ -233,6 +254,7 @@ scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.f
 scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
 scol -= _pit9[..., None] * 0.11
 scol = scol * (1 - _break15[..., None] * 0.18) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.18  # iter22
+scol = scol * (1 - _break23[..., None] * 0.10) + np.array([0.29, 0.255, 0.20], np.float32) * _break23[..., None] * 0.10  # iter23 faint matte only
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
 scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
 # dust film settling on the upward face of the wire
@@ -687,11 +709,11 @@ L.new(_mxz15.outputs['Color'], _b.inputs['Base Color'])
 zinc_mat = m
 # v11 chamfer/edge-wear zinc: same scratch field, worn brighter,
 # scratch grooves deeper in bump so chamfers catch scratch highlights
-_ch_lum = np.clip(z_lum*0.58 + np.clip(z_scr, 0, 1)*0.08 - z_grime*0.26 - z_rust*0.22, 0.04, 0.88)  # iter22 ring not lightest
+_ch_lum = np.clip(z_lum*0.58 + np.clip(z_scr, 0, 1)*0.05 - z_grime*0.26 - z_rust*0.22, 0.04, 0.88)  # iter23 rim line
 _ch_col = _ch_lum[..., None]*np.array([1.02, 1.0, 0.94], np.float32)  # iter21 warm ring
 _ch_col = _ch_col*(1-z_rust[..., None]*0.6) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.6
 chamfer_col_img = save_img('chamfer_col', np.clip(_ch_col, 0, 1))
-_ch_rgh = np.clip(z_rgh + 0.14 - np.clip(z_scr, 0, 1)*0.20 + z_grime*0.30 + z_rust*0.25, 0.14, 0.95)  # iter22
+_ch_rgh = np.clip(z_rgh + 0.20 - np.clip(z_scr, 0, 1)*0.08 + z_grime*0.30 + z_rust*0.25, 0.36, 0.95)  # iter23 no polished rim line
 chamfer_rgh_img = save_img('chamfer_rgh', np.repeat(_ch_rgh[..., None], 3, 2))
 _ch_bmp = np.clip(0.55 + z_scr*0.95 + 0.14*np.clip(z_mottle, -1, 1) - z_grime*0.28 - z_rust*0.35, 0, 1)
 chamfer_bmp_img = save_img('chamfer_bmp', np.repeat(_ch_bmp[..., None], 3, 2))
@@ -701,8 +723,8 @@ _mp.inputs['Scale'].default_value = (2.2, 1.6, 1.0); L.new(_tc.outputs['UV'], _m
 _t1 = tex_node(N, L, chamfer_col_img); _t2 = tex_node(N, L, chamfer_rgh_img, False); _t3 = tex_node(N, L, chamfer_bmp_img, False)
 for _t in (_t1, _t2, _t3): L.new(_mp.outputs['Vector'], _t.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
-_b.inputs['Metallic'].default_value = 0.84  # iter22: top ring stops outshining flats
-_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 1.2; _bp.inputs['Distance'].default_value = 0.00042
+_b.inputs['Metallic'].default_value = 0.76  # iter23: rim specular line dies
+_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.85; _bp.inputs['Distance'].default_value = 0.00030  # iter23
 L.new(_t3.outputs['Color'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 # iter10: low-frequency sector grime so the ring is not uniform at
 # normal size (object-space: ~2-3 blotches across a nut/washer)
@@ -713,7 +735,7 @@ _gr10 = N.new('ShaderNodeValToRGB')
 _gr10.color_ramp.elements[0].position = 0.32
 _gr10.color_ramp.elements[0].color = (0.36, 0.34, 0.32, 1)  # iter22
 _gr10.color_ramp.elements[1].position = 0.72
-_gr10.color_ramp.elements[1].color = (0.86, 0.85, 0.83, 1)  # iter22: no bright sector on ring
+_gr10.color_ramp.elements[1].color = (0.80, 0.79, 0.77, 1)  # iter23: no bright sector on ring
 L.new(_gn10.outputs['Fac'], _gr10.inputs['Fac'])
 _src10 = _b.inputs['Base Color'].links[0].from_socket
 L.remove(_b.inputs['Base Color'].links[0])
@@ -1030,26 +1052,30 @@ for _i18 in range(42):
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0.0003,
         rot=(0, 0, float(_rngm15.uniform(0, 3.14))))
 
-# iter22: FAR upper-left bench (y 0.82-1.14, bench ends 1.19) - the strip
-# iter21 breakup never reached; DOF-scale only, capped mats, no sticks
-for _i22 in range(36):
+# iter22 far bench, iter23 contrast-compressed: distance+DOF must lower
+# contrast, full-contrast rectangles read as shards/camo. Far mats sit
+# close to bench tone; fewer/shorter scuffs, smaller stains/grit.
+_far_mats23 = [simple_mat("FarScuffDark", (0.048, 0.041, 0.032), 0.95),
+               simple_mat("FarScuffWarm", (0.072, 0.060, 0.045), 0.93),
+               simple_mat("FarScuffPale", (0.090, 0.077, 0.059), 0.92)]
+for _i22 in range(18):
     _sx22 = float(_rngm15.uniform(-0.92, 0.02)); _sy22 = float(_rngm15.uniform(0.82, 1.12))
     box("BenchFarScuff", (_sx22, _sy22, 0.0009),
-        (float(_rngm15.uniform(0.06, 0.20)), float(_rngm15.uniform(0.014, 0.034)), 0.00025),
-        _upper_mats21[int(_rngm15.integers(0, 3))], bevel=0,
+        (float(_rngm15.uniform(0.05, 0.13)), float(_rngm15.uniform(0.010, 0.022)), 0.00025),
+        _far_mats23[int(_rngm15.integers(0, 3))], bevel=0,
         rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.25, 0.95))))
 for _i22 in range(14):
     _sx22 = float(_rngm15.uniform(-0.90, 0.0)); _sy22 = float(_rngm15.uniform(0.84, 1.12))
     _st22 = contact_shadow("BenchFarStain", _sx22, _sy22,
-                           float(_rngm15.uniform(0.30, 0.62)), z=0.00085, img=stain_img)
+                           float(_rngm15.uniform(0.22, 0.42)), z=0.00085, img=stain_img)
     _st22.scale = (1.0, float(_rngm15.uniform(0.4, 0.7)), 1.0)
     _st22.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
-for _i22 in range(30):
+for _i22 in range(18):
     _sx22 = float(_rngm15.uniform(-0.90, 0.02)); _sy22 = float(_rngm15.uniform(0.82, 1.14))
-    _sz22 = float(_rngm15.uniform(0.006, 0.014))
+    _sz22 = float(_rngm15.uniform(0.005, 0.010))
     box("BenchFarGrit", (_sx22, _sy22, 0.0012),
         (_sz22, _sz22*float(_rngm15.uniform(0.5, 1.3)), 0.0014),
-        _upper_mats21[int(_rngm15.integers(0, 3))], bevel=0.0004,
+        _far_mats23[int(_rngm15.integers(0, 3))], bevel=0.0004,
         rot=(0, 0, float(_rngm15.uniform(0, 3.14))))
 
 # v9 bench-back shapes: low, dark, far back, edges only (iter1 clutter
@@ -1548,7 +1574,7 @@ AO_DISCS = [(contact_disc("WasherAO_A", (-0.038, -0.100, 0.00035), 0.068), -0.03
 washer("WasherA", (-0.038, -0.100, 0.0018))
 washer("WasherB", (-0.020, -0.084, 0.0052))
 # hex nut with real hole (boolean)
-nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 0.95))  # iter18 light gradient on front flat
+nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.003, rot=(0, 0, 0.95))  # iter23 wider rim, highlight spreads not a line
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0115, depth=0.05, location=(0.228, -0.088, 0.011))
 cutter = bpy.context.object
 mod = nut.modifiers.new("hole", 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.object = cutter
