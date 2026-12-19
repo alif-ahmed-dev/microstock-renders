@@ -233,7 +233,7 @@ def box(name,loc,scale,mat,bevel=0.002,rot=(0,0,0)):
 # strip far behind, defocused by DOF = depth cue only, no fake room detail.
 # Left stays darkest for copy space.
 mat_wall=pbr("LabWall","painted_plaster_wall",tint=(0.62,0.70,0.78),repeat=(2.2,1.3),bump_s=0.7)
-mat_bench_top=pbr("BenchTop","concrete_floor_painted",tint=(0.40,0.47,0.56),repeat=(3,2),rough_mul=0.72,bump_s=0.45)
+mat_bench_top=pbr("BenchTop","painted_plaster_wall",tint=(0.42,0.50,0.58),repeat=(3,2),rough_mul=0.62,bump_s=0.35)
 mat_esd,_=principled("ESDMat",(0.020,0.055,0.052),0.0,0.82); grain(mat_esd,650,0.30,0.00008,0.72,0.90)
 box("Backdrop",(0,0.72,0.16),(1.05,0.02,0.62),mat_wall,0)
 box("Table",(0,0.02,-0.075),(0.95,0.62,0.014),mat_bench_top,0.003)
@@ -249,7 +249,7 @@ def panel(name,loc,scale,strength):
         b.inputs["Emission Strength"].default_value=strength
     return box(name,loc,scale,m,0)
 # distant bench silhouette line behind wafer (soft, low contrast)
-mat_bench=pbr("BenchFar","concrete_floor_painted",tint=(0.30,0.36,0.44),repeat=(4,1),rough_mul=0.85,bump_s=0.4)
+mat_bench=pbr("BenchFar","painted_plaster_wall",tint=(0.34,0.42,0.50),repeat=(4,1),rough_mul=0.80,bump_s=0.35)
 box("BenchFar",(0,0.47,-0.005),(0.85,0.05,0.045),mat_bench,0.004)
 # ---- real lab context (all background, DOF-blurred, dim) ----
 mat_housing,_=principled("PaintedHousing",(0.10,0.105,0.11),0.25,0.58); grain(mat_housing,420,0.20,0.00008,0.44,0.66)
