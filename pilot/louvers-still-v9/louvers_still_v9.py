@@ -1527,7 +1527,7 @@ def _fabric(name, tex, axes, repeat, tint):
     for _n in m.node_tree.nodes:
         if _n.type == 'BSDF_PRINCIPLED':
             try:
-                _n.inputs["Sheen Weight"].default_value = 0.65
+                _n.inputs["Sheen Weight"].default_value = 0.22
                 _n.inputs["Sheen Roughness"].default_value = 0.55
                 _n.inputs["Sheen Color"].default_value = (*tint, 1)
             except KeyError:
@@ -1541,8 +1541,11 @@ def _soft_box(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
     bpy.ops.mesh.primitive_cube_add(location=loc)
     o = bpy.context.object; o.name = name; o.dimensions = dims
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    sd = o.modifiers.new("sub", "SUBSURF"); sd.levels = 3; sd.render_levels = 3
+    bv = o.modifiers.new("bev", "BEVEL")
+    bv.width = min(dims)*0.34; bv.segments = 4
     bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier="bev")
+    sd = o.modifiers.new("sub", "SUBSURF"); sd.levels = 2; sd.render_levels = 2
     bpy.ops.object.modifier_apply(modifier="sub")
     dx, dy, dz = dims[0]/2, dims[1]/2, dims[2]/2
     r = random.Random(seed)
@@ -1604,8 +1607,8 @@ def _piping(name, loc, w, h, rot, material, plane="XZ", r=0.0075):
     return o
 
 # --- seat cushions: deep olive / rust linen, sagging, piped, askew ---
-_seatA_m = _fabric("Seat9Olive", "linen_beige", "XY", 0.30, (0.13, 0.20, 0.07))
-_seatB_m = _fabric("Seat9Rust", "linen_beige", "XY", 0.30, (0.34, 0.13, 0.05))
+_seatA_m = _fabric("Seat9Olive", "linen_beige", "XY", 0.30, (0.07, 0.13, 0.035))
+_seatB_m = _fabric("Seat9Rust", "linen_beige", "XY", 0.30, (0.22, 0.075, 0.025))
 _pipeA_m = _fabric("Pipe9Olive", "linen_beige", "XY", 0.30, (0.09, 0.14, 0.05))
 _pipeB_m = _fabric("Pipe9Rust", "linen_beige", "XY", 0.30, (0.24, 0.09, 0.035))
 _soft_box("Seat9A", (0.60, BENCH_Y-0.005, BENCH_H+0.075), (0.52, 0.42, 0.15),
@@ -1620,9 +1623,9 @@ _piping("Seat9BPipe", (1.14, BENCH_Y+0.008, BENCH_H+0.070), 0.49, 0.39,
         (0, 0, math.radians(-2.4)), _pipeB_m, plane="XY")
 
 # --- back pillows: boucle ochre + deep teal, dented, leaning unevenly ---
-_pilA_m = _fabric("Pil9Ochre", "wool_boucle", "XZ", 0.34, (0.42, 0.24, 0.05))
-_pilB_m = _fabric("Pil9Teal", "wool_boucle", "XZ", 0.34, (0.03, 0.16, 0.15))
-_pilC_m = _fabric("Pil9Clay", "linen_beige", "XZ", 0.30, (0.40, 0.20, 0.11))
+_pilA_m = _fabric("Pil9Ochre", "wool_boucle", "XZ", 0.34, (0.30, 0.15, 0.025))
+_pilB_m = _fabric("Pil9Teal", "wool_boucle", "XZ", 0.34, (0.015, 0.10, 0.095))
+_pilC_m = _fabric("Pil9Clay", "linen_beige", "XZ", 0.30, (0.26, 0.115, 0.055))
 _soft_box("Pil9A", (0.54, -0.255, 0.72), (0.47, 0.17, 0.45), _pilA_m,
           (math.radians(-15), math.radians(5), math.radians(8)), 31,
           dent=0.035, flop=0.06)
@@ -1680,30 +1683,30 @@ def _lean_frame(name, loc, w, h, frame_m, art_tint, rot):
                  (w-0.05, 0.006, h-0.05), _mat_m, bevel=0.001))
     g.append(box(name+"Art", (loc[0], loc[1]-0.017, loc[2]),
                  (w-0.17, 0.004, h-0.17),
-                 _fabric(name+"ArtM", "linen_beige", "XZ", 0.42, art_tint),
+                 _fabric(name+"ArtM", "dirty_carpet", "XZ", 0.55, art_tint),
                  bevel=0.001))
     for o in g:
         o.rotation_euler = rot
     return g
 
 # left wall ledge (fills flat empty wall left of curtain)
-box("LedgeL", (-1.12, -0.075, 1.52), (1.05, 0.13, 0.028), _frame_oak,
+box("LedgeL", (-0.94, -0.075, 1.52), (1.05, 0.13, 0.028), _frame_oak,
     bevel=0.004)
-box("LedgeLLip", (-1.12, -0.135, 1.545), (1.05, 0.014, 0.035), _frame_oak,
+box("LedgeLLip", (-0.94, -0.135, 1.545), (1.05, 0.014, 0.035), _frame_oak,
     bevel=0.003)
-for _bx in (-1.52, -0.72):
+for _bx in (-1.34, -0.54):
     box("LedgeLBracket", (_bx, -0.045, 1.455), (0.025, 0.07, 0.10),
         BLACKMETAL, bevel=0.003)
-_lean_frame("FrameL1", (-1.34, -0.055, 1.83), 0.46, 0.58, _frame_oak,
-            (0.30, 0.34, 0.22), (math.radians(-7), 0, math.radians(1.5)))
-_lean_frame("FrameL2", (-0.98, -0.075, 1.76), 0.36, 0.44, _frame_blk,
-            (0.48, 0.26, 0.14), (math.radians(-8), 0, math.radians(-2)))
-_lean_frame("FrameL3", (-0.74, -0.095, 1.68), 0.24, 0.30, _frame_oak,
-            (0.16, 0.26, 0.28), (math.radians(-9), 0, math.radians(3)))
+_lean_frame("FrameL1", (-1.16, -0.055, 1.83), 0.46, 0.58, _frame_oak,
+            (0.16, 0.22, 0.10), (math.radians(-7), 0, math.radians(1.5)))
+_lean_frame("FrameL2", (-0.82, -0.075, 1.76), 0.36, 0.44, _frame_blk,
+            (0.34, 0.15, 0.06), (math.radians(-8), 0, math.radians(-2)))
+_lean_frame("FrameL3", (-0.60, -0.095, 1.68), 0.24, 0.30, _frame_oak,
+            (0.06, 0.16, 0.18), (math.radians(-9), 0, math.radians(3)))
 # small stack of books + tiny vase on ledge end
-box("LedgeBook1", (-1.56, -0.07, 1.555), (0.20, 0.14, 0.032), BOOK2,
+box("LedgeBook1", (-1.38, -0.07, 1.555), (0.20, 0.14, 0.032), BOOK2,
     bevel=0.003).rotation_euler = (0, 0, math.radians(4))
-box("LedgeBook2", (-1.56, -0.07, 1.585), (0.17, 0.12, 0.026), BOOK1,
+box("LedgeBook2", (-1.38, -0.07, 1.585), (0.17, 0.12, 0.026), BOOK1,
     bevel=0.003).rotation_euler = (0, 0, math.radians(-3))
 
 # right side-wall ledge where CG lamp stood: frames face into room (-X)
@@ -1721,18 +1724,18 @@ def _lean_frame_side(name, loc, w, h, frame_m, art_tint, tilt):
                  (0.006, w-0.05, h-0.05), _mat_m, bevel=0.001))
     g.append(box(name+"Art", (loc[0]-0.017, loc[1], loc[2]),
                  (0.004, w-0.17, h-0.17),
-                 _fabric(name+"ArtM", "linen_beige", "YZ", 0.42, art_tint),
+                 _fabric(name+"ArtM", "dirty_carpet", "YZ", 0.55, art_tint),
                  bevel=0.001))
     for o in g:
         o.rotation_euler = (0, math.radians(tilt), 0)
     return g
 _lean_frame_side("FrameR1", (2.445, -1.02, 1.72), 0.48, 0.60, _frame_blk,
-                 (0.36, 0.30, 0.18), 7)
+                 (0.22, 0.16, 0.07), 7)
 _lean_frame_side("FrameR2", (2.425, -0.60, 1.64), 0.34, 0.42, _frame_oak,
-                 (0.20, 0.30, 0.24), 8)
+                 (0.09, 0.19, 0.13), 8)
 # leaning floor frame against side wall, low (replaces lamp footprint)
 _lean_frame_side("FrameR3", (2.40, -0.38, 0.42), 0.44, 0.78, _frame_oak,
-                 (0.44, 0.28, 0.16), 10)
+                 (0.30, 0.16, 0.07), 10)
 
 # --- bench wear + lived objects ---
 _slat_ms = [photo_mat("Oak9a", "oak_veneer_01", "XY", 0.8, (0.46, 0.35, 0.24),
@@ -1756,7 +1759,7 @@ for _i, _dx in enumerate((-0.082, 0.082)):
     _pg.rotation_euler = (math.radians(2), math.radians(4 if _i else -4),
                           math.radians(-16))
 # mug with handle on bench right, beside vase; small bowl; magazine stack
-_mug_m = simple_mat("Mug9M", (0.55, 0.30, 0.16), 0.28)
+_mug_m = simple_mat("Mug9M", (0.32, 0.15, 0.07), 0.28)
 cyl("Mug9", (1.60, BENCH_Y-0.13, BENCH_H+0.058), 0.037, 0.088, _mug_m,
     verts=28)
 cyl("Mug9Coffee", (1.60, BENCH_Y-0.13, BENCH_H+0.099), 0.032, 0.004,
@@ -1776,7 +1779,7 @@ for _i, (_w, _d, _t, _rz, _m) in enumerate([
               (_w, _d, _t), _m, bevel=0.002)
     _mg.rotation_euler = (0, 0, math.radians(_rz))
 # worn slippers under bench front (lived-in, asymmetric)
-_slip_m = _fabric("Slipper9", "linen_beige", "XY", 0.3, (0.36, 0.22, 0.13))
+_slip_m = _fabric("Slipper9", "linen_beige", "XY", 0.3, (0.20, 0.11, 0.055))
 for _i, (_sx, _sy, _rz) in enumerate([(0.72, -0.78, 14), (0.90, -0.84, -9)]):
     _sole = box(f"SlipSole{_i}", (_sx, _sy, 0.018), (0.105, 0.28, 0.022),
                 _slip_m, bevel=0.010)
@@ -1790,8 +1793,13 @@ box("Shelf9Book1", (0.62, BENCH_Y, 0.165), (0.32, 0.23, 0.05), BOOK2,
 box("Shelf9Book2", (0.63, BENCH_Y, 0.208), (0.27, 0.20, 0.038), BOOK1,
     bevel=0.004).rotation_euler = (0, 0, math.radians(-4))
 _soft_box("Shelf9Cloth", (1.08, BENCH_Y+0.01, 0.185), (0.34, 0.26, 0.09),
-          _fabric("Cloth9", "wool_boucle", "XY", 0.34, (0.55, 0.44, 0.30)),
+          _fabric("Cloth9", "wool_boucle", "XY", 0.34, (0.34, 0.25, 0.15)),
           (0, 0, math.radians(-7)), 71, sag=0.012)
+for _o in list(bpy.data.objects):
+    if _o.type == "MESH" and _o.location.y < -1.7 and _o.location.z < 0.75 \
+            and not _o.name.startswith(("WoodFloor", "Rug", "Tile", "Grout")):
+        _o.hide_render = True
+        print("V9 hide FG", _o.name)
 print("V9 still override done")
 
 # ---------------- lights ----------------
@@ -1824,11 +1832,11 @@ add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.35, (1.0, 0.96, 0.90),
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-1.28, -4.08, 1.56)
+cam.location = (-1.14, -3.88, 1.58)
 target = Vector((0.88, 0.0, 0.94))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 35
+cam_data.lens = 33
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 4.93
 cam_data.dof.aperture_fstop = 4.0
