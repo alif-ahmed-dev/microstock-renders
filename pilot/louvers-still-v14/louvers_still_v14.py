@@ -2906,7 +2906,7 @@ def _blade14(name, tint, rough_lo, rough_hi, off, metallic, under=False):
     except KeyError: pass
     tc = nd.new("ShaderNodeTexCoord")
     mp = nd.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (0.45, 2.6, 1.0)
+    mp.inputs["Scale"].default_value = (0.45, 1.4, 1.0)
     mp.inputs["Location"].default_value = off
     lk.new(tc.outputs["Object"], mp.inputs["Vector"])
     vec = mp.outputs["Vector"]
@@ -2914,8 +2914,8 @@ def _blade14(name, tint, rough_lo, rough_hi, off, metallic, under=False):
     bw = nd.new("ShaderNodeRGBToBW")
     lk.new(diff.outputs["Color"], bw.inputs["Color"])
     col = ramp2(nd, lk, bw.outputs["Val"],
-                tuple(c*0.36 for c in tint),
-                tuple(min(1.0, c*1.38) for c in tint), 0.30, 0.70)
+                tuple(c*0.55 for c in tint),
+                tuple(min(1.0, c*1.22) for c in tint), 0.30, 0.70)
     geo = nd.new("ShaderNodeNewGeometry")
     wp = geo.outputs["Position"]
     pn = noise(nd, lk, wp, 2.6, 4.0, 0.82)       # oxidation/handling patches
@@ -2924,7 +2924,7 @@ def _blade14(name, tint, rough_lo, rough_hi, off, metallic, under=False):
                  "MULTIPLY")
     bn = noise(nd, lk, texcoord(nd, lk, (0.7, 34.0, 34.0)), 2.0, 3.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
-                 maprange(nd, lk, bn.outputs["Fac"], 0.18, 0.82, 0.74, 1.14),
+                 maprange(nd, lk, bn.outputs["Fac"], 0.18, 0.82, 0.88, 1.06),
                  "MULTIPLY")                      # lengthwise streak banding
     oi = nd.new("ShaderNodeObjectInfo")           # per-blade tone
     col = mixrgb(nd, lk, 1.0, col,
@@ -2954,7 +2954,7 @@ def _blade14(name, tint, rough_lo, rough_hi, off, metallic, under=False):
                                mathop(nd, lk, "MULTIPLY", dy, dy), -1.0))
         col = mixrgb(nd, lk, 1.0, col,
                      mathop(nd, lk, "SUBTRACT", 1.0,
-                            mathop(nd, lk, "MULTIPLY", groove, 0.40)),
+                            mathop(nd, lk, "MULTIPLY", groove, 0.30)),
                      "MULTIPLY")
     else:          # pale lengthwise scratches on underside
         sn = noise(nd, lk, texcoord(nd, lk, (0.9, 150.0, 150.0)), 2.2, 2.0, 0.9)
@@ -2992,10 +2992,10 @@ for _i in range(8):
     _grey = _r14.uniform(0.0, 0.12)   # some blades greyer, some browner
     _off = (_r14.uniform(0, 4), _r14.uniform(0, 4), 0)
     _tint = tuple((1-_grey)*c + _grey*0.17 for c in
-                  (0.315*_t*_w, 0.195*_t, 0.098*_t/_w))
+                  (0.345*_t*_w, 0.205*_t, 0.096*_t/_w))
     _top = _blade14("Blade14Top%d" % _i, _tint,
-                    _r14.uniform(0.24, 0.34), _r14.uniform(0.46, 0.60),
-                    _off, metallic=0.62)
+                    _r14.uniform(0.20, 0.30), _r14.uniform(0.38, 0.52),
+                    _off, metallic=0.70)
     _rewire(_top, dust=0.30)
     _utint = tuple((1-_grey)*c + _grey*0.115 for c in
                    (0.215*_t*_w, 0.128*_t, 0.064*_t/_w))
@@ -3090,12 +3090,12 @@ def _worn_end14(name, oy, oz, tint):
     # polar sample of captured worn wood: rings follow captured grain
     comb = nd.new("ShaderNodeCombineXYZ")
     lk.new(mathop(nd, lk, "ADD",
-                  mathop(nd, lk, "MULTIPLY", r, 7.5),
+                  mathop(nd, lk, "MULTIPLY", r, 22.0),
                   mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 0.55)),
            comb.inputs["X"])
     angn = nd.new("ShaderNodeMath"); angn.operation = "ARCTAN2"
     lk.new(dz, angn.inputs[0]); lk.new(dy, angn.inputs[1])
-    lk.new(mathop(nd, lk, "MULTIPLY", angn.outputs[0], 0.55), comb.inputs["Y"])
+    lk.new(mathop(nd, lk, "MULTIPLY", angn.outputs[0], 0.18), comb.inputs["Y"])
     def _wtex(suffix, srgb):
         t = nd.new("ShaderNodeTexImage")
         t.image = _img("wood_floor_worn_%s_1k.jpg" % suffix, srgb)
@@ -3127,7 +3127,7 @@ _slats14 = sorted([o for o in bpy.data.objects
 for _i, _o in enumerate(_slats14):
     _t = _r14.uniform(0.86, 1.10)
     _om = photo_mat("Worn14_%d" % _i, "wood_floor_worn", "XY", 0.95,
-                    (0.44*_t, 0.35*_t, 0.255*_t), 1.0, 1.15, rand_tint=0.04)
+                    (0.36*_t, 0.28*_t, 0.20*_t), 1.0, 1.5, rand_tint=0.04)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":   # one plank row per slat, own row+offset
             _n.inputs["Location"].default_value = (
@@ -3139,9 +3139,9 @@ for _i, _o in enumerate(_slats14):
         _lk.remove(_l)
     _bw = _nd.new("ShaderNodeRGBToBW")
     _lk.new(_src, _bw.inputs["Color"])
-    _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.52, 0.86),
+    _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.60, 0.92),
             _b.inputs["Roughness"])
-    _rewire(_om, scratch=0.30, dust=0.32)   # scratches + settled dust
+    _rewire(_om, scratch=0.34, dust=0.36, drift=0.16)   # scratches + settled dust
     _sm = photo_mat("Worn14Side_%d" % _i, "wood_floor_worn", "XZ", 0.95,
                     (0.38*_t, 0.30*_t, 0.22*_t), 1.0, 1.1)
     for _n in _sm.node_tree.nodes:
@@ -3150,7 +3150,7 @@ for _i, _o in enumerate(_slats14):
                 _r14.uniform(0, 2), _i/12.0, 0)
     _em = _worn_end14("WornEnd14_%d" % _i, _r14.uniform(-0.018, 0.018),
                       _r14.uniform(-0.008, 0.008),
-                      (0.46*_t, 0.37*_t, 0.27*_t))
+                      (0.40*_t, 0.32*_t, 0.23*_t))
     _o.data.materials.clear()
     _o.data.materials.append(_om)
     _o.data.materials.append(_em)
@@ -3168,7 +3168,7 @@ def _curtain14_mat():
     m, nd, lk = mat("Curtain14M"); b = bsdf(nd)
     tc = nd.new("ShaderNodeTexCoord")
     mp = nd.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (9.0, 20.0, 1.0)  # weave-scale tile
+    mp.inputs["Scale"].default_value = (5.0, 11.0, 1.0)  # weave-scale tile
     lk.new(tc.outputs["UV"], mp.inputs["Vector"])
     vec = mp.outputs["Vector"]
     def _ltex(suffix, srgb):
@@ -3180,14 +3180,14 @@ def _curtain14_mat():
         lk.new(vec, t.inputs["Vector"])
         return t
     col = mixrgb(nd, lk, 1.0, _ltex("diff", True).outputs["Color"],
-                 (0.54, 0.49, 0.41), "MULTIPLY")
+                 (0.50, 0.45, 0.38), "MULTIPLY")
     # slub threads: stretched UV noise (thick/thin yarn runs)
     mp2 = nd.new("ShaderNodeMapping")
     mp2.inputs["Scale"].default_value = (3.0, 85.0, 1.0)
     lk.new(tc.outputs["UV"], mp2.inputs["Vector"])
     slub = noise(nd, lk, mp2.outputs["Vector"], 2.0, 3.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
-                 maprange(nd, lk, slub.outputs["Fac"], 0.18, 0.82, 0.82, 1.11),
+                 maprange(nd, lk, slub.outputs["Fac"], 0.18, 0.82, 0.76, 1.14),
                  "MULTIPLY")
     geo = nd.new("ShaderNodeNewGeometry")
     dn = noise(nd, lk, geo.outputs["Position"], 1.35, 3.0, 0.8)
@@ -3213,13 +3213,13 @@ def _curtain14_mat():
         b.inputs["Sheen Color"].default_value = (0.82, 0.77, 0.68, 1)
     except KeyError:
         pass
-    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.25
+    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.0
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     mp3 = nd.new("ShaderNodeMapping")
     mp3.inputs["Scale"].default_value = (240.0, 240.0, 1.0)
     lk.new(tc.outputs["UV"], mp3.inputs["Vector"])
     fib = noise(nd, lk, mp3.outputs["Vector"], 2.0, 2.0, 0.87)
-    lk.new(bump(nd, lk, fib.outputs["Fac"], 0.7, 0.00009,
+    lk.new(bump(nd, lk, fib.outputs["Fac"], 1.0, 0.00014,
                 nm.outputs["Normal"]), b.inputs["Normal"])
     # slight translucency so sun-side folds glow like real linen
     out = nd["Material Output"]
@@ -3250,7 +3250,7 @@ try:
         for _ix in range(_nx+1):
             _u = _ix/_nx
             _x = _cx + (_u-0.5)*1.02
-            _y = _cy + 0.010*math.sin(_col_ph[_ix] + _v*2.2) \
+            _y = _cy + 0.014*math.sin(_col_ph[_ix] + _v*2.2) \
                  + 0.007*math.sin(_u*math.pi*23.0 - _v*4.0)
             _z = 0.045 + (_zt-0.045)*_v + (0.014*math.sin(_u*19.0+1.3)
                                            if _iz == 0 else 0.0)
@@ -3296,7 +3296,7 @@ try:
     _cl.settings.tension_stiffness = 15.0
     _cl.settings.compression_stiffness = 15.0
     _cl.settings.shear_stiffness = 10.0
-    _cl.settings.bending_stiffness = 0.55
+    _cl.settings.bending_stiffness = 0.35
     _cl.settings.vertex_group_mass = "pin"
     _cl.settings.pin_stiffness = 1.0
     _cs = _cl.collision_settings
