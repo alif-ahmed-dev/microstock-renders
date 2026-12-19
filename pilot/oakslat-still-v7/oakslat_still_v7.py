@@ -97,7 +97,7 @@ rugm=photo('rug','rough_linen',(.58,.50,.40),7.0,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_01','oak_veneer_03'])
-    t=random.uniform(.58,.78); oak.append(photo(f'oak{i}',tex,(t,t*random.uniform(.84,.92),t*random.uniform(.68,.80)),(random.uniform(2.4,3.6),random.uniform(.32,.55)),random.uniform(.62,.92),offset=(random.uniform(0,5),random.uniform(0,5))))
+    t=random.uniform(.66,.84); oak.append(photo(f'oak{i}',tex,(t,t*random.uniform(.84,.92),t*random.uniform(.68,.80)),(random.uniform(2.4,3.6),random.uniform(.32,.55)),random.uniform(.62,.92),offset=(random.uniform(0,5),random.uniform(0,5))))
 dark=simple('dark',(.035,.032,.03),.6,.25); paper=simple('paper',(.86,.83,.76),.95)
 # room
 plane('backwall',(0,0,1.55),(7.6,3.1),plaster,(math.radians(90),0,0))
@@ -190,8 +190,8 @@ light('windowlight','AREA',(-3.0,-1.55,1.85),78,(1,.92,.82),(math.radians(82),0,
 light('bounce','AREA',(.4,-4.3,2.5),10,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(-2.05,-3.65,1.50); camd.lens=38; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=3.6
-tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(1.05,-.10,1.18)
+cam.location=(-1.45,-4.90,1.52); camd.lens=35; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.8
+tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.82,-.12,1.10)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
 bpy.ops.render.render(write_still=True); print('DONE',flush=True)
