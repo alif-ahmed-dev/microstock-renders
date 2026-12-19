@@ -1093,7 +1093,7 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.86,0.80,0.69), 1.0, 0.65)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.93,0.88,0.79), 1.0, 0.65)
 PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.80,0.74,0.64), 1.0, 0.65)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
 FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.88,0.74,0.58), 0.8, 0.55)
@@ -1101,7 +1101,7 @@ OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.50,0.39,0.28
 OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 0.85, (0.58,0.48,0.37), 0.8, 0.4, rand_tint=0.16)
 LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.34, (0.36,0.42,0.27), 1.0, 0.85, rand_tint=0.05)
 THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.4, (0.70,0.48,0.22), 1.0, 0.85)
-RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.30, (0.40,0.22,0.16), 1.0, 0.9)
+RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.30, (0.54,0.34,0.24), 1.0, 0.9)
 
 def _assign(objs, material):
     for ob in objs:
@@ -1214,8 +1214,11 @@ for _nm, _rz, _dx in (("CushionA", 2.6, -0.015), ("CushionB", -1.9, 0.02)):
     _o.rotation_euler = (math.radians(_v7.uniform(-1.2,1.2)), 0, math.radians(_rz))
 # leaning throw pillows against wall on bench
 def _pillow(name, loc, tint, rz):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=loc)
-    o=bpy.context.object; o.name=name; o.scale=(0.25,0.095,0.25)
+    bpy.ops.mesh.primitive_cube_add(location=loc)
+    o=bpy.context.object; o.name=name; o.dimensions=(0.46,0.17,0.44)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bv=o.modifiers.new("bev","BEVEL"); bv.width=0.075; bv.segments=4
+    sd=o.modifiers.new("sub","SUBSURF"); sd.levels=2; sd.render_levels=2
     o.rotation_euler=(math.radians(-13),0,math.radians(rz))
     o.data.materials.append(photo_mat(name+"M","rough_linen","XZ",0.32,tint,1.0,0.85))
     for _p in o.data.polygons: _p.use_smooth=True
@@ -1309,12 +1312,12 @@ for _i in range(0):
         math.radians(_v7.uniform(-14,14)),0), verts=8)
 # sofa arm foreground-left, close + blurred (real camera depth)
 _sofa = photo_mat("SofaM","rough_linen","XZ",0.36,(0.15,0.27,0.26),1.0,0.85)
-_sa = box("SofaArm", (-1.18,-2.42,0.50), (0.95,0.62,0.72), _sofa, bevel=0.11)
+_sa = box("SofaArm", (-1.30,-2.50,0.42), (0.95,0.62,0.72), _sofa, bevel=0.11)
 _sa.rotation_euler=(0,0,math.radians(9))
-_sc2 = box("SofaCushionFG", (-1.06,-2.52,0.90), (0.80,0.55,0.22), _sofa, bevel=0.09)
+_sc2 = box("SofaCushionFG", (-1.20,-2.60,0.80), (0.80,0.55,0.22), _sofa, bevel=0.09)
 _sc2.rotation_euler=(math.radians(-4),0,math.radians(9))
-_sp = box("SofaPillowFG", (-0.96,-2.40,1.00), (0.42,0.16,0.42),
-          photo_mat("SofaPillowM","rough_linen","XZ",0.32,(0.62,0.36,0.20),1.0,0.85), bevel=0.08)
+_sp = box("SofaPillowFG", (-1.12,-2.48,0.90), (0.42,0.16,0.42),
+          photo_mat("SofaPillowM","rough_linen","XZ",0.32,(0.45,0.26,0.15),1.0,0.85), bevel=0.08)
 _sp.rotation_euler=(math.radians(-12),0,math.radians(18))
 # side table + book + mug between sofa and bench
 cyl("SideTableTop", (-0.52,-1.62,0.56), 0.26, 0.028, OAK_PH, verts=28)
@@ -1361,6 +1364,11 @@ _pv.inputs["Color"].default_value=(1.0,0.94,0.86,1)
 _vlk.new(_pv.outputs["Volume"], _vout.inputs["Volume"])
 _vol.data.materials.append(_vm)
 _vol.visible_shadow=False
+for _o in list(bpy.data.objects):
+    if _o.name.startswith(("ArtFrame","ArtCanvas","ArtArch","ArtDisc","ArtBar",
+        "ThrowFold","OakSlat","SlatBacking","SlatGap","SlatBaseAO","SlatFloorAO",
+        "SideTable","TableBook","TableMug","PlantPot","PlantSoil")):
+        _o.hide_render = True
 print("V7 override done")
 
 # ---------------- lights ----------------
@@ -1374,9 +1382,9 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
     return ob
 
 # sun: outside, high right, shining through blade gaps into room
-sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 11.0, (1.0, 0.82, 0.58),
+sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 12.5, (1.0, 0.78, 0.50),
                 angle=math.radians(0.55))
-sun.rotation_euler = Vector((-0.42, -1.0, -1.05)).normalized().to_track_quat("-Z", "Y").to_euler()
+sun.rotation_euler = Vector((-0.35, -1.0, -0.36)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
 portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 8.0, (0.88, 0.93, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
@@ -1421,7 +1429,7 @@ for ob in bpy.data.objects:
         _lever.append((ob, tuple(ob.location), tuple(ob.rotation_euler)))
 assert len(_blades) > 0 and len(_linkage) > 0 and len(_lever) == 2
 _cam_base = Vector(cam.location)
-_sun_dir_base = Vector((-0.42, -1.0, -1.05)).normalized()
+_sun_dir_base = Vector((-0.35, -1.0, -0.36)).normalized()
 _bounce_base_loc = Vector(bounce.location)
 _bounce_base_rot = tuple(bounce.rotation_euler)
 _lever_pivot = Vector((LX, -0.016, LZ))
@@ -1483,7 +1491,7 @@ def apply_frame(f):
     d = _sun_dir_base
     sun_dir = Vector((d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z)).normalized()
     sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy = 11.0 * (1.0 + 0.05 * p)
+    sun.data.energy = 12.5 * (1.0 + 0.05 * p)
     # warm bounce fill swings 5deg and drifts, portal breathes with openness
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
