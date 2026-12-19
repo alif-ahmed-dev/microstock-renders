@@ -5,7 +5,7 @@ ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),"assets")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
-sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
+sc.cycles.use_denoising=False; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
 sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.2
