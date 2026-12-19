@@ -118,7 +118,7 @@ def edge_wear(mat, worn=(0.17,0.18,0.19), lo=0.64, hi=0.88, rough_worn=0.22):
     nt.links.new(mr.outputs["Result"], mx.inputs[0]); nt.links.new(mx.outputs[0], b.inputs["Base Color"])
     return mat
 
-mat_chuck=pbr("ChuckCeramic","metal_plate",tint=(0.20,0.21,0.23),repeat=(3,3),rough_mul=0.66,metal=0.85,bump_s=0.4)
+mat_chuck,_=principled("ChuckCeramic",(0.028,0.030,0.034),0.55,0.48); grain(mat_chuck,420,0.30,0.00010,0.36,0.58)
 mat_chuck_ring,_=principled("ChuckGroove",(0.008,0.009,0.011),0.2,0.55)
 mat_black,_=principled("Anodized",(0.030,0.031,0.034),0.70,0.44,0.4); grain(mat_black,700,0.22,0.00006,0.36,0.52)
 mat_black2,_=principled("Anodized2",(0.048,0.050,0.054),0.70,0.38,0.4); grain(mat_black2,700,0.20,0.00006,0.30,0.46)
@@ -162,7 +162,7 @@ for fname,dest,cs in [("wafer_die_color_v7.png","Base Color","sRGB"),("wafer_die
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.72; hs.inputs["Value"].default_value=1.10
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.74; hs.inputs["Value"].default_value=1.28
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
         mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.10; mr.inputs["To Max"].default_value=0.32
@@ -255,7 +255,7 @@ box("BenchFar",(0,0.47,-0.005),(0.85,0.05,0.045),mat_bench,0.004)
 mat_housing,_=principled("PaintedHousing",(0.10,0.105,0.11),0.25,0.58); grain(mat_housing,420,0.20,0.00008,0.44,0.66)
 mat_housing2,_=principled("PaintedHousing2",(0.065,0.068,0.072),0.25,0.62); grain(mat_housing2,420,0.20,0.00008,0.48,0.70)
 mat_rubber,_=principled("Rubber",(0.008,0.008,0.009),0.0,0.88); grain(mat_rubber,500,0.3,0.0001,0.78,0.95)
-mat_alu=pbr("BrushedAlu","metal_plate",tint=(0.62,0.64,0.67),repeat=(2,2),rough_mul=0.62,metal=0.92,bump_s=0.35)
+mat_alu,_=principled("BrushedAlu",(0.30,0.32,0.35),0.92,0.42,0.7); grain(mat_alu,1100,0.14,0.00004,0.32,0.55)
 mat_darksteel,_=principled("DarkSteel",(0.09,0.095,0.105),0.9,0.46,0.5); grain(mat_darksteel,800,0.16,0.00005,0.36,0.58)
 # monitor: physical screen — real UI texture, glass front w/ reflection, LED
 from mathutils import Quaternion as _Quat
@@ -274,7 +274,7 @@ _mtc=_ms.node_tree.nodes.new("ShaderNodeTexCoord")
 _ms.node_tree.links.new(_mtc.outputs["UV"],_mt.inputs["Vector"])
 _ms.node_tree.links.new(_mt.outputs["Color"],_mb.inputs["Base Color"])
 _ms.node_tree.links.new(_mt.outputs["Color"],_mb.inputs["Emission Color"])
-_mb.inputs["Emission Strength"].default_value=0.85
+_mb.inputs["Emission Strength"].default_value=1.05
 screen_plane("MonitorScreen",(-0.195+0.0016,0.360-0.0165,0.066),0.152,0.0855,_ms)
 _gl=bpy.data.materials.new("ScreenGlass"); _gl.use_nodes=True
 _gb=_gl.node_tree.nodes["Principled BSDF"]
@@ -405,6 +405,12 @@ box("FGCassette",(-0.34,-0.30,-0.045),(0.11,0.09,0.075),mat_foup,0.010,rot=(0,0,
 for _i in range(5):
     box(f"FGSlot{_i}",(-0.30,-0.225,-0.085+_i*0.026),(0.085,0.004,0.0035),mat_rubber,0.001,rot=(0,0,0.30))
 hang_cable("FGCable",[(0.34,-0.34,-0.058),(0.20,-0.40,-0.058),(0.02,-0.36,-0.058),(-0.12,-0.42,-0.058)],0.004)
+for _bx,_bh,_br,_bc in ((-0.02,0.11,0.024,(0.30,0.16,0.05)),(0.035,0.085,0.019,(0.10,0.22,0.24)),(0.085,0.13,0.027,(0.42,0.43,0.44)),(0.145,0.09,0.020,(0.14,0.26,0.16))):
+    _bm,_=principled(f"BenchBottle{_bx}",_bc,0.0,0.28)
+    cyl(f"BenchBottle{_bx}",(_bx,0.44,0.04+_bh/2),_br,_bh,_bm,32,0.004)
+    cyl(f"BenchBottleCap{_bx}",(_bx,0.44,0.04+_bh+0.008),_br*0.55,0.016,mat_rubber,20,0.002)
+    _lm,_=principled(f"BenchBottleLabel{_bx}",(0.55,0.54,0.50),0.0,0.75)
+    cyl(f"BenchBottleLabel{_bx}",(_bx,0.44,0.04+_bh*0.45),_br*1.005,_bh*0.42,_lm,32,0)
 # ---- XY stage: fixed base + rails, moving plate (stage group) ----
 box("StageBase",(0.045,0.030,-0.058),(0.25,0.21,0.016),mat_housing2,0.004)
 box("RailFront",(0.045,-0.150,-0.040),(0.24,0.011,0.007),mat_darksteel,0.002)
@@ -540,7 +546,7 @@ bpy.ops.mesh.primitive_plane_add(location=(-0.05,0.02,0.58),rotation=(0.35,0,0.0
 _cro=bpy.context.object; _cro.name="CeilReflPanel"; _cro.scale=(0.42,0.20,1); _cro.data.materials.append(_cr)
 _cro.visible_camera=False; _cro.visible_shadow=False; _cro.visible_diffuse=False
 # epi-illumination pool under objective (physical inspection light)
-_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.62; _spd.spot_size=0.62; _spd.spot_blend=1.0
+_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.78; _spd.spot_size=0.62; _spd.spot_blend=1.0
 _spd.color=(0.96,0.98,1.0); _spo=bpy.data.objects.new("EpiSpot",_spd); sc.collection.objects.link(_spo)
 _spo.location=(OX,OY,0.17); _spo.rotation_euler=(0,0,0)
 # emissive reflection cards (invisible to camera, visible in wafer gloss)
@@ -555,7 +561,7 @@ card("ReflStrip2",(0.34,-0.22,0.26),(0.05,0.30,1),(math.radians(65),0,math.radia
 # grounded ceiling/operator reflection: glossy-only card above-behind wafer,
 # soft ceiling panels + dark operator silhouette reflected in wafer/barrel
 _cm=bpy.data.materials.new("CeilingRefl"); _cm.use_nodes=True
-_ce=_cm.node_tree.nodes.new("ShaderNodeEmission"); _ce.inputs["Strength"].default_value=0.45
+_ce=_cm.node_tree.nodes.new("ShaderNodeEmission"); _ce.inputs["Strength"].default_value=0.26
 _ct=_cm.node_tree.nodes.new("ShaderNodeTexImage"); _ct.image=bpy.data.images.load(os.path.join(HERE,"reflection_ceiling.png"))
 _cm.node_tree.links.new(_ct.outputs["Color"],_ce.inputs["Color"])
 _cm.node_tree.links.new(_ce.outputs[0],_cm.node_tree.nodes["Material Output"].inputs[0])
@@ -588,7 +594,7 @@ target=Vector((0.026,0.050,0.026))
 co.rotation_euler=(target-co.location).to_track_quat("-Z","Y").to_euler()
 cam.dof.use_dof=True; cam.dof.focus_distance=(Vector((0.074,0.010,0.018))-co.location).length  # between label and scribe plane
 cam.dof.aperture_fstop=5.0  # real lens DOF: lab/foreground fall off, text+scribedies hold
-sc.view_settings.exposure=0.46
+sc.view_settings.exposure=0.50
 sc.view_layers[0].use_pass_mist=True
 w.mist_settings.start=0.55; w.mist_settings.depth=0.70; w.mist_settings.falloff="QUADRATIC"
 sc.use_nodes=True; cn=sc.node_tree
