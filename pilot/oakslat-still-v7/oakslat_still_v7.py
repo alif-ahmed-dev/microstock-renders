@@ -188,7 +188,7 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
 light('sun','SUN',(-4,-2,3),4.0,(1,.86,.70),(math.radians(58),0,math.radians(-62)),angle=math.radians(3))
 light('windowlight','AREA',(-3.0,-1.55,1.85),78,(1,.92,.82),(math.radians(82),0,math.radians(-82)),shape='RECTANGLE',size=1.7,size_y=2.1)
 light('bounce','AREA',(.4,-4.3,2.5),10,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
-spot=light('sunpatch','SPOT',(-2.85,-1.55,2.15),900,(1,.88,.72),angle=math.radians(52),spot_blend=.35,shadow_soft_size=.08)
+spot=light('sunpatch','SPOT',(-2.85,-1.55,2.15),900,(1,.88,.72),angle=math.radians(52),spot_blend=.35)
 spot.rotation_euler=(Vector((1.0,-.4,.55))-spot.location).to_track_quat('-Z','Y').to_euler()
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
