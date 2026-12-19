@@ -120,13 +120,13 @@ def edge_wear(mat, worn=(0.17,0.18,0.19), lo=0.64, hi=0.88, rough_worn=0.22):
 
 mat_chuck,_cb=principled("ChuckCeramic",(0.030,0.032,0.036),0.82,0.44)
 _cnt=mat_chuck.node_tree; _ctc=_cnt.nodes.new("ShaderNodeTexCoord")
-_cn=_cnt.nodes.new("ShaderNodeTexNoise"); _cn.inputs["Scale"].default_value=90
+_cn=_cnt.nodes.new("ShaderNodeTexNoise"); _cn.inputs["Scale"].default_value=150
 _cn.inputs["Detail"].default_value=6; _cn.inputs["Roughness"].default_value=0.9
 _cmap=_cnt.nodes.new("ShaderNodeMapping"); _cmap.inputs["Scale"].default_value=(1,14,1)  # stretched = arc scratches
 _cnt.links.new(_ctc.outputs["Object"],_cmap.inputs["Vector"]); _cnt.links.new(_cmap.outputs["Vector"],_cn.inputs["Vector"])
 _cr2=_cnt.nodes.new("ShaderNodeValToRGB")
-_cr2.color_ramp.elements[0].position=0.38; _cr2.color_ramp.elements[0].color=(0.026,0.028,0.032,1)
-_cr2.color_ramp.elements[1].position=0.72; _cr2.color_ramp.elements[1].color=(0.16,0.165,0.175,1)  # worn-through patches
+_cr2.color_ramp.elements[0].position=0.30; _cr2.color_ramp.elements[0].color=(0.026,0.028,0.032,1)
+_cr2.color_ramp.elements[1].position=0.72; _cr2.color_ramp.elements[1].color=(0.24,0.245,0.255,1)  # worn-through patches
 _cnt.links.new(_cn.outputs["Fac"],_cr2.inputs["Fac"]); _cnt.links.new(_cr2.outputs["Color"],_cb.inputs["Base Color"])
 _cmr=_cnt.nodes.new("ShaderNodeMapRange"); _cmr.inputs["From Min"].default_value=0.35; _cmr.inputs["From Max"].default_value=0.75
 _cmr.inputs["To Min"].default_value=0.52; _cmr.inputs["To Max"].default_value=0.20  # polished where worn
@@ -360,18 +360,18 @@ cyl("ScrewShaft",(0.235,-0.085,-0.055),0.003,0.07,mat_darksteel,24,0.001).rotati
 
 # ---- v7 lab dressing: shelf w/ irregular bottles+boxes, lamp, notes, cables ----
 import random as _dr; _drr=_dr.Random(23)
-mat_shelf,_=principled("ShelfSteel",(0.16,0.17,0.19),0.7,0.55); grain(mat_shelf,500,0.2,0.00008,0.42,0.68)
+mat_shelf,_=principled("ShelfSteel",(0.085,0.09,0.10),0.7,0.58); grain(mat_shelf,500,0.2,0.00008,0.42,0.68)
 for _sx in (-0.06,0.26):
     box(f"ShelfUpright{_sx}",(_sx,0.60,0.10),(0.014,0.09,0.30),mat_shelf,0.002)
 for _sz in (-0.02,0.16,0.34):
     box(f"ShelfBoard{_sz}",(0.10,0.60,_sz),(0.175,0.10,0.008),mat_shelf,0.002)
-_bottle_cols=[(0.30,0.16,0.05),(0.10,0.22,0.24),(0.42,0.43,0.44),(0.14,0.26,0.16),(0.36,0.30,0.22),(0.20,0.20,0.30)]
+_bottle_cols=[(0.16,0.085,0.03),(0.05,0.11,0.12),(0.22,0.225,0.23),(0.07,0.13,0.085),(0.19,0.16,0.11),(0.10,0.10,0.16)]
 for _si,_sz in enumerate((-0.02,0.16,0.34)):
     _x=-0.035
     while _x<0.215:
         if _drr.random()<0.30:  # storage box, slight rotation
             _bw=_drr.uniform(0.045,0.075); _bh=_drr.uniform(0.05,0.10)
-            _bm,_=principled(f"StoreBox{_si}_{_x:.2f}",_drr.choice([(0.30,0.28,0.24),(0.22,0.26,0.32),(0.34,0.32,0.30)]),0.0,0.8)
+            _bm,_=principled(f"StoreBox{_si}_{_x:.2f}",_drr.choice([(0.17,0.16,0.135),(0.12,0.145,0.18),(0.19,0.18,0.17)]),0.0,0.8)
             box(f"StoreBox{_si}_{_x:.2f}",(_x+_bw/2,0.60,_sz+0.008+_bh/2),(_bw/2,0.075,_bh/2),_bm,0.003,rot=(0,0,_drr.uniform(-0.03,0.03)))
             _x+=_bw+0.008
         else:
@@ -379,7 +379,7 @@ for _si,_sz in enumerate((-0.02,0.16,0.34)):
             _bm,_=principled(f"ShelfBottle{_si}_{_x:.2f}",_drr.choice(_bottle_cols),0.0,_drr.uniform(0.18,0.4))
             cyl(f"ShelfBottle{_si}_{_x:.2f}",(_x+_br,0.60+_drr.uniform(-0.02,0.02),_sz+0.008+_bh/2),_br,_bh,_bm,28,0.004)
             cyl(f"ShelfCap{_si}_{_x:.2f}",(_x+_br,0.60,_sz+0.008+_bh+0.008),_br*0.55,0.016,mat_rubber,20,0.002)
-            _lm,_=principled(f"ShelfLabel{_si}_{_x:.2f}",(0.55,0.54,0.50),0.0,0.75)
+            _lm,_=principled(f"ShelfLabel{_si}_{_x:.2f}",(0.34,0.33,0.30),0.0,0.78)
             cyl(f"ShelfLabel{_si}_{_x:.2f}",(_x+_br,0.60,_sz+0.008+_bh*0.45),_br*1.005,_bh*0.42,_lm,28,0)
             _x+=_br*2+_drr.uniform(0.006,0.03)
 # warm desk lamp right-back (practical light, colour contrast)
@@ -438,7 +438,7 @@ box("FGCassette",(-0.34,-0.30,-0.045),(0.11,0.09,0.075),mat_foup,0.010,rot=(0,0,
 for _i in range(5):
     box(f"FGSlot{_i}",(-0.30,-0.225,-0.085+_i*0.026),(0.085,0.004,0.0035),mat_rubber,0.001,rot=(0,0,0.30))
 hang_cable("FGCable",[(0.34,-0.34,-0.058),(0.20,-0.40,-0.058),(0.02,-0.36,-0.058),(-0.12,-0.42,-0.058)],0.004)
-for _bx,_bh,_br,_bc in ((-0.02,0.11,0.024,(0.30,0.16,0.05)),(0.035,0.085,0.019,(0.10,0.22,0.24)),(0.085,0.13,0.027,(0.42,0.43,0.44)),(0.145,0.09,0.020,(0.14,0.26,0.16))):
+for _bx,_bh,_br,_bc in ((-0.02,0.11,0.024,(0.16,0.085,0.03)),(0.035,0.085,0.019,(0.05,0.11,0.12)),(0.085,0.13,0.027,(0.22,0.225,0.23)),(0.145,0.09,0.020,(0.07,0.13,0.085))):
     _bm,_=principled(f"BenchBottle{_bx}",_bc,0.0,0.28)
     cyl(f"BenchBottle{_bx}",(_bx,0.44,0.04+_bh/2),_br,_bh,_bm,32,0.004)
     cyl(f"BenchBottleCap{_bx}",(_bx,0.44,0.04+_bh+0.008),_br*0.55,0.016,mat_rubber,20,0.002)
