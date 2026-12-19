@@ -2228,7 +2228,11 @@ for _n,_dz,_rz in (("Pil10A",-0.035,4),("Pil10B",-0.045,-5),("Seat10A",-0.012,0)
 _c=bpy.data.objects.get("Curtain10")
 if _c: _c.location.x-=0.16
 # stronger captured-texture feel: walls/floor less flat via exposure in post
-sc.view_settings.exposure=-0.35
+sc.view_settings.exposure=-0.55
+for _o in list(bpy.data.objects):
+    if any(k in _o.name for k in ("Mag","Cover","Page")): _o.hide_render=True
+_assign([o for o in bpy.data.objects if o.name.startswith("BenchSlat")],
+        photo_mat("Oak11","oak_veneer_01","XY",0.32,(0.30,0.20,0.12),0.85,0.5,rand_tint=0.10))
 print("V11 simplify done")
 
 # ---------------- lights ----------------
@@ -2244,7 +2248,7 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
 # sun: outside, high right, shining through blade gaps into room
 sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 9.5, (1.0, 0.85, 0.66),
                 angle=math.radians(0.55))
-sun.rotation_euler = Vector((-0.30, -1.0, -1.42)).normalized().to_track_quat("-Z", "Y").to_euler()
+sun.rotation_euler = Vector((-0.55, -1.0, -0.72)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
 portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 0.0, (0.88, 0.93, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
@@ -2268,7 +2272,7 @@ cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 cam_data.lens = 38
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 3.25
-cam_data.dof.aperture_fstop = 2.8
+cam_data.dof.aperture_fstop = 2.2
 sc.camera = cam
 sc.render.use_motion_blur = True
 sc.render.motion_blur_shutter = 0.35
@@ -2289,7 +2293,7 @@ for ob in bpy.data.objects:
         _lever.append((ob, tuple(ob.location), tuple(ob.rotation_euler)))
 assert len(_blades) > 0 and len(_linkage) > 0 and len(_lever) == 2
 _cam_base = Vector(cam.location)
-_sun_dir_base = Vector((-0.30, -1.0, -1.42)).normalized()
+_sun_dir_base = Vector((-0.55, -1.0, -0.72)).normalized()
 _bounce_base_loc = Vector(bounce.location)
 _bounce_base_rot = tuple(bounce.rotation_euler)
 _lever_pivot = Vector((LX, -0.016, LZ))
