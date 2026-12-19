@@ -83,8 +83,8 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
     if mat:o.data.materials.append(mat)
     return o
 
-plaster=photo('plaster','painted_plaster_wall',(1.12,1.10,1.04),.42)
-plaster_side=photo('plaster_side','painted_plaster_wall',(.86,.84,.80),.38)
+plaster=photo('plaster','painted_plaster_wall',(1.02,1.04,1.10),.42)
+plaster_side=photo('plaster_side','painted_plaster_wall',(.92,.94,.98),.38,1,'YZ')
 floor=photo('floor','wood_floor_worn',(.88,.78,.66),.38,.82,'XY')
 rugm=photo('rug','rough_linen',(.58,.52,.44),3.2,1,'XY')
 oak=[]
@@ -128,7 +128,7 @@ for r in range(rows):
 mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.data.objects.new('curtain',mesh); sc.collection.objects.link(cur)
 cur.data.materials.append(photo('curtainm','rough_linen',(.88,.86,.80),2.4,1,'YZ'))
 # scanned furniture/props (Poly Haven CC0)
-sofa=model('sofa_03'); place(sofa,(-1.85,-3.55,0),rot_z=math.radians(178),target_w=2.5)
+sofa=model('sofa_03'); place(sofa,(-2.05,-3.75,0),rot_z=math.radians(90),target_w=2.35)
 table=model('modern_coffee_table_01'); place(table,(.45,-2.35,0),rot_z=math.radians(-4),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.82,-2.32,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(20),target_h=1.05)
@@ -167,8 +167,8 @@ light('windowlight','AREA',(-3.0,-1.55,1.85),95,(1,.92,.82),(math.radians(82),0,
 light('bounce','AREA',(.4,-4.3,2.5),12,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(-2.15,-5.65,1.62); camd.lens=29; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
-tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.55,-.15,1.22)
+cam.location=(1.65,-5.35,1.58); camd.lens=31; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
+tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(-.25,-.15,1.22)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
 bpy.ops.render.render(write_still=True); print('DONE',flush=True)
