@@ -1399,7 +1399,7 @@ _assign([bpy.data.objects.get("WallSideR")], _wall8s)
 _assign([bpy.data.objects.get("WoodFloor")],
         photo_mat("Floor8","wood_floor","XY",2.6,(0.80,0.68,0.54),0.75,0.5))
 _assign([bpy.data.objects.get("RugMain")],
-        photo_mat("Rug8","dirty_carpet","XY",1.9,(0.62,0.48,0.38),1.0,0.9))
+        photo_mat("Rug8","dirty_carpet","XY",1.9,(1.25,1.02,0.82),1.0,0.9))
 for _o in bpy.data.objects:
     if _o.name.startswith("BenchSlat"):
         _o.data.materials[0] = photo_mat("Oak8","oak_veneer_01","XY",0.8,(0.48,0.37,0.26),0.8,0.4,rand_tint=0.1)
@@ -1412,8 +1412,8 @@ def _wrinkle(ob, strength=0.010, scale=0.55):
     dp.texture = tex; dp.strength = strength; dp.mid_level = 0.5
     dp.texture_coords = "GLOBAL"
 _ca = bpy.data.objects["CushionA"]; _cb = bpy.data.objects["CushionB"]
-_ca.data.materials[0] = photo_mat("SeatOlive","linen_beige","XY",0.38,(0.34,0.42,0.24),1.0,0.9)
-_cb.data.materials[0] = photo_mat("SeatRust","linen_beige","XY",0.38,(0.58,0.30,0.17),1.0,0.9)
+_ca.data.materials[0] = photo_mat("SeatOlive","linen_beige","XY",0.38,(0.15,0.23,0.09),1.0,0.9)
+_cb.data.materials[0] = photo_mat("SeatRust","linen_beige","XY",0.38,(0.36,0.15,0.06),1.0,0.9)
 _wrinkle(_ca, 0.02, 0.5); _wrinkle(_cb, 0.02, 0.62)
 _ca.rotation_euler = (math.radians(1.5),0,math.radians(3.5))
 _cb.rotation_euler = (math.radians(-1.0),0,math.radians(-2.5))
@@ -1428,9 +1428,9 @@ def _pillow8(name, loc, tint, rot):
     for _p in o.data.polygons: _p.use_smooth=True
     _wrinkle(o, 0.03, 0.45)
     return o
-_pillow8("Pillow8A",(0.55,-0.26,0.71),(0.66,0.44,0.16),
+_pillow8("Pillow8A",(0.55,-0.26,0.71),(0.48,0.29,0.07),
          (math.radians(-16),math.radians(4),math.radians(9)))
-_pillow8("Pillow8B",(1.38,-0.27,0.69),(0.16,0.34,0.32),
+_pillow8("Pillow8B",(1.38,-0.27,0.69),(0.04,0.19,0.18),
          (math.radians(-12),math.radians(-5),math.radians(-11)))
 # draped throw over bench front: folded grid, not a block
 _verts=[]; _faces=[]; _nx,_nz=26,16
@@ -1456,7 +1456,7 @@ _sol=_td.modifiers.new("sol","SOLIDIFY"); _sol.thickness=0.012
 # curtain: 2K linen, deeper folds, pulled to left edge
 _co = bpy.data.objects.get("Curtain")
 if _co:
-    _co.data.materials[0] = photo_mat("Curtain8","rough_linen","XZ",0.45,(0.88,0.82,0.70),1.0,0.8)
+    _co.data.materials[0] = photo_mat("Curtain8","linen_beige","XZ",0.45,(0.88,0.82,0.70),1.0,0.8)
     _co.location.x -= 0.10
 # dust motes in sun shaft
 _mote_m, _mnd, _mlk = mat("Motes")
@@ -1506,7 +1506,9 @@ def _import_model(name, loc, target_h, rotz=0.0):
 _import_model("potted_plant_01", (-0.42,-0.62,0.0), 1.15, 0.6)
 _import_model("wicker_basket_02", (1.58,-0.48,0.0), 0.40, 0.4)
 _import_model("ceramic_vase_01", (1.78,-0.34,0.42), 0.30, 0.0)
-_import_model("side_table_01", (-0.78,-1.78,0.0), 0.56, 0.3)
+_import_model("side_table_01", (-0.52,-2.02,0.0), 0.56, 0.3)
+_ls=bpy.data.objects.get("LampShade")
+if _ls: _ls.data.materials[0]=photo_mat("Shade8","linen_beige","XZ",0.4,(0.92,0.84,0.70),1.0,0.7)
 print("V8 still override done")
 
 # ---------------- lights ----------------
