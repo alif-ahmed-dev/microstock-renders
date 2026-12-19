@@ -1,0 +1,34 @@
+name: pilot-spring-v9-still
+on:
+  workflow_dispatch:
+    inputs:
+      frames: {default: '0'}
+      samples: {default: '128'}
+jobs:
+  still:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender + fetch CC0 assets
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+          ASSET_DIR=$PWD/assets python3 pilot/spring-motion-v9/fetch_assets.py
+          cp pilot/spring-motion-v9/assets-src/plate.jpg pilot/spring-motion-v9/assets-src/can_label.jpg assets/
+          ls -la assets
+      - name: render spring v9 stills
+        run: |
+          set -o pipefail
+          mkdir -p out
+          FRAME_LIST=${{ inputs.frames }} OUTDIR=$PWD/out RESX=1280 SAMPLES=${{ inputs.samples }} ASSET_DIR=$PWD/assets \
+            time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 \
+            --python pilot/spring-motion-v9/spring_motion_v9.py 2>&1 | tee render.log | grep -E "DONE|MOTION|ASSET|Error|Traceback|Saved"
+          ls out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: spring-v9-still
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
