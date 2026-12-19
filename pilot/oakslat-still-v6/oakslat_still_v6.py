@@ -167,8 +167,8 @@ light('windowlight','AREA',(-3.0,-1.55,1.85),95,(1,.92,.82),(math.radians(82),0,
 light('bounce','AREA',(.4,-4.3,2.5),12,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(-1.05,-3.85,1.48); camd.lens=37; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
-tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(1.05,-.15,1.22)
+cam.location=(-1.35,-4.85,1.55); camd.lens=34; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
+tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.85,-.15,1.12)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
 bpy.ops.render.render(write_still=True); print('DONE',flush=True)
