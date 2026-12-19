@@ -340,7 +340,6 @@ b.inputs["Roughness"].default_value = 0.92
 try:
     b.inputs["Sheen Weight"].default_value = 0.25
     b.inputs["Sheen Roughness"].default_value = 0.6
-        b.inputs["Sheen Color"].default_value = (*tint, 1)
     b.inputs["Sheen Color"].default_value = (0.75,0.71,0.64,1)
 except KeyError: pass
 wv = nd.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "X"
