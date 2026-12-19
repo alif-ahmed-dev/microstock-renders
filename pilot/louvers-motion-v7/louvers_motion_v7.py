@@ -1507,6 +1507,10 @@ def apply_frame(f):
     portal.data.energy = 0.0 * (1.08 - 0.16 * p)
     return p
 
+# v7: portal plane outside window + glass + haze occluded sun; remove all
+portal.hide_render = True
+for _nm in ("Glass","RoomHaze"):
+    if _nm in bpy.data.objects: bpy.data.objects[_nm].hide_render = True
 FRAME_START = int(os.environ.get("FRAME_START", "0"))
 FRAME_END = int(os.environ.get("FRAME_END", "239"))
 OUTDIR = os.environ.get("OUTDIR", os.path.join(
