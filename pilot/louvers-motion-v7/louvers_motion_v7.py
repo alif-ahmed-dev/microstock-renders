@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.52
+sc.view_settings.exposure = -0.18
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1093,8 +1093,8 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.98,0.94,0.87), 1.0, 0.65)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.92,0.87,0.78), 1.0, 0.65)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.90,0.84,0.74), 1.0, 0.65)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.84,0.78,0.68), 1.0, 0.65)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
 FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.88,0.74,0.58), 0.8, 0.55)
 OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.50,0.39,0.28), 0.8, 0.4, rand_tint=0.12)
@@ -1134,7 +1134,7 @@ for _o in O:
 wnt = world.node_tree; wnd, wlk = wnt.nodes, wnt.links
 for n in list(wnd): wnd.remove(n)
 wout = wnd.new("ShaderNodeOutputWorld")
-wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.78
+wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.42
 wenv = wnd.new("ShaderNodeTexEnvironment")
 wenv.image = _img("greenwich_park_02_1k.hdr")
 wtc = wnd.new("ShaderNodeTexCoord")
@@ -1390,7 +1390,7 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
     return ob
 
 # sun: outside, high right, shining through blade gaps into room
-sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 12.5, (1.0, 0.78, 0.50),
+sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 9.0, (1.0, 0.78, 0.50),
                 angle=math.radians(0.55))
 sun.rotation_euler = Vector((-0.30, -1.0, -1.42)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
@@ -1398,11 +1398,11 @@ portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 0.0, (0.88, 0.93
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 4.4, (1.0, 0.90, 0.78),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 1.5, (1.0, 0.90, 0.78),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
-add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.9, (1.0, 0.96, 0.90),
+add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.35, (1.0, 0.96, 0.90),
           rot=(0, 0, 0), shape="RECTANGLE", size=2.6, size_y=1.4)
 
 # ---------------- camera ----------------
@@ -1499,7 +1499,7 @@ def apply_frame(f):
     d = _sun_dir_base
     sun_dir = Vector((d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z)).normalized()
     sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy = 12.5 * (1.0 + 0.05 * p)
+    sun.data.energy = 9.0 * (1.0 + 0.05 * p)
     # warm bounce fill swings 5deg and drifts, portal breathes with openness
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
