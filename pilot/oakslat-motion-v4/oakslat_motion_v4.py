@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.4
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=0.0
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -157,15 +157,15 @@ for j in range(70):
 # world HDRI
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img('suburban_garden_1k.hdr')
-lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.07
+lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.10
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
 sun=light('sun','SUN',(-4,-2,3.2),1.1,(1.0,0.82,0.62),(math.radians(52),0,math.radians(-58)),angle=math.radians(2.5))
 win=light('window','AREA',(-3.1,-1.4,1.9),35,(1.0,0.88,0.72),(math.radians(90),0,math.radians(90)),shape='RECTANGLE',size=2.4,size_y=2.2)
-lamp=light('lamp','POINT',(-2.85,-1.15,1.72),5,(1.0,0.72,0.45),shadow_soft_size=0.25)
-fill=light('fill','AREA',(0.5,-4.2,2.4),7,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
+lamp=light('lamp','POINT',(-2.85,-1.15,1.72),1.5,(1.0,0.72,0.45),shadow_soft_size=0.25)
+fill=light('fill','AREA',(0.5,-4.2,2.4),0.5,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
 camd.lens=34; camd.dof.use_dof=True; camd.dof.aperture_fstop=4.0; camd.dof.focus_distance=4.6
@@ -175,8 +175,8 @@ def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
     cam.location=(-1.55+0.38*s,-4.75+0.42*s,1.58-0.10*s+0.008*math.sin(2*math.pi*f/47))
     target.location=(0.55+0.25*s,-0.2,1.28-0.06*s)
-    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=1.0+0.25*s
-    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=32+10*s
+    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=0.55+0.15*s
+    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=1.2+0.4*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
         o.location=(base.x+0.05*math.sin(2*math.pi*f/240+ph),base.y+0.03*math.cos(2*math.pi*f/240+ph),base.z+0.04*math.sin(2*math.pi*f/240+ph*2))
