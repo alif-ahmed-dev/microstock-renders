@@ -1093,15 +1093,15 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.90,0.84,0.74), 1.0, 0.65)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.84,0.78,0.68), 1.0, 0.65)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.81,0.75,0.65), 1.0, 0.65)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.75,0.69,0.59), 1.0, 0.65)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
-FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.88,0.74,0.58), 0.8, 0.55)
-OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.50,0.39,0.28), 0.8, 0.4, rand_tint=0.12)
+FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.70,0.54,0.38), 0.8, 0.55)
+OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.40,0.29,0.19), 0.8, 0.4, rand_tint=0.12)
 OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 0.85, (0.58,0.48,0.37), 0.8, 0.4, rand_tint=0.16)
-LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.34, (0.36,0.42,0.27), 1.0, 0.85, rand_tint=0.05)
-THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.4, (0.70,0.48,0.22), 1.0, 0.85)
-RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.30, (0.54,0.34,0.24), 1.0, 0.9)
+LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.34, (0.19,0.27,0.13), 1.0, 0.85, rand_tint=0.05)
+THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.4, (0.53,0.32,0.11), 1.0, 0.85)
+RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.30, (0.36,0.19,0.12), 1.0, 0.9)
 
 def _assign(objs, material):
     for ob in objs:
@@ -1126,7 +1126,7 @@ floor = plane("WoodFloor", (-0.4, -2.0, 0.001), (6.4, 4.3), FLOOR_PH)
 # rug under bench front (lived-in, catches light bars)
 rug = box("RugMain", (0.55, -1.25, 0.006), (2.9, 1.9, 0.012), RUG_PH, bevel=0.004)
 rug.rotation_euler = (0, 0, math.radians(-2.3))
-_assign([O.get("CushionB")], photo_mat("LinenRust", "rough_linen", "XY", 0.34, (0.55,0.29,0.18), 1.0, 0.85))
+_assign([O.get("CushionB")], photo_mat("LinenRust", "rough_linen", "XY", 0.34, (0.40,0.17,0.08), 1.0, 0.85))
 for _o in O:
     if _o.name.startswith("OakSlat"):
         _o.location.x += random.Random(hash(_o.name) & 999).uniform(-0.004, 0.004)
@@ -1223,9 +1223,9 @@ def _pillow(name, loc, tint, rz):
     o.data.materials.append(photo_mat(name+"M","rough_linen","XZ",0.32,tint,1.0,0.85))
     for _p in o.data.polygons: _p.use_smooth=True
     return o
-_pillow("PillowMustard",(0.50,-0.24,0.70),(0.72,0.50,0.20),5)
-_pillow("PillowCream",(1.00,-0.23,0.68),(0.80,0.72,0.58),-7)
-_pillow("PillowTeal",(1.47,-0.24,0.67),(0.20,0.36,0.35),3)
+_pillow("PillowMustard",(0.50,-0.24,0.70),(0.56,0.34,0.09),5)
+_pillow("PillowCream",(1.00,-0.23,0.68),(0.60,0.50,0.36),-7)
+_pillow("PillowTeal",(1.47,-0.24,0.67),(0.07,0.23,0.22),3)
 # throw: thicker + drape folds over bench front edge
 _th = bpy.data.objects["Throw"]; _th.scale=(1.0,1.0,1.5); _th.location.z+=0.018
 _th.rotation_euler=(0,0,math.radians(-4))
@@ -1255,7 +1255,7 @@ for _i in range(26):
     _fr = cyl(f"RugFringe{_i}", (_x,_y,0.008), 0.0035, 0.11, _line,
               rot=(math.radians(90),0,_rug_a+_v7.uniform(-0.08,0.08)), verts=6)
 # sheer linen curtain, left of panel, real folds + rod
-_curt = photo_mat("CurtainM","rough_linen","XZ",0.30,(0.96,0.91,0.81),1.0,0.7)
+_curt = photo_mat("CurtainM","rough_linen","XZ",0.30,(0.80,0.74,0.62),1.0,0.7)
 for _n in _curt.node_tree.nodes:
     if _n.type=='BSDF_PRINCIPLED':
         _n.inputs["Alpha"].default_value = 0.92
