@@ -127,10 +127,20 @@ bench_col_img = save_img("bench_col", bench_col)
 SW, SH = 2048, 512
 _rng9 = np.random.default_rng(9009)
 def _blotch9(cells_y, cells_x, blur_r):
-    a = blur(_rng9.standard_normal((cells_y, cells_x)).astype(np.float32), 2)
-    fy = int(np.ceil(SH / cells_y)); fx = int(np.ceil(SW / cells_x))
-    a = np.kron(a, np.ones((fy, fx), np.float32))[:SH, :SW]
-    return blur(a, blur_r)
+    # iter19: smoothstep-bilinear upsample instead of kron blocks -
+    # rectangular cells read as straight vertical patch edges on bends.
+    # Same RNG shape/layout; 0.68 scale matches old field std.
+    a = blur(_rng9.standard_normal((cells_y, cells_x)).astype(np.float32), 1)
+    _ys9 = np.linspace(0, cells_y - 1, SH); _xs9 = np.linspace(0, cells_x - 1, SW)
+    _y09 = np.floor(_ys9).astype(int); _x09 = np.floor(_xs9).astype(int)
+    _y19 = np.minimum(_y09 + 1, cells_y - 1); _x19 = np.minimum(_x09 + 1, cells_x - 1)
+    _fy9 = _ys9 - _y09; _fx9 = _xs9 - _x09
+    _fy9 = (_fy9 * _fy9 * (3 - 2 * _fy9)).astype(np.float32)
+    _fx9 = (_fx9 * _fx9 * (3 - 2 * _fx9)).astype(np.float32)
+    _top9 = a[_y09][:, _x09] * (1 - _fx9) + a[_y09][:, _x19] * _fx9
+    _bot9 = a[_y19][:, _x09] * (1 - _fx9) + a[_y19][:, _x19] * _fx9
+    a = (_top9 * (1 - _fy9[:, None]) + _bot9 * _fy9[:, None]).astype(np.float32)
+    return blur(a, max(1, blur_r // 2)) * 0.68
 _wear9 = _blotch9(14, 64, 10)                       # broad wear tone
 _rub9 = np.clip((_blotch9(34, 140, 3) - 0.10) * 2.3, 0, 1)   # polished rub patches
 _oil9 = np.clip((_blotch9(20, 84, 8) - 0.26) * 1.9, 0, 1)    # glossy oil film
@@ -153,10 +163,13 @@ for _ in range(460):
         _tgt[_yy:_yy + 2, _x + _pos:_x + _pos + _seg] += _v * _fade * np.array([[1.0], [0.55]], np.float32)
         _pos += _seg + _gap
 _circ9 = np.zeros((SH, SW), np.float32)     # circumferential scuffs (handling/tool marks)
-for _ in range(980):
-    _x = int(_rng9.integers(0, SW - 2)); _y = int(_rng9.integers(0, SH - 160))
+for _ in range(980):  # iter19: feathered width + sin length fade
+    _x = int(_rng9.integers(0, SW - 5)); _y = int(_rng9.integers(0, SH - 160))
     _ln = int(_rng9.integers(14, 150))
-    _circ9[_y:_y + _ln, _x:_x + 2] += float(_rng9.uniform(0.06, 0.28)) * np.array([1.0, 0.5], np.float32)  # iter18 softer
+    _fade9 = np.clip(np.sin(np.pi * np.linspace(0, 1, _ln, dtype=np.float32)), 0, 1) ** 0.7
+    _circ9[_y:_y + _ln, _x:_x + 4] += (float(_rng9.uniform(0.05, 0.22))
+        * _fade9[:, None] * np.array([0.35, 1.0, 0.8, 0.3], np.float32)[None, :])
+_circ9 = blur(_circ9, 1)  # iter19: no hard transverse edge
 _contact9 = np.zeros((SH, SW), np.float32)  # coil-contact rub bands top/bottom of wire
 _rows9 = np.linspace(0, 1, SH, dtype=np.float32)[:, None]
 _band9 = np.exp(-((_rows9 - 0.25) / 0.10) ** 2) + np.exp(-((_rows9 - 0.75) / 0.10) ** 2)
@@ -543,7 +556,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.45, tint=(0.36,0.282,0.19), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.74, compress=0.12, compress_col=(0.12,0.10,0.078), rough_floor=0.72, normal_strength=1.45, grunge_scale=1.7)  # iter18 larger DOF-scale features
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.35, tint=(0.36,0.282,0.19), rough_mul=1.5, metal=0.08, offset=(0.47,0.23), rot=0.34, grunge=0.74, compress=0.12, compress_col=(0.12,0.10,0.078), rough_floor=0.72, normal_strength=1.15, grunge_scale=1.7)  # iter19: plate seams diagonal, not horizontal
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -618,15 +631,17 @@ for _ in range(420):  # iter18: more, wider flat-scale scratches
     _x15, _y15 = int(_rngz15.integers(0, ZW)), int(_rngz15.integers(0, ZH))
     _ln15 = int(_rngz15.integers(25, 170))
     _ang15 = float(_rngz15.normal(0, 0.4) + _rngz15.choice([0, 0, 1.57, -0.8, 0.7]))
-    _v15 = float(_rngz15.uniform(0.20, 0.55) * _rngz15.choice([1, 1, -0.9]))
+    _v15 = float(_rngz15.uniform(0.28, 0.68) * _rngz15.choice([1, 1, -0.9]))  # iter19
     for _s15 in range(_ln15):
         _xx15 = int(_x15 + _s15*math.cos(_ang15)); _yy15 = int(_y15 + _s15*math.sin(_ang15))
-        if 0 <= _xx15 < ZW-1 and 0 <= _yy15 < ZH-2:
+        if 0 <= _xx15 < ZW-2 and 1 <= _yy15 < ZH-3:  # iter19 wider stamp
             _f15 = _v15 * (1 - 0.45*_s15/_ln15)
             _zcoarse15[_yy15, _xx15] += _f15
-            _zcoarse15[_yy15+1, _xx15] += _f15*0.65
-            _zcoarse15[_yy15+2, _xx15] += _f15*0.32
-            _zcoarse15[_yy15, _xx15+1] += _f15*0.45
+            _zcoarse15[_yy15+1, _xx15] += _f15*0.75
+            _zcoarse15[_yy15+2, _xx15] += _f15*0.42
+            _zcoarse15[_yy15-1, _xx15] += _f15*0.55
+            _zcoarse15[_yy15, _xx15+1] += _f15*0.60
+            _zcoarse15[_yy15, _xx15+2] += _f15*0.30
 _zrust15 = np.zeros((ZH, ZW), np.float32)
 for _ in range(70):  # rust/grime speck clusters, mm scale
     _cx15, _cy15 = int(_rngz15.integers(0, ZW)), int(_rngz15.integers(0, ZH))
@@ -635,22 +650,22 @@ for _ in range(70):  # rust/grime speck clusters, mm scale
         _py15 = int(np.clip(_cy15 + _rngz15.normal(0, 6), 0, ZH-1))
         _zrust15[_py15, _px15] = max(_zrust15[_py15, _px15], float(_rngz15.uniform(0.35, 0.9)))
 _zrust15 = np.clip(blur(_zrust15, 1), 0, 1)
-z_lum = np.clip(0.27 + 0.026*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.09
-                + 0.050*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.30
-                - _zrust15*0.09, 0.06, 0.88)  # iter18
+z_lum = np.clip(0.345 + 0.030*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.07
+                + 0.062*np.clip(_zpatch15, -1, 1) + np.clip(_zcoarse15, -1, 1)*0.34
+                - _zrust15*0.09, 0.06, 0.90)  # iter19: front flat not dark
 _zcol = z_lum[..., None]*np.array([1.02, 1.0, 0.96], np.float32)  # iter16 warm zinc
 _zcol = _zcol*(1-z_rust[..., None]*0.55) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.55
 _zcol = _zcol*(1-_zrust15[..., None]*0.42) + np.array([0.23, 0.125, 0.06], np.float32)*_zrust15[..., None]*0.42  # iter18
 zinc_col_img = save_img("zinc_col", np.clip(_zcol, 0, 1))
-z_rgh = np.clip(0.60 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 0.08*np.clip(z_mottle, -1, 1) + z_grime*0.22 + z_rust*0.25 + 0.10*np.clip(_zpatch15, -1, 1) - np.clip(_zcoarse15, 0, 1)*0.15 + np.clip(-_zcoarse15, 0, 1)*0.12 + _zrust15*0.20, 0.18, 0.92)  # iter18
+z_rgh = np.clip(0.52 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 0.08*np.clip(z_mottle, -1, 1) + z_grime*0.22 + z_rust*0.25 + 0.14*np.clip(_zpatch15, -1, 1) - np.clip(_zcoarse15, 0, 1)*0.18 + np.clip(-_zcoarse15, 0, 1)*0.12 + _zrust15*0.20, 0.16, 0.92)  # iter19
 zinc_rgh_img = save_img("zinc_rgh", np.repeat(z_rgh[..., None], 3, 2))
 m, N, L = mat("ZincScratched"); _b = principled(N)
 _tc = N.new('ShaderNodeTexCoord'); _mp = N.new('ShaderNodeMapping')
-_mp.inputs['Scale'].default_value = (2.3, 1.7, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])  # iter18 flat-scale
+_mp.inputs['Scale'].default_value = (1.25, 0.95, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])  # iter19 true flat-scale
 _t1 = tex_node(N, L, zinc_col_img); _t2 = tex_node(N, L, zinc_rgh_img, False)
 L.new(_mp.outputs['Vector'], _t1.inputs['Vector']); L.new(_mp.outputs['Vector'], _t2.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
-_b.inputs['Metallic'].default_value = 0.95
+_b.inputs['Metallic'].default_value = 0.87  # iter19: diffuse fill on flats
 _bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 1.0; _bp.inputs['Distance'].default_value = 0.00045  # iter18
 L.new(_t2.outputs['Color'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 # iter15: sector grime on zinc flats (2-3 blotches per nut flat, finer
@@ -660,7 +675,7 @@ _gnz15.inputs['Detail'].default_value = 4; _gnz15.inputs['Roughness'].default_va
 L.new(_tc.outputs['Object'], _gnz15.inputs['Vector'])
 _grz15 = N.new('ShaderNodeValToRGB')
 _grz15.color_ramp.elements[0].position = 0.35
-_grz15.color_ramp.elements[0].color = (0.60, 0.58, 0.54, 1)  # iter18
+_grz15.color_ramp.elements[0].color = (0.74, 0.72, 0.68, 1)  # iter19: grime no longer crushes front
 _grz15.color_ramp.elements[1].position = 0.75
 _grz15.color_ramp.elements[1].color = (1.04, 1.03, 1.01, 1)  # iter18
 L.new(_gnz15.outputs['Fac'], _grz15.inputs['Fac'])
@@ -905,11 +920,18 @@ if _plate_img is not None:
 _gw, _gh = 512, 256
 _gy = np.linspace(0, 1, _gh, dtype=np.float32)[:, None]
 _rngg9 = np.random.default_rng(5150)
-_gnoise = blur(_rngg9.standard_normal((10, 36)).astype(np.float32), 2)
-_gnoise = np.kron(_gnoise, np.ones((_gh // 10 + 1, _gw // 36 + 1), np.float32))[:_gh, :_gw]
-_gnoise = blur(_gnoise, 14)
+_gnoise = blur(_rngg9.standard_normal((10, 36)).astype(np.float32), 1)
+_gy19 = np.linspace(0, 9, _gh); _gx19 = np.linspace(0, 35, _gw)
+_gy019 = np.floor(_gy19).astype(int); _gx019 = np.floor(_gx19).astype(int)
+_gy119 = np.minimum(_gy019 + 1, 9); _gx119 = np.minimum(_gx019 + 1, 35)
+_gfy19 = (_gy19 - _gy019); _gfx19 = (_gx19 - _gx019)
+_gfy19 = (_gfy19 * _gfy19 * (3 - 2 * _gfy19)).astype(np.float32)
+_gfx19 = (_gfx19 * _gfx19 * (3 - 2 * _gfx19)).astype(np.float32)
+_gtop19 = _gnoise[_gy019][:, _gx019] * (1 - _gfx19) + _gnoise[_gy019][:, _gx119] * _gfx19
+_gbot19 = _gnoise[_gy119][:, _gx019] * (1 - _gfx19) + _gnoise[_gy119][:, _gx119] * _gfx19
+_gnoise = blur((_gtop19 * (1 - _gfy19[:, None]) + _gbot19 * _gfy19[:, None]).astype(np.float32), 6)  # iter19: no kron row banding
 _grad_a = np.clip(np.clip((_gy - 0.16) / 0.84, 0, 1) ** 1.25
-           * (0.58 + 0.62 * np.clip(_gnoise, -1, 1)) * 0.40, 0, 0.55)  # iter18: wash no longer erases far bench
+           * (0.58 + 0.62 * np.clip(_gnoise, -1, 1)) * 0.32, 0, 0.46)  # iter19: weaker wash
 _grad_col = (np.ones((_gh, _gw, 3), np.float32) * np.array([0.045, 0.039, 0.031], np.float32)
              * (0.72 + 0.55 * np.clip(_gnoise, -1, 1))[..., None]
              * np.array([1.06, 1.0, 0.92], np.float32))  # iter18 mottled warm
@@ -962,12 +984,12 @@ _rngm15 = np.random.default_rng(1517)
 _mid_mats15 = [simple_mat("MidScuffDark", (0.038, 0.032, 0.024), 0.92),
                simple_mat("MidScuffWarm", (0.115, 0.09, 0.06), 0.88),
                simple_mat("MidScuffPale", (0.165, 0.14, 0.105), 0.85)]
-for _i15 in range(52):
+for _i15 in range(64):  # iter19: shorter/wider/diagonal, no seam streaks
     _sx15 = float(_rngm15.uniform(-0.72, 0.72)); _sy15 = float(_rngm15.uniform(0.20, 0.64))
     box("BenchMidScuff", (_sx15, _sy15, 0.0005),
-        (float(_rngm15.uniform(0.04, 0.22)), float(_rngm15.uniform(0.002, 0.006)), 0.0006),
+        (float(_rngm15.uniform(0.03, 0.11)), float(_rngm15.uniform(0.006, 0.016)), 0.0006),
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0,
-        rot=(0, 0, float(_rngm15.normal(0, 0.28))))
+        rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.22, 0.95))))
 for _i15 in range(14):
     _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.22, 0.60))
     _st15 = contact_shadow("BenchMidStain", _sx15, _sy15,
@@ -985,12 +1007,12 @@ for _i15 in range(70):  # grit clusters, midground
 # iter18: upper mid-left bench breakup - large scuffs/stains/grit in
 # the zone the wash+DOF left flat (x -0.62..0.10, y 0.36..0.84),
 # raised above BenchBackGrad (z 0.0006) so they are not washed out
-for _i18 in range(30):
+for _i18 in range(38):  # iter19: shorter/wider/diagonal, no seam streaks
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
     box("BenchUpperScuff", (_sx18, _sy18, 0.0009),
-        (float(_rngm15.uniform(0.07, 0.30)), float(_rngm15.uniform(0.0035, 0.011)), 0.0006),
+        (float(_rngm15.uniform(0.04, 0.13)), float(_rngm15.uniform(0.008, 0.020)), 0.0006),
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0,
-        rot=(0, 0, float(_rngm15.normal(0, 0.30))))
+        rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.25, 0.95))))
 for _i18 in range(9):
     _sx18 = float(_rngm15.uniform(-0.58, 0.06)); _sy18 = float(_rngm15.uniform(0.38, 0.80))
     _st18 = contact_shadow("BenchUpperStain", _sx18, _sy18,
@@ -1759,7 +1781,7 @@ if _hdri is not None:
 
 # ---------- camera ----------
 cam_data = bpy.data.cameras.new("Cam"); cam_data.lens = 58
-cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.2  # iter18: midground less DOF-erased
+cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.5  # iter19: upper bench less DOF-erased
 cam = bpy.data.objects.new("Cam", cam_data); bpy.context.collection.objects.link(cam)
 CAM = (-0.08, -1.12, 0.30); TGT = (-0.02, 0.02, 0.14)  # v7c framing (v7d tighter crop rejected: top coil cut)  # v6 58mm closer framing, nut/washers uncropped at push peak (projected)
 cam.location = CAM; cam.rotation_euler = look_rot(CAM, TGT)
