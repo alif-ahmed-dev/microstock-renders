@@ -683,7 +683,7 @@ box("ColumnStileL",(0.233,0.106,0.185),(0.0045,0.004,0.082),mat_darksteel,0.0015
 box("ColumnInnerField",(0.275,0.1015,0.226),(0.026,0.0022,0.029),_mat_panel,0.002)  # v12 raised inner field on upper door
 box("ColumnVentCavityFront",(0.275,0.0990,0.230),(0.024,0.0012,0.031),mat_rubber,0.001)  # v13 cavity face proud of field, behind slats
 # v13 fine groove removed (blurred to smudge); thick door gap carries the split
-_mat_louver,_=principled("LouverSteel",(0.16,0.165,0.175),0.85,0.42); grain(_mat_louver,500,0.2,0.00008,0.34,0.55)
+_mat_louver,_=principled("LouverSteel",(0.20,0.205,0.215),0.85,0.42); grain(_mat_louver,500,0.2,0.00008,0.34,0.55)
 for _i in range(4):  # v13 four thick louvers, 17mm pitch, inside door (z<=0.261<0.267)
     _lz=0.205+_i*0.017
     box(f"ColumnLouver{_i}",(0.275,0.0975,_lz),(0.026,0.005,0.0042),_mat_louver,0.0008,rot=(0.65,0,0))
@@ -786,9 +786,9 @@ for _i in range(14):
         _mat_band_d if _i%3 else _mat_band_l,0,rot=(0,0,_drr.uniform(-0.35,0.35)))
 for _i in range(22):  # dust clusters, left field
     _cx,_cy=_drr.choice(((-0.14,-0.10),(-0.10,0.0),(-0.16,0.06)))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=_drr.uniform(0.0012,0.0030),
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=_drr.uniform(0.0005,0.0013),
         location=(_cx+_drr.uniform(-0.03,0.03),_cy+_drr.uniform(-0.025,0.025),-0.01955))
-    _do=bpy.context.object; _do.name=f"XYPlateDustCluster{_i}"; _do.scale=(1,1,0.25)
+    _do=bpy.context.object; _do.name=f"XYPlateDustCluster{_i}"; _do.scale=(1,1,0.15)
     _do.data.materials.append(_mat_dust); _do.visible_shadow=False
 box("XYPlate",(0.045,0.030,-0.0305),(0.228,0.188,0.0105),mat_xy,0.003)
 _mat_edgeworn,_=principled("PlateEdgeWorn",(0.40,0.41,0.43),0.95,0.28,0.6)
@@ -930,7 +930,7 @@ _clnt.links.new(_cln.outputs["Fac"],_clbump.inputs["Height"]); _clnt.links.new(_
 box("ScopeColumn",(0.275,0.175,0.060),(0.052,0.055,0.230),_mat_col,0.008)
 # v12 side access plate on the smooth left flank: large relief rectangle
 # + shadow gap + corner screws, sized to read through DOF
-_mat_side,_=principled("ColumnSidePlate",(0.092,0.097,0.104),0.3,0.58); grain(_mat_side,180,0.4,0.0003,0.44,0.70)  # v13 plate lighter than flank, coarse grain
+_mat_side,_=principled("ColumnSidePlate",(0.074,0.078,0.084),0.3,0.58); grain(_mat_side,180,0.4,0.0003,0.44,0.70)  # v13 plate lighter than flank, coarse grain
 box("ColumnSideGap",(0.2225,0.175,0.055),(0.0016,0.041,0.115),mat_rubber,0)
 box("ColumnSidePlate",(0.2205,0.175,0.055),(0.0022,0.037,0.108),_mat_side,0.002)
 for _vi,_vz in enumerate((0.132,0.114,0.096)):  # v13 three large side vent slots
