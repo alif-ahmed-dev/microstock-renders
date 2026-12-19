@@ -647,7 +647,7 @@ for _i in range(20):
     _do=bpy.context.object; _do.name=f"XYPlateDust{_i}"; _do.scale=(1,1,0.25)
     _do.data.materials.append(_mat_dust); _do.visible_shadow=False
 # housing column two-tone panel + vents + grime streaks (right flat face)
-_mat_panel,_=principled("ColumnPanel",(0.142,0.150,0.160),0.3,0.56); grain(_mat_panel,420,0.25,0.00009,0.46,0.70)
+_mat_panel,_=principled("ColumnPanel",(0.124,0.131,0.141),0.3,0.56); grain(_mat_panel,420,0.25,0.00009,0.46,0.70)
 box("ColumnPanel",(0.275,0.117,0.185),(0.046,0.004,0.085),_mat_panel,0.003)
 box("ColumnPanelLow",(0.275,0.118,0.015),(0.046,0.003,0.055),mat_housing2,0.003)
 for _i in range(6):
@@ -681,6 +681,9 @@ for _hx,_hz in ((0.235,0.262),(0.315,0.262),(0.235,0.108),(0.315,0.108),
 for _pz in (0.128,0.185,0.242):
     box(f"ColumnPanelSeam{_pz}",(0.275,0.1075,_pz),(0.036,0.002,0.0016),mat_rubber,0)
 box("ColumnPanelSeamV",(0.275,0.1075,0.185),(0.0016,0.002,0.068),mat_rubber,0)
+for _pz in (-0.012,0.042):
+    box(f"ColumnLowSeam{_pz}",(0.275,0.1085,_pz),(0.038,0.002,0.0018),mat_rubber,0)
+box("ColumnLowSeamV",(0.275,0.1085,0.015),(0.0018,0.002,0.046),mat_rubber,0)
 box("HousingDoor",(0.215,0.006,0.275),(0.098,0.003,0.052),mat_housing2,0.003)
 box("HousingDoorGroove",(0.215,0.0045,0.275),(0.102,0.0015,0.0016),mat_rubber,0)
 for _hz in (0.238,0.312):
@@ -878,7 +881,7 @@ area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
 area("RimBack",(0.05,0.38,0.34),1.85,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
 area("FillLeft",(-0.45,0.05,0.18),0.20,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
 area("FillFront",(0.28,-0.48,0.24),0.16,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
-area("HousingRake",(-0.38,-0.16,0.32),3.4,0.04,(1.0,0.96,0.90),"RECTANGLE",0.42,target=(0.275,0.12,0.15))
+area("HousingRake",(-0.38,-0.16,0.32),2.7,0.04,(1.0,0.96,0.90),"RECTANGLE",0.42,target=(0.275,0.12,0.15))
 area("BottleDrawerLift",(-0.02,-0.12,0.30),1.55,0.34,(0.97,0.98,1.0),"RECTANGLE",0.16,target=(0.05,0.44,0.09))
 # v11: grazing rim from low back-right rakes across nose bevel; low front fill
 # lifts nose front face only. Both aimed at nose, narrow, weak: no wafer wash.
