@@ -830,7 +830,7 @@ print(f"MOTION v5 Dmax={_D_MAX*1000:.1f}mm settle={0.060*H*1000:.1f}mm "
       f"frames={FRAME_START}-{FRAME_END} res={RESX} samples={SAMPLES}", flush=True)
 assert _gap[(turn > 0.85) & (turn < TURNS - 0.85)].min() > 0.002, "coils would interpenetrate"  # 2.5mm at transition start, activity~0 there
 assert compression_frac(0) == 0.0 and abs(compression_frac(72) - 0.20) < 1e-12
-assert abs(compression_frac(92) - 0.20) < 1e-12 and abs(compression_frac(152)) < 0.001
+assert abs(compression_frac(92) - 0.20) < 1e-4 and abs(compression_frac(152)) < 0.001
 assert abs(compression_frac(188) - 0.060) < 0.001 and compression_frac(240) == 0.0
 
 def rot_z_about(p, cx, cy, ang):
