@@ -17,7 +17,7 @@ def img(n,srgb=True):
     im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; return im
 def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0):
     m=bpy.data.materials.new(name); m.use_nodes=True; nd=m.node_tree.nodes; lk=m.node_tree.links
-    b=nd['Principled BSDF']; b.inputs['Roughness'].default_value=0.72*rough
+    b=nd['Principled BSDF']; b.inputs['Roughness'].default_value=0.72*rough; b.inputs['Emission Strength'].default_value=0.0
     tc=nd.new('ShaderNodeTexCoord'); mp=nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,scale,scale)
     lk.new(tc.outputs['Object'],mp.inputs['Vector'])
     t=nd.new('ShaderNodeTexImage'); t.image=img(f"{tex}_diff_1k.jpg",True); t.extension='REPEAT'
