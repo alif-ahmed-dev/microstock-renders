@@ -3636,7 +3636,8 @@ _c14 = bpy.data.objects.get("Curtain14")
 if _c14 and len(_c14.data.materials):
     _c14.data.materials[0] = _curtain15_mat()
     _cloth15_ok = True
-if False:
+try:
+    raise RuntimeError('skip v15 cloth re-sim')
     _nx, _nz = 72, 80
     _cx, _cy, _zt = -0.31, -0.205, 2.875
     _col_ph = []
