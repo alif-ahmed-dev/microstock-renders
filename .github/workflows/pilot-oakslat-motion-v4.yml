@@ -21,7 +21,7 @@ jobs:
         run: |
           set -o pipefail; mkdir -p out
           for F in 0 90; do
-            RES_X=960 RES_Y=540 SAMPLES=32 THRESH=0.02 FRAME_START=$F FRAME_END=$F OUTDIR=$PWD/out \
+            RES_X=960 RES_Y=540 SAMPLES=64 THRESH=0 FRAME_START=$F FRAME_END=$F OUTDIR=$PWD/out \
             /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-motion-v4/oakslat_motion_v4.py 2>&1 | grep -E "MOTION|DONE|Error|Traceback|Saved"
           done; ls -la out
       - uses: actions/upload-artifact@v5
