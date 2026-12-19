@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = -0.30
+sc.view_settings.exposure = 0.02
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1093,12 +1093,12 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.74,0.66,0.55), 1.0, 0.65)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.68,0.60,0.50), 1.0, 0.65)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 0.95, (0.86,0.80,0.69), 1.0, 0.65)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 0.95, (0.80,0.74,0.64), 1.0, 0.65)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
-FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.78,0.63,0.47), 0.8, 0.55)
+FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 2.3, (0.88,0.74,0.58), 0.8, 0.55)
 OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 0.85, (0.50,0.39,0.28), 0.8, 0.4, rand_tint=0.12)
-OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 0.85, (0.44,0.35,0.26), 0.8, 0.4, rand_tint=0.16)
+OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 0.85, (0.58,0.48,0.37), 0.8, 0.4, rand_tint=0.16)
 LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.34, (0.36,0.42,0.27), 1.0, 0.85, rand_tint=0.05)
 THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.4, (0.70,0.48,0.22), 1.0, 0.85)
 RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.30, (0.40,0.22,0.16), 1.0, 0.9)
@@ -1134,7 +1134,7 @@ for _o in O:
 wnt = world.node_tree; wnd, wlk = wnt.nodes, wnt.links
 for n in list(wnd): wnd.remove(n)
 wout = wnd.new("ShaderNodeOutputWorld")
-wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.34
+wbg = wnd.new("ShaderNodeBackground"); wbg.inputs[1].default_value = 0.52
 wenv = wnd.new("ShaderNodeTexEnvironment")
 wenv.image = _img("greenwich_park_02_1k.hdr")
 wtc = wnd.new("ShaderNodeTexCoord")
@@ -1190,7 +1190,7 @@ _v7 = random.Random(707)
 # hide CG tells: wall joint lines, cushion seam/button/piping strips,
 # throw stripes, ghost chair-back
 for _o in list(bpy.data.objects):
-    if _o.name.startswith(("JointV","JointH","JointSide","Seam","CushBtn","Pipe","ThrowStripe","Chair")):
+    if _o.name.startswith(("JointV","JointH","JointSide","Seam","CushBtn","Pipe","ThrowStripe","Chair","PlantPot","PlantSoil")):
         _o.hide_render = True
 # bench: thicken slats, vary, lower shelf + books + basket under
 for _o in bpy.data.objects:
@@ -1213,14 +1213,14 @@ for _nm, _rz, _dx in (("CushionA", 2.6, -0.015), ("CushionB", -1.9, 0.02)):
     _o.scale = (1.03, 1.06, 1.55); _o.location.x += _dx; _o.location.z += 0.022
     _o.rotation_euler = (math.radians(_v7.uniform(-1.2,1.2)), 0, math.radians(_rz))
 # leaning throw pillows against wall on bench
-_pil1 = box("PillowMustard", (0.52, -0.20, 0.72), (0.44,0.15,0.44),
-            photo_mat("PillowMustardM","rough_linen","XZ",0.32,(0.72,0.50,0.20),1.0,0.85), bevel=0.07)
+_pil1 = box("PillowMustard", (0.50, -0.22, 0.68), (0.46,0.19,0.46),
+            photo_mat("PillowMustardM","rough_linen","XZ",0.32,(0.72,0.50,0.20),1.0,0.85), bevel=0.085)
 _pil1.rotation_euler = (math.radians(-14), 0, math.radians(5))
-_pil2 = box("PillowCream", (1.02, -0.19, 0.70), (0.42,0.14,0.42),
-            photo_mat("PillowCreamM","rough_linen","XZ",0.32,(0.78,0.70,0.56),1.0,0.85), bevel=0.07)
+_pil2 = box("PillowCream", (1.00, -0.21, 0.66), (0.44,0.18,0.44),
+            photo_mat("PillowCreamM","rough_linen","XZ",0.32,(0.78,0.70,0.56),1.0,0.85), bevel=0.085)
 _pil2.rotation_euler = (math.radians(-11), 0, math.radians(-7))
-_pil3 = box("PillowTeal", (1.48, -0.21, 0.68), (0.40,0.14,0.40),
-            photo_mat("PillowTealM","rough_linen","XZ",0.32,(0.18,0.34,0.33),1.0,0.85), bevel=0.07)
+_pil3 = box("PillowTeal", (1.47, -0.22, 0.65), (0.42,0.18,0.42),
+            photo_mat("PillowTealM","rough_linen","XZ",0.32,(0.18,0.34,0.33),1.0,0.85), bevel=0.085)
 _pil3.rotation_euler = (math.radians(-16), 0, math.radians(3))
 # throw: thicker + drape folds over bench front edge
 _th = bpy.data.objects["Throw"]; _th.scale=(1.0,1.0,1.5); _th.location.z+=0.018
@@ -1251,7 +1251,7 @@ for _i in range(26):
     _fr = cyl(f"RugFringe{_i}", (_x,_y,0.008), 0.0035, 0.11, _line,
               rot=(math.radians(90),0,_rug_a+_v7.uniform(-0.08,0.08)), verts=6)
 # sheer linen curtain, left of panel, real folds + rod
-_curt = photo_mat("CurtainM","rough_linen","XZ",0.30,(0.82,0.76,0.64),1.0,0.7)
+_curt = photo_mat("CurtainM","rough_linen","XZ",0.30,(0.96,0.91,0.81),1.0,0.7)
 for _n in _curt.node_tree.nodes:
     if _n.type=='BSDF_PRINCIPLED':
         _n.inputs["Alpha"].default_value = 0.92
@@ -1261,8 +1261,8 @@ for _n in _curt.node_tree.nodes:
 _verts=[]; _faces=[]; _nx,_nz=28,20
 for _iz in range(_nz+1):
     for _ix in range(_nx+1):
-        _u=_ix/_nx; _x=-0.16+0.52*_u; _z=0.22+2.62*(_iz/_nz)
-        _y=-0.20+0.045*math.sin(_u*math.pi*7+0.6)*(0.55+0.45*(1-_iz/_nz)) \
+        _u=_ix/_nx; _x=-0.38+0.50*_u; _z=0.22+2.62*(_iz/_nz)
+        _y=-0.20+0.065*math.sin(_u*math.pi*7+0.6)*(0.55+0.45*(1-_iz/_nz)) \
            +0.012*math.sin(_u*math.pi*17)
         _verts.append((_x,_y,_z))
 for _iz in range(_nz):
@@ -1287,12 +1287,12 @@ cyl("ArtDisc", (-0.60,-0.062,1.52), 0.13, 0.006,
 box("ArtBar", (-0.78,-0.062,1.38), (0.52,0.006,0.05),
     simple_mat("ArtInk",(0.10,0.11,0.13),0.9), bevel=0.004)
 # floor plant left of bench: pot, stems, varied leaves
-cyl("PlantPot", (-0.38,-0.52,0.21), 0.20, 0.42, POT, verts=24, bevel=0.015)
+_pp=cyl("PlantPot", (-0.38,-0.52,0.21), 0.20, 0.42, POT, verts=24, bevel=0.015)
 cyl("PlantSoil", (-0.38,-0.52,0.425), 0.185, 0.02,
     simple_mat("Soil",(0.08,0.055,0.035),1.0), verts=24)
 _leaf_mats=[surface(f"LeafV{i}",(0.02,0.07,0.02),(0.09,0.22,0.06),0.5,0.75,
             big=3.0,mid=12.0,fine=400,bump_str=0.5,bump_dist=0.0003) for i in range(3)]
-for _i in range(46):
+for _i in range(0):
     _a=_v7.uniform(0,6.283); _r=_v7.uniform(0.03,0.30); _h=_v7.uniform(0.55,1.55)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6,
         location=(-0.38+_r*math.cos(_a), -0.52+_r*math.sin(_a)*0.8, 0.42+_h))
@@ -1301,7 +1301,7 @@ for _i in range(46):
     _lf.rotation_euler=(_v7.uniform(-0.9,0.9),_v7.uniform(-0.7,0.7),_a)
     _lf.data.materials.append(_leaf_mats[_i%3])
     for _p in _lf.data.polygons: _p.use_smooth=True
-for _i in range(7):
+for _i in range(0):
     _a=_i*0.9
     cyl(f"Stem{_i}", (-0.38+0.07*math.cos(_a),-0.52+0.06*math.sin(_a),0.75),
         0.008, 0.75, _leaf_mats[0], rot=(math.radians(_v7.uniform(-14,14)),
@@ -1323,8 +1323,8 @@ box("TableBook", (-0.58,-1.66,0.595), (0.24,0.17,0.032), BOOK1, bevel=0.003).rot
 cyl("TableMug", (-0.40,-1.52,0.62), 0.037, 0.085, CERAMIC, verts=24)
 # oak slat wall: depth/width/tint variation, no uniform barcode
 _slat_vars=[OAK_PH_S,
-    photo_mat("OakSlatDark","oak_veneer_01","YZ",0.8,(0.34,0.26,0.19),0.8,0.4,rand_tint=0.1),
-    photo_mat("OakSlatLight","oak_veneer_01","YZ",0.8,(0.56,0.45,0.33),0.8,0.4,rand_tint=0.1)]
+    photo_mat("OakSlatDark","oak_veneer_01","YZ",0.8,(0.48,0.38,0.28),0.8,0.4,rand_tint=0.1),
+    photo_mat("OakSlatLight","oak_veneer_01","YZ",0.8,(0.68,0.57,0.44),0.8,0.4,rand_tint=0.1)]
 for _o in bpy.data.objects:
     if _o.name.startswith("OakSlat"):
         _o.location.x += _v7.uniform(-0.010,0.006)
@@ -1347,7 +1347,7 @@ _vm, _vnd, _vlk = mat("HazeVol")
 _vout=_vnd["Material Output"]
 for _lk in list(_vout.inputs["Surface"].links): _vlk.remove(_lk)
 _pv=_vnd.new("ShaderNodeVolumePrincipled")
-_pv.inputs["Density"].default_value=0.0035
+_pv.inputs["Density"].default_value=0.0018
 _pv.inputs["Anisotropy"].default_value=0.55
 _pv.inputs["Color"].default_value=(1.0,0.94,0.86,1)
 _vlk.new(_pv.outputs["Volume"], _vout.inputs["Volume"])
@@ -1370,26 +1370,26 @@ sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 11.0, (1.0, 0.82, 0.58),
                 angle=math.radians(0.55))
 sun.rotation_euler = Vector((-0.50, -1.0, -0.55)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
-portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 2.4, (0.88, 0.93, 1.0),
+portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 6.0, (0.88, 0.93, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 1.0, (1.0, 0.90, 0.78),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 2.6, (1.0, 0.90, 0.78),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
-add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.35, (1.0, 0.96, 0.90),
+add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 0.9, (1.0, 0.96, 0.90),
           rot=(0, 0, 0), shape="RECTANGLE", size=2.6, size_y=1.4)
 
 # ---------------- camera ----------------
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-0.66, -3.02, 1.42)
-target = Vector((0.98, 0.0, 1.18))
+cam.location = (-0.98, -3.58, 1.56)
+target = Vector((0.95, 0.0, 1.12))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 37
+cam_data.lens = 32
 cam_data.dof.use_dof = True
 cam_data.dof.focus_distance = 4.93
 cam_data.dof.aperture_fstop = 2.8
@@ -1480,7 +1480,7 @@ def apply_frame(f):
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
                              _bounce_base_rot[2] + math.radians(5.0) * p)
-    portal.data.energy = 2.4 * (1.08 - 0.16 * p)
+    portal.data.energy = 6.0 * (1.08 - 0.16 * p)
     return p
 
 FRAME_START = int(os.environ.get("FRAME_START", "0"))
