@@ -450,11 +450,11 @@ for _si,_sz in enumerate((-0.02,0.16,0.34)):
             box(f"StoreBox{_si}_{_x:.2f}",(_x+_bw/2,0.60,_sz+0.008+_bh/2),(_bw/2,0.075,_bh/2),_bm,0.003,rot=(0,0,_drr.uniform(-0.03,0.03)))
             _x+=_bw+0.008
         else:
-            _br=_drr.uniform(0.016,0.028); _bh=_drr.uniform(0.07,0.15)
+            _br=_drr.uniform(0.016,0.028); _bh=_drr.uniform(0.07,0.15); _byy=0.60+_drr.uniform(-0.02,0.02)
             _bm,_=principled(f"ShelfBottle{_si}_{_x:.2f}",_drr.choice(_bottle_cols),0.0,_drr.uniform(0.14,0.32))
-            lathe(f"ShelfBottle{_si}_{_x:.2f}",(_x+_br,0.60+_drr.uniform(-0.02,0.02),_sz+0.008),bottle_profile(_br,_bh),_bm,36)
-            cyl(f"ShelfCap{_si}_{_x:.2f}",(_x+_br,0.60,_sz+0.008+_bh+0.007),_br*0.50,0.018,mat_rubber,20,0.002)
-            _slo=cyl(f"ShelfLabel{_si}_{_x:.2f}",(_x+_br,0.60,_sz+0.008+_bh*0.38),_br*1.012,_bh*0.46,bottle_label_mat(_si+int(_x*40)),36,0)
+            lathe(f"ShelfBottle{_si}_{_x:.2f}",(_x+_br,_byy,_sz+0.008),bottle_profile(_br,_bh),_bm,36)
+            cyl(f"ShelfCap{_si}_{_x:.2f}",(_x+_br,_byy,_sz+0.008+_bh+0.007),_br*0.50,0.018,mat_rubber,20,0.002)
+            _slo=cyl(f"ShelfLabel{_si}_{_x:.2f}",(_x+_br,_byy,_sz+0.008+_bh*0.38),_br*1.04,_bh*0.58,bottle_label_mat(_si+int(_x*40)),36,0)
             _slo.rotation_euler=(0,0,-0.38+_drr.uniform(-0.45,0.45))
             _x+=_br*2+_drr.uniform(0.006,0.03)
 # warm desk lamp right-back (practical light, colour contrast)
@@ -518,17 +518,18 @@ for _bi,(_bx,_bh,_br,_bc) in enumerate(((-0.02,0.11,0.024,(0.16,0.085,0.03)),(0.
     if "Coat Weight" in _bb.inputs: _bb.inputs["Coat Weight"].default_value=0.65; _bb.inputs["Coat Roughness"].default_value=0.20
     grain(_bm,320,0.18,0.00007,0.10,0.30)
     _tilt=_drr.uniform(-0.012,0.012)
-    _bo=lathe(f"BenchBottle{_bx}",(_bx,0.44+_drr.uniform(-0.006,0.006),0.04),bottle_profile(_br,_bh),_bm,48)
+    _by=0.44+_drr.uniform(-0.006,0.006)
+    _bo=lathe(f"BenchBottle{_bx}",(_bx,_by,0.04),bottle_profile(_br,_bh),_bm,48)
     _bo.rotation_euler=(_tilt,0,_drr.uniform(0,6.28))
-    cyl(f"BenchLiquid{_bx}",(_bx,0.44,0.04+_bh*0.30),_br*0.965,_bh*0.56,
+    cyl(f"BenchLiquid{_bx}",(_bx,_by,0.04+_bh*0.30),_br*0.965,_bh*0.56,
         principled(f"Liquid{_bx}",tuple(c*0.4 for c in _bc),0.0,0.35)[0],36,0)
     _capm,_=principled(f"BenchCap{_bx}",_drr.choice([(0.10,0.10,0.11),(0.16,0.05,0.04),(0.05,0.09,0.14),(0.13,0.11,0.05)]),0.0,0.55)
-    cyl(f"BenchBottleCap{_bx}",(_bx,0.44,0.04+_bh+0.007),_br*0.50,0.018,_capm,28,0.002)
+    cyl(f"BenchBottleCap{_bx}",(_bx,_by,0.04+_bh+0.007),_br*0.50,0.018,_capm,28,0.002)
     for _ki in range(18):
         _ka=_ki/18*2*math.pi
-        box(f"CapKnurl{_bx}_{_ki}",(_bx+_br*0.51*math.cos(_ka),0.44+_br*0.51*math.sin(_ka),0.04+_bh+0.007),
+        box(f"CapKnurl{_bx}_{_ki}",(_bx+_br*0.51*math.cos(_ka),_by+_br*0.51*math.sin(_ka),0.04+_bh+0.007),
             (0.0011,0.0011,0.0075),_capm,0.0003,rot=(0,0,_ka))
-    _lo2=cyl(f"BenchBottleLabel{_bx}",(_bx,0.44,0.04+_bh*0.38),_br*1.035,_bh*0.60,bottle_label_mat(_bi),48,0)
+    _lo2=cyl(f"BenchBottleLabel{_bx}",(_bx,_by,0.04+_bh*0.38),_br*1.04,_bh*0.60,bottle_label_mat(_bi),48,0)
     _lo2.rotation_euler=(0,0,-0.38+_drr.uniform(-0.14,0.14))
 # ---- v8 depth: wall panel seams, conduit, second rack, shelf brackets ----
 for _px in (-0.52,-0.18,0.16,0.50):  # cleanroom wall panel seams
@@ -646,7 +647,7 @@ for _i in range(20):
     _do=bpy.context.object; _do.name=f"XYPlateDust{_i}"; _do.scale=(1,1,0.25)
     _do.data.materials.append(_mat_dust); _do.visible_shadow=False
 # housing column two-tone panel + vents + grime streaks (right flat face)
-_mat_panel,_=principled("ColumnPanel",(0.175,0.184,0.194),0.3,0.54); grain(_mat_panel,420,0.25,0.00009,0.46,0.70)
+_mat_panel,_=principled("ColumnPanel",(0.142,0.150,0.160),0.3,0.56); grain(_mat_panel,420,0.25,0.00009,0.46,0.70)
 box("ColumnPanel",(0.275,0.117,0.185),(0.046,0.004,0.085),_mat_panel,0.003)
 box("ColumnPanelLow",(0.275,0.118,0.015),(0.046,0.003,0.055),mat_housing2,0.003)
 for _i in range(6):
@@ -677,6 +678,9 @@ box("ColumnStepLow",(0.275,0.1135,0.015),(0.038,0.004,0.046),_mat_panel,0.003)
 for _hx,_hz in ((0.235,0.262),(0.315,0.262),(0.235,0.108),(0.315,0.108),
                 (0.240,-0.028),(0.310,-0.028)):
     cyl(f"ColumnBolt{_hx}_{_hz}",(_hx,0.108,_hz),0.0034,0.003,mat_steel,6,0.0004).rotation_euler=(math.radians(90),0,0)
+for _pz in (0.128,0.185,0.242):
+    box(f"ColumnPanelSeam{_pz}",(0.275,0.1075,_pz),(0.036,0.002,0.0016),mat_rubber,0)
+box("ColumnPanelSeamV",(0.275,0.1075,0.185),(0.0016,0.002,0.068),mat_rubber,0)
 box("HousingDoor",(0.215,0.006,0.275),(0.098,0.003,0.052),mat_housing2,0.003)
 box("HousingDoorGroove",(0.215,0.0045,0.275),(0.102,0.0015,0.0016),mat_rubber,0)
 for _hz in (0.238,0.312):
@@ -720,7 +724,13 @@ for _fn,_dest,_cs in (("alu_plate_diffuse.png","Base Color","sRGB"),
     _xt.image=bpy.data.images.load(os.path.join(HERE,"tex",_fn))
     _xt.image.colorspace_settings.name=_cs; _xt.extension="CLIP"
     _xnt.links.new(_xtc.outputs["UV"],_xt.inputs["Vector"])
-    _xnt.links.new(_xt.outputs["Color"],_xb.inputs[_dest])
+    if _dest=="Base Color":
+        _xmul=_xnt.nodes.new("ShaderNodeMixRGB"); _xmul.blend_type="MULTIPLY"
+        _xmul.inputs[0].default_value=1.0; _xmul.inputs[2].default_value=(0.78,0.80,0.84,1)
+        _xnt.links.new(_xt.outputs["Color"],_xmul.inputs[1])
+        _xnt.links.new(_xmul.outputs[0],_xb.inputs[_dest])
+    else:
+        _xnt.links.new(_xt.outputs["Color"],_xb.inputs[_dest])
 _xh=_xnt.nodes.new("ShaderNodeTexImage")
 _xh.image=bpy.data.images.load(os.path.join(HERE,"tex","alu_plate_height.png"))
 _xh.image.colorspace_settings.name="Non-Color"; _xh.extension="CLIP"
@@ -765,14 +775,14 @@ for _i in range(12):  # chuck rim screws with sockets
     cyl(f"ChuckSocket{_i}",(0.045+0.1635*math.cos(_a),0.030+0.1635*math.sin(_a),0.0003),0.0013,0.0008,mat_rubber,6,0)
 for _gz in (-0.0085,-0.0185):  # v10 chuck side groove rings
     torus(f"ChuckSideGroove{_gz}",(0.045,0.030,_gz),0.1678,0.00085,mat_chuck_ring)
-_mat_chuckscuff,_=principled("ChuckSideScuff",(0.34,0.345,0.35),0.95,0.30)
-for _i in range(64):  # side scuffs/wear streaks, denser on camera arc
+_mat_chuckscuff,_=principled("ChuckSideScuff",(0.25,0.255,0.26),0.95,0.34)
+for _i in range(34):  # side scuffs/wear streaks, denser on camera arc
     _a=_drr.uniform(math.radians(165),math.radians(375))
     _sz=_drr.uniform(-0.025,-0.0035)
     box(f"ChuckSideScuff{_i}",(0.045+0.1683*math.cos(_a),0.030+0.1683*math.sin(_a),_sz),
-        (_drr.uniform(0.006,0.034),0.00035,_drr.uniform(0.0004,0.0011)),
+        (_drr.uniform(0.005,0.020),0.0003,_drr.uniform(0.0003,0.0007)),
         _mat_chuckscuff if _i%3 else mat_rubber,0,rot=(0,0,_a+math.pi/2+_drr.uniform(-0.06,0.06)))
-for _i in range(18):  # vertical drip/grime streaks on chuck side
+for _i in range(10):  # vertical drip/grime streaks on chuck side
     _a=_drr.uniform(math.radians(180),math.radians(360))
     box(f"ChuckSideDrip{_i}",(0.045+0.1683*math.cos(_a),0.030+0.1683*math.sin(_a),-0.016),
         (0.0009,0.00035,0.010),mat_rubber,0,rot=(0,0,_a+math.pi/2))
@@ -868,8 +878,8 @@ area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
 area("RimBack",(0.05,0.38,0.34),1.85,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
 area("FillLeft",(-0.45,0.05,0.18),0.20,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
 area("FillFront",(0.28,-0.48,0.24),0.16,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
-area("HousingRake",(-0.10,-0.30,0.34),2.6,0.05,(1.0,0.96,0.90),"RECTANGLE",0.42,target=(0.275,0.12,0.15))
-area("BottleDrawerLift",(-0.02,-0.12,0.30),1.15,0.34,(0.97,0.98,1.0),"RECTANGLE",0.16,target=(0.05,0.44,0.09))
+area("HousingRake",(-0.38,-0.16,0.32),3.4,0.04,(1.0,0.96,0.90),"RECTANGLE",0.42,target=(0.275,0.12,0.15))
+area("BottleDrawerLift",(-0.02,-0.12,0.30),1.55,0.34,(0.97,0.98,1.0),"RECTANGLE",0.16,target=(0.05,0.44,0.09))
 # v11: grazing rim from low back-right rakes across nose bevel; low front fill
 # lifts nose front face only. Both aimed at nose, narrow, weak: no wafer wash.
 area("NoseRimGrazing",(0.40,0.20,0.060),0.65,0.022,(0.88,0.94,1.0),"RECTANGLE",0.20,target=(OX,OY,0.032))
