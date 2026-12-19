@@ -1,0 +1,17 @@
+name: pilot-oakslat-still-v5
+on: {workflow_dispatch: {}}
+jobs:
+  still:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+      - run: |
+          set -o pipefail; mkdir -p out
+          RES_X=1280 RES_Y=720 SAMPLES=48 THRESH=0.02 FRAME_START=0 FRAME_END=0 OUTDIR=$PWD/out /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-still-v5/oakslat_still_v5.py 2>&1 | grep -E "DONE|Error|Traceback|Saved"
+          ls -la out
+      - uses: actions/upload-artifact@v5
+        with: {name: oakslat-still-v5, path: out/f_*.png, retention-days: 7}
