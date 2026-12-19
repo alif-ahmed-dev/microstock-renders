@@ -1845,7 +1845,7 @@ for _o in list(bpy.data.objects):
             not _o.name.startswith("CurtainRod"):
         _o.hide_render = True
 
-def _matte(m, rough=0.98, sheen=0.35, tint=(0.5,0.45,0.4)):
+def _matte(m, rough=0.98, sheen=0.08, tint=(0.5,0.45,0.4)):
     nd, lk = m.node_tree.nodes, m.node_tree.links
     b = bsdf(nd)
     for _lk in list(b.inputs["Roughness"].links):
@@ -1882,8 +1882,8 @@ def _soft10(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
         pinch = max(0.0, (abs(x) + abs(z) - 1.45)) * 0.16
         v.co.x *= (1 - pinch*0.55); v.co.z *= (1 - pinch*0.55)
         # strong asymmetric wrinkle (was 9mm, now ~28mm peak)
-        w = (0.020*math.sin(2.6*x + ph[0])*math.sin(2.1*z + ph[1])
-             + 0.013*math.sin(4.7*z + ph[2] + 1.9*x)
+        w = (0.013*math.sin(2.6*x + ph[0])*math.sin(2.1*z + ph[1])
+             + 0.009*math.sin(4.7*z + ph[2] + 1.9*x)
              + 0.008*math.sin(6.3*x + ph[3])*math.cos(3.6*y + ph[4]))
         edge = max(0.0, (1-x*x)*(1-z*z))
         v.co.y += w * (0.3 + 0.7*edge) * (1 if y >= 0 else -1)
@@ -1917,8 +1917,8 @@ def _soft10(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
     return o
 
 # seat cushions: rough linen, visible weave normal, deep sag
-_seatA10 = _fab10("Seat10Olive", "linen_beige", "XY", 0.14, (0.055, 0.150, 0.028), 1.5)
-_seatB10 = _fab10("Seat10Rust", "linen_beige", "XY", 0.14, (0.27, 0.072, 0.018), 1.5)
+_seatA10 = _fab10("Seat10Olive", "linen_beige", "XY", 0.14, (0.035, 0.100, 0.020), 1.5)
+_seatB10 = _fab10("Seat10Rust", "linen_beige", "XY", 0.14, (0.17, 0.045, 0.012), 1.5)
 _soft10("Seat10A", (0.60, BENCH_Y-0.008, BENCH_H+0.072), (0.53, 0.43, 0.155),
         _seatA10, (math.radians(1.6), math.radians(-1.2), math.radians(3.6)),
         111, sag=0.062, flop=0.07)
@@ -1934,19 +1934,19 @@ _piping("Seat10BPipe", (1.145, BENCH_Y+0.010, BENCH_H+0.064), 0.495, 0.395,
         _fab10("Pipe10Rust", "linen_beige", "XY", 0.14, (0.14, 0.045, 0.015)),
         plane="XY", r=0.009)
 # back pillows: wool boucle (visible loop grain), dented, uneven lean
-_pilA10 = _fab10("Pil10Ochre", "linen_beige", "XZ", 0.14, (0.44, 0.19, 0.028), 1.7)
-_pilB10 = _fab10("Pil10Teal", "linen_beige", "XZ", 0.14, (0.014, 0.155, 0.135), 1.7)
-_pilC10 = _fab10("Pil10Clay", "linen_beige", "XZ", 0.14, (0.31, 0.105, 0.032), 1.5)
+_pilA10 = _fab10("Pil10Ochre", "linen_beige", "XZ", 0.14, (0.30, 0.115, 0.012), 1.7)
+_pilB10 = _fab10("Pil10Teal", "linen_beige", "XZ", 0.14, (0.010, 0.105, 0.090), 1.7)
+_pilC10 = _fab10("Pil10Clay", "linen_beige", "XZ", 0.14, (0.21, 0.070, 0.020), 1.5)
 _soft10("Pil10A", (0.545, -0.262, 0.715), (0.48, 0.175, 0.46), _pilA10,
         (math.radians(-17), math.radians(6), math.radians(9)), 131,
-        dent=0.068, flop=0.085)
+        dent=0.042, flop=0.085)
 _piping("Pil10APipe", (0.545, -0.270, 0.715), 0.455, 0.435,
         (math.radians(-17), math.radians(6), math.radians(9)),
         _fab10("Pil10OchreP", "linen_beige", "XZ", 0.14, (0.24, 0.11, 0.02)),
         r=0.009)
 _soft10("Pil10B", (1.365, -0.272, 0.695), (0.47, 0.165, 0.45), _pilB10,
         (math.radians(-13), math.radians(-7), math.radians(-11)), 147,
-        dent=0.060, flop=0.075)
+        dent=0.038, flop=0.075)
 _piping("Pil10BPipe", (1.365, -0.280, 0.695), 0.445, 0.425,
         (math.radians(-13), math.radians(-7), math.radians(-11)),
         _fab10("Pil10TealP", "linen_beige", "XZ", 0.14, (0.012, 0.10, 0.09)),
@@ -1962,7 +1962,7 @@ for _iz in range(_nz+1):
         _x = 0.30 + 0.46*_u + 0.02*math.sin(_v*5.0)
         if _v < 0.42:
             _y = -0.60 + 0.34*(_v/0.42)
-            _z = 0.548 + 0.020*math.sin(_u*17+_v*9) + 0.010*math.sin(_u*31)
+            _z = 0.548 + 0.010*math.sin(_u*17+_v*9) + 0.005*math.sin(_u*31)
         else:
             _t = (_v-0.42)/0.58
             _y = -0.26 - 0.10*_t + 0.034*math.sin(_u*math.pi*5.3+0.8)*(0.3+0.7*_t)
@@ -1974,10 +1974,10 @@ for _iz in range(_nz):
 _me = bpy.data.meshes.new("Throw10"); _me.from_pydata(_verts, [], _faces); _me.update()
 _td = bpy.data.objects.new("Throw10", _me); bpy.context.collection.objects.link(_td)
 _td.data.materials.append(_fab10("Throw10M", "linen_beige", "XY", 0.14,
-                                 (0.58, 0.42, 0.20), 1.6))
+                                 (0.42, 0.28, 0.12), 1.6))
 for _p in _td.data.polygons:
     _p.use_smooth = True
-_sol = _td.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.010
+_sol = _td.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.016
 
 # --- flat print art: generated paper-grain print, real frame bars ---
 import numpy as _np
@@ -2005,11 +2005,11 @@ def _print_image(name, seed, sky, hill1, hill2, sun_c):
     img *= (1 + 0.045*streak[None, :, None] + rng.normal(0, 0.028, (H, W, 1)))
     img *= (1 - 0.10*(((u-0.5)**2 + (v-0.5)**2)*2))[..., None]
     im = bpy.data.images.new(name, W, H, alpha=False)
+    im.colorspace_settings.name = "sRGB"
     px = _np.ones((H, W, 4), _np.float32)
     px[:, :, :3] = _np.clip(img, 0, 1)
     im.pixels = px.ravel().tolist()
-    im.colorspace_settings.name = "sRGB"
-    im.pack()
+    im.update()
     return im
 
 def _print_mat(name, seed, sky, h1, h2, sun_c):
@@ -2153,8 +2153,8 @@ for _p in _co.data.polygons:
 _sol = _co.modifiers.new("sol", "SOLIDIFY"); _sol.thickness = 0.0035
 
 # --- slippers: tan suede, insole, strap arc, toe upturn, worn asymmetry ---
-_suede = _fab10("Slipper10M", "linen_beige", "XY", 0.14, (0.30, 0.15, 0.06), 1.4)
-_insole = _fab10("Insole10M", "linen_beige", "XY", 0.25, (0.45, 0.32, 0.19), 1.0)
+_suede = _fab10("Slipper10M", "linen_beige", "XY", 0.14, (0.20, 0.09, 0.035), 1.4)
+_insole = _fab10("Insole10M", "linen_beige", "XY", 0.25, (0.38, 0.26, 0.15), 1.0)
 for _i, (_sx, _sy, _rz, _lift) in enumerate([(0.70, -0.80, 16, 0.0),
                                              (0.92, -0.86, -11, 0.012)]):
     _sole = _soft10(f"Slip10Sole{_i}", (_sx, _sy, 0.020+_lift),
@@ -2164,18 +2164,13 @@ for _i, (_sx, _sy, _rz, _lift) in enumerate([(0.70, -0.80, 16, 0.0),
     _in = box(f"Slip10In{_i}", (_sx, _sy+0.012, 0.037+_lift),
               (0.082, 0.24, 0.006), _insole, bevel=0.003)
     _in.rotation_euler = (math.radians(-3), 0, math.radians(_rz))
-    bpy.ops.mesh.primitive_torus_add(
-        major_radius=0.047, minor_radius=0.016, major_segments=20,
-        minor_segments=8,
-        location=(_sx-0.045*math.sin(math.radians(_rz)),
-                  _sy-0.062, 0.040+_lift),
-        rotation=(math.radians(90), 0, math.radians(_rz)))
-    _st = bpy.context.object; _st.name = f"Slip10Strap{_i}"
-    _st.scale = (1.0, 0.62, 1.35)
-    _st.data.materials.append(_suede)
+    _soft10(f"Slip10Strap{_i}", (_sx-0.045*math.sin(math.radians(_rz)),
+            _sy-0.058, 0.048+_lift), (0.098, 0.075, 0.038), _suede,
+            (math.radians(-14), 0, math.radians(_rz)), 301+_i,
+            dent=0.010, flop=0.015)
 # folded cloth on lower shelf, soft not slab
 _soft10("Shelf10Cloth", (1.08, BENCH_Y+0.01, 0.185), (0.34, 0.26, 0.095),
-        _fab10("Cloth10", "linen_beige", "XY", 0.14, (0.34, 0.22, 0.11), 1.5),
+        _fab10("Cloth10", "linen_beige", "XY", 0.14, (0.24, 0.14, 0.06), 1.5),
         (0, 0, math.radians(-7)), 211, sag=0.03, flop=0.04)
 print("V10 still override done")
 
