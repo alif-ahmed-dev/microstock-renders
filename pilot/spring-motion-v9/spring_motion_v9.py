@@ -138,18 +138,25 @@ _matte9 = np.clip((_blotch9(12, 44, 11) + 0.05) * 1.35, 0, 1)  # matte oxide/dus
 _ox9 = np.clip((_blotch9(20, 70, 7) - 0.38) * 1.9, 0, 1)     # brown oxidation
 _scr_pol = np.zeros((SH, SW), np.float32)   # bright polished longitudinal scratches
 _scr_gouge = np.zeros((SH, SW), np.float32) # dark rough gouges
-for _ in range(520):
-    _y = int(_rng9.integers(0, SH)); _x = int(_rng9.integers(0, SW - 200))
-    _ln = int(_rng9.integers(30, 760)); _v = float(_rng9.uniform(0.15, 0.65))
-    _tgt = _scr_pol if _rng9.random() < 0.62 else _scr_gouge
-    _tgt[_y, _x:_x + _ln] += _v
-    if _rng9.random() < 0.4 and _y + 1 < SH:
-        _tgt[_y + 1, _x:_x + _ln] += _v * 0.55
+for _ in range(460):
+    # iter4: short, dashed, slightly wandering marks (was 30-760px straight
+    # 1px lines = the longitudinal streaking seen in tight crops)
+    _y = int(_rng9.integers(2, SH - 3)); _x = int(_rng9.integers(0, SW - 220))
+    _ln = int(_rng9.integers(14, 190)); _v = float(_rng9.uniform(0.12, 0.48))
+    _tgt = _scr_pol if _rng9.random() < 0.55 else _scr_gouge
+    _drift = float(_rng9.uniform(-2.2, 2.2))
+    _pos = 0
+    while _pos < _ln:
+        _seg = int(_rng9.integers(6, 34)); _gap = int(_rng9.integers(3, 22))
+        _yy = int(np.clip(_y + _drift * (_pos + _seg / 2) / _ln, 0, SH - 2))
+        _fade = 0.55 + 0.45 * math.sin(math.pi * min(1.0, (_pos + _seg / 2) / _ln))
+        _tgt[_yy:_yy + 2, _x + _pos:_x + _pos + _seg] += _v * _fade * np.array([[1.0], [0.55]], np.float32)
+        _pos += _seg + _gap
 _circ9 = np.zeros((SH, SW), np.float32)     # circumferential scuffs (handling/tool marks)
-for _ in range(650):
-    _x = int(_rng9.integers(0, SW)); _y = int(_rng9.integers(0, SH - 60))
-    _ln = int(_rng9.integers(10, 110))
-    _circ9[_y:_y + _ln, _x] += float(_rng9.uniform(0.08, 0.34))
+for _ in range(980):
+    _x = int(_rng9.integers(0, SW - 2)); _y = int(_rng9.integers(0, SH - 160))
+    _ln = int(_rng9.integers(14, 150))
+    _circ9[_y:_y + _ln, _x:_x + 2] += float(_rng9.uniform(0.10, 0.42)) * np.array([1.0, 0.5], np.float32)
 _contact9 = np.zeros((SH, SW), np.float32)  # coil-contact rub bands top/bottom of wire
 _rows9 = np.linspace(0, 1, SH, dtype=np.float32)[:, None]
 _band9 = np.exp(-((_rows9 - 0.25) / 0.10) ** 2) + np.exp(-((_rows9 - 0.75) / 0.10) ** 2)
@@ -167,7 +174,7 @@ _pit9 = np.clip(blur(_pit9, 1), 0, 1)
 _grain9 = blur(_rng9.standard_normal((SH, SW)).astype(np.float32), 1)
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
                      - 0.48 * _rub9 - 0.36 * _oil9 + 0.34 * _matte9
-                     - 0.38 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
+                     - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
                      + 0.38 * _pit9 + 0.05 * _grain9, 0.13, 0.93)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
@@ -175,7 +182,7 @@ _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
                       + 0.16 * np.clip(_scr_pol, 0, 1) + 0.05 * _grain9, 0, 1)
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
-_bright9 = np.clip(_rub9 * 0.75 + np.clip(_scr_pol, 0, 1) * 0.8
+_bright9 = np.clip(_rub9 * 0.75 + np.clip(_scr_pol, 0, 1) * 0.52
                    + np.clip(_contact9, 0, 1) * 0.65 + np.clip(_circ9, 0, 1) * 0.4, 0, 1)
 _dark9 = np.array([0.26, 0.275, 0.295], np.float32)
 _lite9 = np.array([0.66, 0.67, 0.68], np.float32)
@@ -277,16 +284,16 @@ for _t9 in (tcol, trgh, tbmp): L.new(tc.outputs['UV'], _t9.inputs['Vector'])
 L.new(tcol.outputs['Color'], bsdf.inputs['Base Color'])
 L.new(trgh.outputs['Color'], bsdf.inputs['Roughness'])
 bsdf.inputs['Metallic'].default_value = 0.88
-try: bsdf.inputs['Anisotropic'].default_value = 0.18
+try: bsdf.inputs['Anisotropic'].default_value = 0.07
 except Exception: pass
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00055
 L.new(tbmp.outputs['Color'], bump.inputs['Height'])
 # v9 mid-scale (mm) + fine scale noise bump: highlight edge wobbles like worn wire
-_nzm = N.new('ShaderNodeTexNoise'); _nzm.inputs['Scale'].default_value = 240; _nzm.inputs['Detail'].default_value = 5; _nzm.inputs['Roughness'].default_value = 0.9
+_nzm = N.new('ShaderNodeTexNoise'); _nzm.inputs['Scale'].default_value = 165; _nzm.inputs['Detail'].default_value = 5; _nzm.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nzm.inputs['Vector'])
-_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 0.85; _bpm.inputs['Distance'].default_value = 0.00045
+_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 1.0; _bpm.inputs['Distance'].default_value = 0.00045
 L.new(_nzm.outputs['Fac'], _bpm.inputs['Height']); L.new(bump.outputs['Normal'], _bpm.inputs['Normal'])
-_nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1050; _nz.inputs['Detail'].default_value = 5; _nz.inputs['Roughness'].default_value = 0.9
+_nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 760; _nz.inputs['Detail'].default_value = 5; _nz.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nz.inputs['Vector'])
 _bp2 = N.new('ShaderNodeBump'); _bp2.inputs['Strength'].default_value = 0.95; _bp2.inputs['Distance'].default_value = 0.00026
 L.new(_nz.outputs['Fac'], _bp2.inputs['Height']); L.new(_bpm.outputs['Normal'], _bp2.inputs['Normal'])
@@ -305,7 +312,7 @@ ring2 = np.sin(2*math.pi*gx/23.0 + 1.7)
 tang_streak = blur(np.random.randn(128, 16).astype(np.float32), 2)
 tang_streak = np.kron(tang_streak, np.ones((GH//128, GW//16), np.float32))[:GH, :GW]
 tang_streak = blur(tang_streak, 5)
-g_lum = 0.375 + 0.034*ring + 0.016*ring2 + 0.028*np.clip(tang_streak, -1, 1) \
+g_lum = 0.43 + 0.038*ring + 0.016*ring2 + 0.028*np.clip(tang_streak, -1, 1) \
         + 0.012*np.random.randn(GH, GW).astype(np.float32)
 ground_col_img = save_img("ground_col", np.clip(g_lum[..., None]*np.array([0.96, 1.0, 1.06], np.float32), 0, 1))
 g_rgh = np.clip(0.34 + 0.075*ring + 0.05*np.clip(tang_streak, -1, 1), 0.16, 0.62)
@@ -436,9 +443,9 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(wn.outputs['Fac'], wmix.inputs[0]); L.new(wmul.outputs[0], wmix.inputs[1])
         wramp = N.new('ShaderNodeValToRGB')
         wramp.color_ramp.elements[0].position = 0.50
-        wramp.color_ramp.elements[0].color = (0.20, 0.195, 0.185, 1)
+        wramp.color_ramp.elements[0].color = (0.36, 0.35, 0.33, 1)
         wramp.color_ramp.elements[1].position = 0.90
-        wramp.color_ramp.elements[1].color = (0.94, 0.92, 0.88, 1)
+        wramp.color_ramp.elements[1].color = (1.02, 1.0, 0.96, 1)
         L.new(wmix.outputs[0], wramp.inputs['Fac'])
         base_src = b.inputs['Base Color'].links[0].from_socket
         L.remove(b.inputs['Base Color'].links[0])
@@ -454,8 +461,8 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         if b.inputs['Roughness'].links:
             L.remove(b.inputs['Roughness'].links[0])
         L.new(rramp.outputs['Color'], b.inputs['Roughness'])
-        wbp = N.new('ShaderNodeBump'); wbp.inputs['Strength'].default_value = 0.65
-        wbp.inputs['Distance'].default_value = 0.00045
+        wbp = N.new('ShaderNodeBump'); wbp.inputs['Strength'].default_value = 0.95
+        wbp.inputs['Distance'].default_value = 0.00075
         L.new(wn2.outputs['Fac'], wbp.inputs['Height'])
         if b.inputs['Normal'].links:
             n_src = b.inputs['Normal'].links[0].from_socket
@@ -475,7 +482,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=1.25, tint=(0.315,0.29,0.255), rough_mul=1.18, metal=0.32, rot=0.03, grunge=0.68)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=1.25, tint=(0.43,0.40,0.36), rough_mul=1.10, metal=0.38, rot=0.03, grunge=0.52)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -509,7 +516,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.066,0.069,0.074), rough_mul=1.45, metal=0.32, offset=(0.13,0.29), rot=0.83, grunge=0.97, normal_strength=0.12, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.125,0.128,0.135), rough_mul=1.20, metal=0.46, offset=(0.13,0.29), rot=0.83, grunge=0.80, normal_strength=0.30, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -522,7 +529,7 @@ for _ in range(1100):
     x, y = random.randrange(ZW), random.randrange(ZH)
     ln = random.randint(6, 95)
     ang = random.gauss(0, 0.35) + random.choice([0, 0, 0, 1.57, -0.8, 0.7])
-    v = random.uniform(0.10, 0.42) * random.choice([1, 1, 1, -0.75])
+    v = random.uniform(0.16, 0.58) * random.choice([1, 1, 1, -0.85])
     for s2 in range(ln):
         xx2, yy2 = int(x + s2*math.cos(ang)), int(y + s2*math.sin(ang))
         if 0 <= xx2 < ZW and 0 <= yy2 < ZH:
@@ -535,17 +542,24 @@ for _ in range(46):  # short rotational arc scratches (washer spin marks)
         xx2, yy2 = int(cx+rad*math.cos(ang)), int(cy+rad*math.sin(ang))
         if 0 <= xx2 < ZW and 0 <= yy2 < ZH:
             z_scr[yy2, xx2] += random.uniform(0.10, 0.26)
-z_lum = np.clip(0.26 + 0.035*np.clip(z_mottle, -1, 1) + z_scr*0.55, 0.08, 0.85)
-zinc_col_img = save_img("zinc_col", np.clip(z_lum[..., None]*np.array([0.97, 1.0, 1.04], np.float32), 0, 1))
-z_rgh = np.clip(0.59 - np.clip(z_scr, 0, 1)*0.20 + np.clip(-z_scr, 0, 1)*0.16 + 0.06*np.clip(z_mottle, -1, 1), 0.20, 0.78)
+z_grime = blur(np.random.randn(24, 48).astype(np.float32), 2)
+z_grime = np.kron(z_grime, np.ones((ZH//24, ZW//48), np.float32))[:ZH, :ZW]; z_grime = blur(z_grime, 9)
+z_grime = np.clip((z_grime - 0.12) * 1.5, 0, 1)          # dark handling grime fields
+z_rust = np.clip(blur((np.random.rand(ZH, ZW) > 0.9986).astype(np.float32), 1) * 2.2, 0, 1)
+z_lum = np.clip(0.27 + 0.045*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.13, 0.06, 0.88)
+_zcol = z_lum[..., None]*np.array([0.97, 1.0, 1.04], np.float32)
+_zcol = _zcol*(1-z_rust[..., None]*0.55) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.55
+zinc_col_img = save_img("zinc_col", np.clip(_zcol, 0, 1))
+z_rgh = np.clip(0.60 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 0.08*np.clip(z_mottle, -1, 1) + z_grime*0.22 + z_rust*0.25, 0.18, 0.88)
 zinc_rgh_img = save_img("zinc_rgh", np.repeat(z_rgh[..., None], 3, 2))
 m, N, L = mat("ZincScratched"); _b = principled(N)
-_tc = N.new('ShaderNodeTexCoord')
+_tc = N.new('ShaderNodeTexCoord'); _mp = N.new('ShaderNodeMapping')
+_mp.inputs['Scale'].default_value = (2.6, 1.9, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])
 _t1 = tex_node(N, L, zinc_col_img); _t2 = tex_node(N, L, zinc_rgh_img, False)
-L.new(_tc.outputs['UV'], _t1.inputs['Vector']); L.new(_tc.outputs['UV'], _t2.inputs['Vector'])
+L.new(_mp.outputs['Vector'], _t1.inputs['Vector']); L.new(_mp.outputs['Vector'], _t2.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
 _b.inputs['Metallic'].default_value = 0.95
-_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.5; _bp.inputs['Distance'].default_value = 0.00015
+_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.85; _bp.inputs['Distance'].default_value = 0.00022
 L.new(_t2.outputs['Color'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 zinc_mat = m
 # v11 chamfer/edge-wear zinc: same scratch field, worn brighter,
@@ -557,9 +571,10 @@ chamfer_rgh_img = save_img('chamfer_rgh', np.repeat(_ch_rgh[..., None], 3, 2))
 _ch_bmp = np.clip(0.55 + z_scr*0.85 + 0.10*np.clip(z_mottle, -1, 1), 0, 1)
 chamfer_bmp_img = save_img('chamfer_bmp', np.repeat(_ch_bmp[..., None], 3, 2))
 m, N, L = mat('ZincChamfer'); _b = principled(N)
-_tc = N.new('ShaderNodeTexCoord')
+_tc = N.new('ShaderNodeTexCoord'); _mp = N.new('ShaderNodeMapping')
+_mp.inputs['Scale'].default_value = (2.6, 1.9, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])
 _t1 = tex_node(N, L, chamfer_col_img); _t2 = tex_node(N, L, chamfer_rgh_img, False); _t3 = tex_node(N, L, chamfer_bmp_img, False)
-for _t in (_t1, _t2, _t3): L.new(_tc.outputs['UV'], _t.inputs['Vector'])
+for _t in (_t1, _t2, _t3): L.new(_mp.outputs['Vector'], _t.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
 _b.inputs['Metallic'].default_value = 0.95
 _bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.95; _bp.inputs['Distance'].default_value = 0.00018
@@ -578,13 +593,13 @@ streak = np.kron(streak, np.ones((PH//16, PW//128), np.float32))[:PH, :PW]; stre
 chip_n = blur(np.random.randn(128, 128).astype(np.float32), 1)
 chip_n = np.kron(chip_n, np.ones((4, 4), np.float32))[:PH, :PW]; chip_n = blur(chip_n, 2)
 edge_d = np.minimum(pu, 1-pu)
-chip = np.clip((chip_n - edge_d*5.5 - 0.20)*6.0, 0, 1)          # erosion eats in from both edges
-speck = blur((np.random.rand(PH, PW) > 0.9992).astype(np.float32), 1)
+chip = np.clip((chip_n - edge_d*3.1 - 0.02)*5.0, 0, 1)          # erosion eats in from both edges
+speck = blur((np.random.rand(PH, PW) > 0.9974).astype(np.float32), 1)
 chip = np.maximum(chip, np.clip(speck*3.0, 0, 1)*0.9)           # sparse chips in the field
 for _ in range(24):                                              # fine scratches through paint, mostly near edges
     x = int(random.choice([random.uniform(0, 0.22), random.uniform(0.78, 1.0), random.uniform(0.3, 0.7)])*PW)
     y = random.randrange(PH); ln = random.randint(30, 200)
-    chip[y:min(PH, y+ln), max(0, x-1):x+1] = np.maximum(chip[y:min(PH, y+ln), max(0, x-1):x+1], 0.85)
+    chip[y:min(PH, y+ln), max(0, x-2):x+2] = np.maximum(chip[y:min(PH, y+ln), max(0, x-2):x+2], 0.92)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1013); np.random.seed(1013)
 # v10 faint oil smudges: glossy dark blotches concentrated at the stripe
 # edges (handling marks), a few weaker ones in the field
@@ -604,7 +619,7 @@ for _ in range(16):  # wiped streaks running around the wire near the edges
 smudge = np.clip(blur(smudge, 3), 0, 0.85)
 random.setstate(_rs); np.random.set_state(_ns)
 paint_base = np.array([0.46, 0.24, 0.07], np.float32)  # v6 faded/dirty paint mark
-pcol = paint_base[None, None, :] * (0.86 + 0.16*np.clip(mottle, -1, 1)[..., None] + 0.07*streak[..., None])
+pcol = paint_base[None, None, :] * (0.82 + 0.27*np.clip(mottle, -1, 1)[..., None] + 0.13*streak[..., None])
 pcol += np.clip(mottle, 0, 1)[..., None]*np.array([0.02, 0.07, -0.02], np.float32)  # yellower where thick
 pcol -= (edge_d < 0.05)[..., None]*0.10                          # grime darkening at the paint edge
 steel_chip = np.array([0.17, 0.18, 0.20], np.float32)*(0.85+0.3*np.clip(mottle, -1, 1)[..., None])
@@ -612,7 +627,7 @@ oil_col = np.array([0.055, 0.038, 0.022], np.float32)  # v10 oil film over paint
 pcol = pcol*(1-smudge[..., None]*0.42) + oil_col*smudge[..., None]*0.42
 pcol = pcol*(1-chip[..., None]) + steel_chip*chip[..., None]
 paint_col_img = save_img("paint_col", np.clip(pcol, 0, 1))
-paint_rgh = np.clip(0.48 + 0.20*np.clip(mottle, -1, 1) + 0.10*streak, 0.16, 0.72)*(1-chip) + 0.40*chip
+paint_rgh = np.clip(0.50 + 0.30*np.clip(mottle, -1, 1) + 0.16*streak, 0.14, 0.85)*(1-chip) + 0.42*chip
 paint_rgh = paint_rgh*(1-smudge) + 0.10*smudge  # v10: oil smudges are glossy
 paint_rgh_img = save_img("paint_rgh", np.repeat(paint_rgh[..., None], 3, 2))
 paint_met_img = save_img("paint_met", np.repeat((chip*0.95)[..., None], 3, 2))
@@ -722,8 +737,8 @@ _gnoise = blur(_rngg9.standard_normal((16, 64)).astype(np.float32), 2)
 _gnoise = np.kron(_gnoise, np.ones((_gh // 16, _gw // 64), np.float32))[:_gh, :_gw]
 _gnoise = blur(_gnoise, 10)
 _grad_a = (np.clip((_gy - 0.04) / 0.96, 0, 1) ** 1.35
-           * (0.80 + 0.20 * np.clip(_gnoise, -1, 1)) * 0.90)
-_grad_col = np.ones((_gh, _gw, 3), np.float32) * np.array([0.020, 0.018, 0.015], np.float32)
+           * (0.72 + 0.38 * np.clip(_gnoise, -1, 1)) * 0.60)
+_grad_col = np.ones((_gh, _gw, 3), np.float32) * np.array([0.040, 0.036, 0.030], np.float32)
 _grad_img = save_img("bench_grad", np.dstack([_grad_col, _grad_a.astype(np.float32)]))
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0.88, 0.0006))
 _go = bpy.context.object; _go.name = "BenchBackGrad"; _go.dimensions = (2.6, 0.72, 0)
@@ -933,8 +948,8 @@ R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
 SX, SY = 0.105, 0.02   # hero right of centre
 # pitch profile: closed ends
 NSEG = 1400
-thetas = np.linspace(0, TURNS*2*math.pi, NSEG) + 1.65  # phase: ground tip at back, not a ball at right
-turn = (thetas-1.65)/(2*math.pi)
+thetas = np.linspace(0, TURNS*2*math.pi, NSEG) + 1.30  # iter4 phase: top tip back-left, off the left silhouette (was exact silhouette = dark blob)
+turn = (thetas-1.30)/(2*math.pi)
 def pitch_factor(t):
     # 1 = closed (pitch=wire dia), active ~2.55
     end = 0.85
@@ -983,8 +998,8 @@ for i in range(NSEG):
     for j in range(SIDES):
         a = j/SIDES*2*math.pi
         _s = min(1.0, min(i, NSEG-1-i)/45.0); _ss = _s*_s*(3-2*_s)
-        taper_r = 0.65 + 0.35*_ss   # ground tip feathers in width...
-        taper_v = 0.50 + 0.50*_ss   # ...and especially in height: flat wedge, no round cut face
+        taper_r = 0.87 + 0.13*_ss   # ground tip keeps near-full width (was 0.65 = pointed beak)...
+        taper_v = 0.34 + 0.66*_ss   # ...feathers in height only: flat ground wedge
         _disp9 = (_along9[i] + _lobe_amp9[i] * math.cos(3 * a + _lobe_ph9[i])
                   + 0.6 * _lobe_amp9[i] * math.cos(5 * a - 1.3 * _lobe_ph9[i])
                   + _dent9[i, j]) * _ss
@@ -1005,7 +1020,7 @@ for i in range(NSEG-1):
 # end caps (fan to centre, slightly inset)
 for end_i, flip in ((0, True), (NSEG-1, False)):
     ci = len(verts)
-    c = centers[end_i] + tang[end_i]*WIRE*0.22*(1 if end_i == 0 else -1)  # recessed cut face, not a dome
+    c = centers[end_i] + tang[end_i]*WIRE*0.05*(1 if end_i == 0 else -1)  # near-flush ground face (was recessed dark cone)
     verts.append(tuple(c)); uvs.append((lengths[end_i]*2.4, 0.5))
     for j in range(SIDES):
         a = end_i*SIDES+j; b = end_i*SIDES+(j+1)%SIDES
@@ -1046,8 +1061,8 @@ idx = int(3.05/TURNS*(NSEG-1))
 best = min(range(idx-160, idx+160), key=lambda i: abs(math.sin(thetas[i])+1) + abs(i-idx)*0.002)
 bverts=[]; bfaces=[]; buvs=[]
 ROWS = 15; HALF = 3.9  # ~14mm wide band, interpolated along the coil
-jit0 = [0.07*math.sin(j*0.9) + 0.05*math.sin(j*2.3+1.0) for j in range(SIDES)]  # wavy paint edges
-jit1 = [0.07*math.sin(j*1.1+2.0) + 0.05*math.sin(j*2.7) for j in range(SIDES)]
+jit0 = [0.17*math.sin(j*0.9) + 0.11*math.sin(j*2.3+1.0) + 0.06*math.sin(j*5.1) for j in range(SIDES)]  # ragged hand-dabbed edges
+jit1 = [0.15*math.sin(j*1.1+2.0) + 0.12*math.sin(j*2.7) + 0.05*math.sin(j*4.3+0.7) for j in range(SIDES)]
 for ri in range(ROWS):
     t = -1.0 + 2.0*ri/(ROWS-1)
     for j in range(SIDES):
@@ -1057,7 +1072,7 @@ for ri in range(ROWS):
         c = centers[i0]*(1-fr) + centers[i0+1]*fr
         rd = radial[i0]*(1-fr) + radial[i0+1]*fr
         bn = binorm[i0]*(1-fr) + binorm[i0+1]*fr
-        thick = WIRE + 0.00055*math.sqrt(max(0.0, 1-t*t)) + 0.00007*math.sin(j*3.0+t*4.0)
+        thick = WIRE + 0.00042*math.sqrt(max(0.0, 1-t*t))*(0.65+0.55*max(0.0,math.sin(j*1.7+0.6))) + 0.00016*(0.5+0.5*math.sin(j*2.9+t*5.0)) + 0.00010*math.sin(j*6.1-t*3.0)
         p = c + thick*(math.cos(a)*rd + math.sin(a)*bn)
         bverts.append(tuple(p)); buvs.append(((t+1)/2, j/SIDES))
 for i in range(ROWS-1):
@@ -1124,13 +1139,19 @@ AO_DISCS = [(contact_disc("WasherAO_A", (-0.038, -0.100, 0.00035), 0.068), -0.03
 washer("WasherA", (-0.038, -0.100, 0.0018))
 washer("WasherB", (-0.020, -0.084, 0.0052))
 # hex nut with real hole (boolean)
-nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002)
+nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 0.21))
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0115, depth=0.05, location=(0.228, -0.088, 0.011))
 cutter = bpy.context.object
 mod = nut.modifiers.new("hole", 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.object = cutter
 bpy.context.view_layer.objects.active = nut
 bpy.ops.object.modifier_apply(modifier=mod.name)
 bpy.data.objects.remove(cutter, do_unlink=True)
+for _v in nut.data.vertices:  # iter4: forged flats are not perfectly planar
+    _r = math.hypot(_v.co.x, _v.co.y)
+    if _r > 0.017:
+        _a = math.atan2(_v.co.y, _v.co.x)
+        _d = 0.00016*math.sin(_a*7.0 + _v.co.z*260.0) + 0.00011*math.sin(_a*13.0 - _v.co.z*150.0)
+        _v.co.x += _d*math.cos(_a); _v.co.y += _d*math.sin(_a)
 nut.data.materials.append(chamfer_mat)  # v11 slot 1: bevel/chamfer rings
 for _p in nut.data.polygons:  # bevel rings: normal between side and face
     if 0.28 < abs(_p.normal.z) < 0.92:
@@ -1280,6 +1301,8 @@ TOP = (0.05, -0.15, 1.15)
 area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
 area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.94, 0.96, 1.0))
+GRAZE = (-0.78, -0.38, 0.17)  # iter4 low grazing light: plate/bench-back relief reads
+area("BenchGraze", GRAZE, look_rot(GRAZE, (0.18, 0.34, 0.0)), 0.55, 0.10, 3.4, (1.0, 0.96, 0.89))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
@@ -1325,8 +1348,8 @@ def reflector_tex(name, loc, w, h, strength):
     L8.new(tc8.outputs['UV'], t8.inputs['Vector'])
     L8.new(t8.outputs['Color'], em8.inputs['Color'])
     return o
-reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 3.3)
-for _i, (_cz, _ch, _cs) in enumerate(((0.34,0.16,0.25),(0.10,0.22,0.5))):
+reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 3.0)
+for _i, (_cz, _ch, _cs) in enumerate(((0.34,0.16,0.17),(0.10,0.22,0.34))):
     reflector("CardL%d"%_i, (-0.75,-0.65,_cz), 0.55, _ch, _cs, (1.0,0.98,0.94))
 card_r = reflector_tex("CardR", (0.95,-0.25,0.52), 0.22, 0.46, 1.1)
 reflector("CardR2", (0.95,-0.25,0.14), 0.16, 0.20, 0.45, (1.0,0.94,0.86))
@@ -1334,7 +1357,8 @@ reflector("CardTop", (-0.18,-0.35,1.05), 0.55, 0.40, 0.9, (1,1,1))
 reflector("CardTop2", (0.42,-0.30,1.02), 0.30, 0.34, 0.35, (0.94,0.96,1.0))
 # v9 black reflection cards: dark workshop objects reflected in the wire
 # cut dark breaks into the highlight band (invisible to camera)
-reflector("CardDarkR", (0.58,-0.78,0.28), 0.30, 0.55, 0.0)
+reflector("CardDarkR", (0.58,-0.78,0.28), 0.42, 0.62, 0.0)
+reflector("CardDarkL", (-0.48,-0.85,0.10), 0.38, 0.30, 0.0)
 reflector("CardDarkTop", (-0.28,-0.88,0.78), 0.55, 0.30, 0.02)
 
 # HDRI environment: real workshop reflections/light (CC0 machine_shop_02)
