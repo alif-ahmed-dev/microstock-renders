@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.0
+sc.view_settings.exposure = -0.08
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1089,15 +1089,15 @@ def photo_mat(name, tex, axes="XZ", repeat=2.4, tint=(1,1,1), rough_mul=1.0,
     lk.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
 
-PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 2.2, (0.94,0.90,0.84), 1.0, 0.38)
-PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 2.2, (0.90,0.86,0.80), 1.0, 0.38)
+PLASTER_PH  = photo_mat("PlasterPhoto", "painted_plaster_wall", "XZ", 1.5, (0.88,0.84,0.78), 1.0, 0.5)
+PLASTER_PH_S= photo_mat("PlasterPhotoSide", "painted_plaster_wall", "YZ", 1.5, (0.85,0.81,0.75), 1.0, 0.5)
 CEIL_PH     = photo_mat("CeilPhoto", "painted_plaster_wall", "XY", 3.0, (1.10,1.08,1.04), 1.0, 0.25)
 FLOOR_PH    = photo_mat("FloorPhoto", "wood_floor_worn", "XY", 3.0, (0.96,0.89,0.80), 0.85, 0.45)
-OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 1.1, (0.78,0.72,0.66), 0.8, 0.3, rand_tint=0.07)
-OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 1.1, (0.60,0.55,0.50), 0.8, 0.3, rand_tint=0.09)
-LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.42, (0.96,0.89,0.75), 1.0, 0.65, rand_tint=0.04)
+OAK_PH      = photo_mat("OakPhoto", "oak_veneer_01", "XY", 1.1, (0.68,0.62,0.56), 0.8, 0.3, rand_tint=0.07)
+OAK_PH_S    = photo_mat("OakPhotoSide", "oak_veneer_01", "YZ", 1.1, (0.52,0.48,0.44), 0.8, 0.3, rand_tint=0.09)
+LINEN_PH    = photo_mat("LinenPhoto", "rough_linen", "XY", 0.42, (0.88,0.80,0.68), 1.0, 0.7, rand_tint=0.04)
 THROW_PH    = photo_mat("ThrowPhoto", "rough_linen", "XY", 0.5, (0.62,0.30,0.20), 1.0, 0.7)
-RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.65, (0.74,0.64,0.50), 1.0, 0.7)
+RUG_PH      = photo_mat("RugPhoto", "rough_linen", "XY", 0.38, (0.70,0.60,0.47), 1.0, 0.7)
 
 def _assign(objs, material):
     for ob in objs:
@@ -1122,6 +1122,10 @@ floor = plane("WoodFloor", (-0.4, -2.0, 0.001), (6.4, 4.3), FLOOR_PH)
 # rug under bench front (lived-in, catches light bars)
 rug = box("RugMain", (0.55, -1.25, 0.006), (2.9, 1.9, 0.012), RUG_PH, bevel=0.004)
 rug.rotation_euler = (0, 0, math.radians(-1.2))
+_assign([O.get("CushionB")], photo_mat("LinenSage", "rough_linen", "XY", 0.42, (0.60,0.66,0.55), 1.0, 0.7))
+for _o in O:
+    if _o.name.startswith("OakSlat"):
+        _o.location.x += random.Random(hash(_o.name) & 999).uniform(-0.004, 0.004)
 # world: real garden HDRI (exterior view + natural fill)
 wnt = world.node_tree; wnd, wlk = wnt.nodes, wnt.links
 for n in list(wnd): wnd.remove(n)
@@ -1145,7 +1149,7 @@ def simple_mat(name, col, rough=0.8):
 PAGE = simple_mat("BookPages", (0.72,0.68,0.60), 0.92)
 BOOK1 = simple_mat("BookSage", (0.16,0.22,0.15), 0.75)
 BOOK2 = simple_mat("BookClay", (0.38,0.16,0.09), 0.75)
-CERAMIC = simple_mat("Ceramic", (0.32,0.36,0.31), 0.32)
+CERAMIC = simple_mat("Ceramic", (0.15,0.19,0.16), 0.32)
 LEAF = surface("LeafGreen", (0.03,0.09,0.025), (0.10,0.24,0.07), 0.55, 0.8,
                big=3.0, mid=12.0, fine=500, bump_str=0.6, bump_dist=0.0003)
 POT = simple_mat("Terracotta", (0.34,0.15,0.09), 0.9)
@@ -1185,7 +1189,7 @@ def add_light(name, typ, loc, energy, color, rot=(0,0,0), **kw):
 # sun: outside, high right, shining through blade gaps into room
 sun = add_light("Sun", "SUN", (3.2, 4.5, 4.6), 5.5, (1.0, 0.90, 0.76),
                 angle=math.radians(1.0))
-sun.rotation_euler = Vector((-0.22, -1.0, -0.80)).normalized().to_track_quat("-Z", "Y").to_euler()
+sun.rotation_euler = Vector((-0.30, -1.0, -0.52)).normalized().to_track_quat("-Z", "Y").to_euler()
 # daylight portal: soft sky fill through panel
 portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 10, (0.92, 0.95, 1.0),
           rot=(math.radians(90), 0, math.radians(180)),
@@ -1202,8 +1206,8 @@ add_light("CeilWash", "AREA", (-1.2, -1.6, 2.88), 2, (1.0, 0.96, 0.90),
 cam_data = bpy.data.cameras.new("Cam")
 cam = bpy.data.objects.new("Cam", cam_data)
 bpy.context.collection.objects.link(cam)
-cam.location = (-1.30, -3.80, 1.47)
-target = Vector((0.80, 0.0, 1.27))
+cam.location = (-1.08, -3.80, 1.47)
+target = Vector((0.92, 0.0, 1.27))
 direction = target - Vector(cam.location)
 cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 cam_data.lens = 31
@@ -1230,7 +1234,7 @@ for ob in bpy.data.objects:
         _lever.append((ob, tuple(ob.location), tuple(ob.rotation_euler)))
 assert len(_blades) > 0 and len(_linkage) > 0 and len(_lever) == 2
 _cam_base = Vector(cam.location)
-_sun_dir_base = Vector((-0.22, -1.0, -0.80)).normalized()
+_sun_dir_base = Vector((-0.30, -1.0, -0.52)).normalized()
 _bounce_base_loc = Vector(bounce.location)
 _bounce_base_rot = tuple(bounce.rotation_euler)
 _lever_pivot = Vector((LX, -0.016, LZ))
