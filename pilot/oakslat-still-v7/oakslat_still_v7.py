@@ -6,7 +6,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','64')); sc.cycles.use_denoising=True
 sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=0.015
 sc.render.resolution_x=1280; sc.render.resolution_y=720; sc.view_settings.view_transform='AgX'
-sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0.58
+sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0.74
 sc.cycles.max_bounces=10
 
 def download(url,path):
@@ -90,10 +90,10 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
     if mat:o.data.materials.append(mat)
     return o
 
-plaster=photo('plaster','white_plaster_rough_01',(.80,.78,.73),.30)
-plaster_side=photo('plaster_side','white_plaster_rough_01',(.72,.71,.67),.27,1,'YZ')
-floor=photo('floor','wood_floor_worn',(.72,.62,.50),.34,.78,'XY')
-rugm=photo('rug','dirty_carpet',(.78,.72,.64),.52,1,'XY')
+plaster=photo('plaster','painted_plaster_wall',(.90,.93,1.0),.24)
+plaster_side=photo('plaster_side','painted_plaster_wall',(.82,.85,.92),.22,1,'YZ')
+floor=photo('floor','wood_floor_worn',(.84,.74,.60),.34,.78,'XY')
+rugm=photo('rug','wool_boucle',(1.05,.96,.82),1.35,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_03','oak_veneer_05'])
@@ -114,7 +114,7 @@ for _mx in (-.20,.41,1.02,1.63,2.24):
 x=-.20; i=0
 while x<2.76:
     w=random.uniform(.036,.046); gap=random.uniform(.016,.026); y=-.032+random.uniform(-.003,.003)
-    for z0,z1 in [(random.uniform(.065,.095),random.uniform(2.93,2.975))]:
+    for z0,z1 in [(random.uniform(.078,.088),random.uniform(2.95,2.962))]:
         box(f'slat{i}',(x+w/2,y,(z0+z1)/2),(w,random.uniform(.024,.033),z1-z0),random.choice(oak),.0018,(0,random.uniform(-.001,.001),random.uniform(-.0008,.0008)))
     x+=w+gap; i+=1
 # panel side trim
@@ -139,22 +139,19 @@ mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.d
 cur.data.materials.append(photo('curtainm','rough_linen',(.88,.86,.80),2.4,1,'YZ')); cur.hide_render=False
 # scanned furniture/props (Poly Haven CC0)
 sofa=model('modern_arm_chair_01'); place(sofa,(-1.25,-2.05,0),rot_z=math.radians(155),target_h=.92)
-table=model('coffee_table_round_01'); place(table,(.55,-1.95,0),rot_z=math.radians(18),target_h=.42)
+table=model('modern_coffee_table_02'); place(table,(.55,-1.95,0),rot_z=math.radians(18),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
-plant=model('potted_plant_02'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.12)
+plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.05)
 # lived-in throw over chair arm (wavy wool mesh)
 verts=[]; faces=[]
 for r in range(17):
     for c in range(13):
-        verts.append((-1.62+c*.045,-2.28+r*.035,.78-.16*math.sin(r/16*math.pi)+.018*math.sin(c*1.7+r*.4)))
+        verts.append((-1.62+c*.045,-2.28+r*.035,.72-.10*math.sin(r/16*math.pi)+.008*math.sin(c*1.7+r*.4)))
 for r in range(16):
     for c in range(12):
         a=r*13+c; faces.append((a,a+1,a+14,a+13))
 mesh=bpy.data.meshes.new('throw'); mesh.from_pydata(verts,[],faces); th=bpy.data.objects.new('throw',mesh); sc.collection.objects.link(th)
 th.data.materials.append(photo('throwm','wool_boucle',(.55,.48,.38),2.6,1,'XY'))
-try:
-    frame=model('hanging_picture_frame_01'); place(frame,(-2.15,-.06,1.72),rot_z=0,target_h=.78)
-except Exception as e: print('frame failed',e)
 # detailed books on table: cover, page block with line grooves, spine wear
 def book(loc,size,col,rot):
     g=[]
@@ -183,14 +180,14 @@ try:
 except Exception: hdri='suburban_garden_1k.hdr'
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img(hdri); tc=nd.new('ShaderNodeTexCoord'); mp=nd.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(0,0,math.radians(-35))
-lk.new(tc.outputs['Generated'],mp.inputs['Vector']); lk.new(mp.outputs['Vector'],env.inputs['Vector']); lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=.55
+lk.new(tc.outputs['Generated'],mp.inputs['Vector']); lk.new(mp.outputs['Vector'],env.inputs['Vector']); lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=.82
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
-light('sun','SUN',(-4,-2,3),5.2,(1,.86,.70),(math.radians(58),0,math.radians(-62)),angle=math.radians(3))
-light('windowlight','AREA',(-3.0,-1.55,1.85),55,(1,.92,.82),(math.radians(82),0,math.radians(-82)),shape='RECTANGLE',size=1.7,size_y=2.1)
-light('bounce','AREA',(.4,-4.3,2.5),7,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
+light('sun','SUN',(-4,-2,3),4.0,(1,.86,.70),(math.radians(58),0,math.radians(-62)),angle=math.radians(3))
+light('windowlight','AREA',(-3.0,-1.55,1.85),78,(1,.92,.82),(math.radians(82),0,math.radians(-82)),shape='RECTANGLE',size=1.7,size_y=2.1)
+light('bounce','AREA',(.4,-4.3,2.5),10,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
 cam.location=(-1.55,-5.05,1.48); camd.lens=36; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.7
