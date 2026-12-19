@@ -1,0 +1,38 @@
+name: pilot-wafer-still-v14b
+# Wafer STILL v14b realism gate. Frame 0 only, 1280x720.
+# mode=crops -> TEST_CROPS border renders (bottle/fg/housing/wafer)
+# mode=full  -> single still f0
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '96'}
+      mode: {default: 'crops'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render wafer still v14b
+        run: |
+          mkdir -p out
+          cp pilot/wafer-motion-v6/lab_2k.hdr pilot/wafer-motion-v2/objective_label_v10.png pilot/wafer-still-v14b/
+          cp pilot/wafer-still-v9/monitor_ui_v9.png pilot/wafer-still-v14b/
+          cp pilot/wafer-motion-v7/paper_note_v7.png pilot/wafer-still-v14b/ || cp pilot/wafer-still-v8/paper_note_v7.png pilot/wafer-still-v14b/ || true
+          cp pilot/wafer-still-v11/wafer_die_color_v11.png pilot/wafer-still-v11/wafer_die_rough_v11.png pilot/wafer-still-v11/wafer_die_height_v11.png pilot/wafer-still-v11/bottle_label_v11_*.png pilot/wafer-still-v11/refl_ceiling_v10.png pilot/wafer-still-v14b/
+          cp -r pilot/wafer-motion-v7/tex pilot/wafer-still-v14b/
+          cp pilot/wafer-still-v14/tex/alu_plate_*.png pilot/wafer-still-v14b/tex/
+          ls pilot/wafer-still-v14b pilot/wafer-still-v14b/tex
+          if [ "${{ inputs.mode }}" = "crops" ]; then export TEST_CROPS=1; fi
+          time env FRAME_START=0 FRAME_END=0 OUTDIR=$PWD/out SAMPLES=${{ inputs.samples }} /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/wafer-still-v14b/wafer_still_v14b.py 2>&1 | tee render.log | grep -E "MOTIONQ|OBJLOCK|TESTCROP|DONE|Error|Traceback|Saved"; ls -la out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wafer-still-v14b-${{ inputs.mode }}
+          path: |
+            out/*.png
+            render.log
+          retention-days: 7
