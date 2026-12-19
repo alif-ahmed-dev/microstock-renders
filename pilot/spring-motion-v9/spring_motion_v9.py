@@ -744,7 +744,7 @@ if plate_mat:
     _me10.materials.append(plate_mat)
     _bev10 = _po10.modifiers.new("bev", 'BEVEL')
     _bev10.width = 0.0012; _bev10.segments = 2
-    _bev10.limit_method = 'ANGLE'; _bev10.angle = 0.6
+    _bev10.limit_method = 'ANGLE'; _bev10.angle_limit = 0.6
     bpy.context.view_layer.objects.active = _po10
     try: bpy.ops.object.modifier_apply(modifier=_bev10.name)
     except Exception: pass
