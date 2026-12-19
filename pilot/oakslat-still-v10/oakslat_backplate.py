@@ -15,7 +15,7 @@ def img(n,s=True):
  im=bpy.data.images.load(os.path.join(A,n)); im.colorspace_settings.name='sRGB' if s else 'Non-Color'; return im
 def oakmat(i):
  m=bpy.data.materials.new(f'oak{i}');m.use_nodes=True;nd=m.node_tree.nodes;lk=m.node_tree.links;b=nd['Principled BSDF']
- tc=nd.new('ShaderNodeTexCoord');mp=nd.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(random.uniform(2,3.5),random.uniform(.3,.5),1);mp.inputs['Location'].default_value=(random.uniform(0,5),random.uniform(0,5),0);lk.new(tc.outputs['Object'],mp.inputs['Vector'])
+ tc=nd.new('ShaderNodeTexCoord');mp=nd.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(random.uniform(2,3.5),random.uniform(.3,.5),1);mp.inputs['Location'].default_value=(random.uniform(0,5),random.uniform(0,5),0);lk.new(tc.outputs['UV'],mp.inputs['Vector'])
  tex=random.choice(['oak_veneer_03','oak_veneer_05'])
  for suf,srgb,inp in [('diff',True,'Base Color'),('rough',False,'Roughness'),('nor_gl',False,None)]:
   t=nd.new('ShaderNodeTexImage');t.image=img(f'{tex}_{suf}_2k.jpg',srgb);t.extension='REPEAT';lk.new(mp.outputs['Vector'],t.inputs['Vector'])
