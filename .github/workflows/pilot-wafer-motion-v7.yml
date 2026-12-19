@@ -1,0 +1,37 @@
+name: pilot-wafer-motion-v7
+# Wafer motion preview v7 REALISM. 1280x720, 24fps, frames 0-239
+# (+240 loop-check frame in chunk 40), 64 samples adaptive + OIDN.
+# 40 chunks x 6 frames + chunk 40 = frame 240 only.
+# Script+textures at pilot/wafer-motion-v7/ (tex/ subdir for CC0 PBR).
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '64'}
+      chunks: {default: '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: ${{ fromJson(inputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render wafer motion v7 chunk
+        run: |
+          mkdir -p out
+          cp pilot/wafer-motion-v6/lab_2k.hdr pilot/wafer-motion-v2/objective_label_v10.png pilot/wafer-motion-v2/reflection_ceiling.png pilot/wafer-motion-v7/
+          if [ "${{ matrix.chunk }}" = "40" ]; then S=240; E=240; else S=$(( ${{ matrix.chunk }} * 6 )); E=$(( S + 5 )); fi
+          time env FRAME_START=$S FRAME_END=$E OUTDIR=$PWD/out SAMPLES=${{ inputs.samples }} /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/wafer-motion-v7/wafer_motion_v7.py 2>&1 | tee render.log | grep -E "MOTIONQ|OBJLOCK|DONE|Error|Traceback|Saved"; ls out | wc -l
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wafer-motion-v7-${{ matrix.chunk }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
