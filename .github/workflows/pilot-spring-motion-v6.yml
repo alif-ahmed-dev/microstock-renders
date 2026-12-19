@@ -1,0 +1,36 @@
+name: pilot-spring-motion-v6
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {default: '64'}
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender + fetch CC0 assets
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+          ASSET_DIR=$PWD/assets python3 pilot/spring-motion-v6/fetch_assets.py
+      - name: render spring motion v6 chunk
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=$(( ${{ matrix.chunk }} * 6 )); E=$(( S + 5 ))
+          FRAME_START=$S FRAME_END=$E OUTDIR=$PWD/out RESX=1280 SAMPLES=${{ inputs.samples }} ASSET_DIR=$PWD/assets \
+            time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 \
+            --python pilot/spring-motion-v6/spring_motion_v6.py 2>&1 | tee render.log | grep -E "DONE|MOTION|Error|Traceback|Saved"
+          ls out | wc -l
+      - uses: actions/upload-artifact@v5
+        with:
+          name: spring-motion-v6-${{ matrix.chunk }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
