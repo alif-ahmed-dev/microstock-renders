@@ -165,8 +165,8 @@ for _ in range(110):
         _pit9[_py9, _px9] += float(_rng9.uniform(0.5, 1.0))
 _pit9 = np.clip(blur(_pit9, 1), 0, 1)
 _grain9 = blur(_rng9.standard_normal((SH, SW)).astype(np.float32), 1)
-spring_rgh = np.clip(0.56 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.40 * _rub9 - 0.34 * _oil9 + 0.30 * _matte9
+spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
+                     - 0.48 * _rub9 - 0.36 * _oil9 + 0.34 * _matte9
                      - 0.38 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
                      + 0.38 * _pit9 + 0.05 * _grain9, 0.13, 0.93)
@@ -177,8 +177,8 @@ _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
 _bright9 = np.clip(_rub9 * 0.75 + np.clip(_scr_pol, 0, 1) * 0.8
                    + np.clip(_contact9, 0, 1) * 0.65 + np.clip(_circ9, 0, 1) * 0.4, 0, 1)
-_dark9 = np.array([0.235, 0.25, 0.27], np.float32)
-_lite9 = np.array([0.60, 0.61, 0.62], np.float32)
+_dark9 = np.array([0.26, 0.275, 0.295], np.float32)
+_lite9 = np.array([0.66, 0.67, 0.68], np.float32)
 scol = _dark9[None, None, :] * (1 - _bright9[..., None]) + _lite9[None, None, :] * _bright9[..., None]
 scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], np.float32) * _matte9[..., None] * 0.38
 scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
@@ -276,19 +276,19 @@ tbmp = tex_node(N, L, spring_bmp_img, False)
 for _t9 in (tcol, trgh, tbmp): L.new(tc.outputs['UV'], _t9.inputs['Vector'])
 L.new(tcol.outputs['Color'], bsdf.inputs['Base Color'])
 L.new(trgh.outputs['Color'], bsdf.inputs['Roughness'])
-bsdf.inputs['Metallic'].default_value = 0.84
+bsdf.inputs['Metallic'].default_value = 0.88
 try: bsdf.inputs['Anisotropic'].default_value = 0.30
 except Exception: pass
-bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.95; bump.inputs['Distance'].default_value = 0.00038
+bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00055
 L.new(tbmp.outputs['Color'], bump.inputs['Height'])
 # v9 mid-scale (mm) + fine scale noise bump: highlight edge wobbles like worn wire
 _nzm = N.new('ShaderNodeTexNoise'); _nzm.inputs['Scale'].default_value = 240; _nzm.inputs['Detail'].default_value = 5; _nzm.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nzm.inputs['Vector'])
-_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 0.75; _bpm.inputs['Distance'].default_value = 0.00030
+_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 0.85; _bpm.inputs['Distance'].default_value = 0.00045
 L.new(_nzm.outputs['Fac'], _bpm.inputs['Height']); L.new(bump.outputs['Normal'], _bpm.inputs['Normal'])
 _nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1050; _nz.inputs['Detail'].default_value = 5; _nz.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nz.inputs['Vector'])
-_bp2 = N.new('ShaderNodeBump'); _bp2.inputs['Strength'].default_value = 0.9; _bp2.inputs['Distance'].default_value = 0.00020
+_bp2 = N.new('ShaderNodeBump'); _bp2.inputs['Strength'].default_value = 0.95; _bp2.inputs['Distance'].default_value = 0.00026
 L.new(_nz.outputs['Fac'], _bp2.inputs['Height']); L.new(_bpm.outputs['Normal'], _bp2.inputs['Normal'])
 L.new(_bp2.outputs['Normal'], bsdf.inputs['Normal'])
 spring_mat = m
@@ -424,10 +424,10 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
     if wear > 0:
         # v9 irregular dark wear: matte grime fields vs semi-gloss rub,
         # large blotches + finer breakup; obscures any repeating pattern
-        wn = N.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 3.1
+        wn = N.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 9.0
         wn.inputs['Detail'].default_value = 6; wn.inputs['Roughness'].default_value = 0.92
         L.new(tc.outputs['Object'], wn.inputs['Vector'])
-        wn2 = N.new('ShaderNodeTexNoise'); wn2.inputs['Scale'].default_value = 15.0
+        wn2 = N.new('ShaderNodeTexNoise'); wn2.inputs['Scale'].default_value = 38.0
         wn2.inputs['Detail'].default_value = 5; wn2.inputs['Roughness'].default_value = 0.9
         L.new(tc.outputs['Object'], wn2.inputs['Vector'])
         wmix = N.new('ShaderNodeMath'); wmix.operation = 'ADD'
@@ -435,10 +435,10 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(wn2.outputs['Fac'], wmul.inputs[0])
         L.new(wn.outputs['Fac'], wmix.inputs[0]); L.new(wmul.outputs[0], wmix.inputs[1])
         wramp = N.new('ShaderNodeValToRGB')
-        wramp.color_ramp.elements[0].position = 0.42
-        wramp.color_ramp.elements[0].color = (0.13, 0.125, 0.11, 1)
-        wramp.color_ramp.elements[1].position = 0.74
-        wramp.color_ramp.elements[1].color = (1.22, 1.18, 1.10, 1)
+        wramp.color_ramp.elements[0].position = 0.34
+        wramp.color_ramp.elements[0].color = (0.34, 0.33, 0.31, 1)
+        wramp.color_ramp.elements[1].position = 0.82
+        wramp.color_ramp.elements[1].color = (0.94, 0.92, 0.88, 1)
         L.new(wmix.outputs[0], wramp.inputs['Fac'])
         base_src = b.inputs['Base Color'].links[0].from_socket
         L.remove(b.inputs['Base Color'].links[0])
@@ -446,10 +446,10 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(base_src, mxw.inputs[1]); L.new(wramp.outputs['Color'], mxw.inputs[2])
         L.new(mxw.outputs['Color'], b.inputs['Base Color'])
         rramp = N.new('ShaderNodeValToRGB')
-        rramp.color_ramp.elements[0].position = 0.42
-        rramp.color_ramp.elements[0].color = (0.93, 0.93, 0.93, 1)
-        rramp.color_ramp.elements[1].position = 0.74
-        rramp.color_ramp.elements[1].color = (0.40, 0.40, 0.40, 1)
+        rramp.color_ramp.elements[0].position = 0.34
+        rramp.color_ramp.elements[0].color = (0.90, 0.90, 0.90, 1)
+        rramp.color_ramp.elements[1].position = 0.82
+        rramp.color_ramp.elements[1].color = (0.60, 0.60, 0.60, 1)
         L.new(wmix.outputs[0], rramp.inputs['Fac'])
         if b.inputs['Roughness'].links:
             L.remove(b.inputs['Roughness'].links[0])
@@ -509,7 +509,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=3.4, tint=(0.062,0.065,0.070), rough_mul=1.45, metal=0.55, offset=(0.13,0.29), rot=0.57, grunge=0.97, normal_strength=0.20, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=3.4, tint=(0.078,0.081,0.086), rough_mul=1.45, metal=0.35, offset=(0.13,0.29), rot=0.57, grunge=0.97, normal_strength=0.30, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -535,7 +535,7 @@ for _ in range(46):  # short rotational arc scratches (washer spin marks)
         xx2, yy2 = int(cx+rad*math.cos(ang)), int(cy+rad*math.sin(ang))
         if 0 <= xx2 < ZW and 0 <= yy2 < ZH:
             z_scr[yy2, xx2] += random.uniform(0.10, 0.26)
-z_lum = np.clip(0.295 + 0.035*np.clip(z_mottle, -1, 1) + z_scr*0.55, 0.08, 0.85)
+z_lum = np.clip(0.26 + 0.035*np.clip(z_mottle, -1, 1) + z_scr*0.55, 0.08, 0.85)
 zinc_col_img = save_img("zinc_col", np.clip(z_lum[..., None]*np.array([0.97, 1.0, 1.04], np.float32), 0, 1))
 z_rgh = np.clip(0.59 - np.clip(z_scr, 0, 1)*0.20 + np.clip(-z_scr, 0, 1)*0.16 + 0.06*np.clip(z_mottle, -1, 1), 0.20, 0.78)
 zinc_rgh_img = save_img("zinc_rgh", np.repeat(z_rgh[..., None], 3, 2))
@@ -767,47 +767,29 @@ for _i in range(22):
         (float(_rng8.uniform(0.004, 0.012)), float(_rng8.uniform(0.002, 0.005)), 0.0016),
         dark_tool, bevel=0.0004, rot=(0, 0, float(_rng8.uniform(0, 3.14))))
 
-# v9 broken bench-back clutter: irregular dark shapes along the seam,
-# DOF-soft, gaps and varied heights (no continuous straight line)
+# v9 bench-back shapes: low, dark, far back, edges only (iter1 clutter
+# read as clean CG blocks; extended bench + irregular falloff hide seam)
 _rngc9 = np.random.default_rng(777)
-_clut_mats9 = [darksteel, grip2_mat, simple_mat("ClutCard", (0.11, 0.085, 0.055), 0.96),
-               simple_mat("ClutRust", (0.10, 0.055, 0.03), 0.9),
-               simple_mat("ClutBlue", (0.03, 0.05, 0.09), 0.8)]
-_cx9 = -1.02
-while _cx9 < 1.0:
-    _w9 = float(_rngc9.uniform(0.07, 0.20))
-    _h9 = float(_rngc9.uniform(0.045, 0.17)) * (0.55 if abs(_cx9) < 0.28 else 1.0)
-    _y9 = float(_rngc9.uniform(0.80, 1.04))
+_clut_mats9 = [darksteel, grip2_mat, simple_mat("ClutCard", (0.07, 0.055, 0.038), 0.96),
+               simple_mat("ClutRust", (0.065, 0.04, 0.026), 0.9)]
+for _cx9, _w9, _h9, _y9 in ((-0.92,0.20,0.075,1.02),(-0.66,0.13,0.05,0.96),
+                            (0.68,0.16,0.06,1.0),(0.92,0.22,0.09,1.05),
+                            (-0.44,0.10,0.035,1.08),(0.46,0.11,0.04,1.09)):
     _m9 = _clut_mats9[int(_rngc9.integers(0, len(_clut_mats9)))]
-    if _rngc9.random() < 0.45:
-        cyl("BackClutter", (_cx9 + _w9 / 2, _y9, _h9 / 2), _w9 / 2, _h9, _m9,
-            verts=24, bevel=0.002)
+    if _rngc9.random() < 0.5:
+        cyl("BackClutter", (_cx9, _y9, _h9 / 2), _w9 / 2, _h9, _m9, verts=24, bevel=0.002)
     else:
-        box("BackClutter", (_cx9 + _w9 / 2, _y9, _h9 / 2),
-            (_w9, float(_rngc9.uniform(0.06, 0.14)), _h9), _m9, bevel=0.003,
-            rot=(0, 0, float(_rngc9.uniform(-0.09, 0.09))))
-    _cx9 += _w9 + float(_rngc9.uniform(0.015, 0.10))
-# low broken angle-iron segments in front of the clutter
-for _sx9, _sw9, _sa9 in ((-0.72, 0.42, 0.03), (-0.18, 0.30, -0.02), (0.34, 0.48, 0.015), (0.82, 0.26, -0.04)):
-    box("BackAngleIron", (_sx9, 0.76, 0.016), (_sw9, 0.035, 0.032), darksteel,
-        bevel=0.002, rot=(0, 0, _sa9))
-# v9 plate grime decals: irregular dark oil/grime blotches over the tread
-# plate (heaviest left of the spring) + a few bright rub streaks
+        box("BackClutter", (_cx9, _y9, _h9 / 2), (_w9, 0.10, _h9), _m9, bevel=0.003,
+            rot=(0, 0, float(_rngc9.uniform(-0.07, 0.07))))
+# v9 plate rub streaks only (grime decals read as flat ovals, removed iter2)
 _rngd9 = np.random.default_rng(31337)
-for _i9 in range(30):
-    _dx9 = float(_rngd9.uniform(-0.20, 0.40)); _dy9 = float(_rngd9.uniform(-0.20, 0.20))
-    if math.hypot(_dx9 - 0.105, _dy9 - 0.02) < 0.095:
-        continue
-    _st9 = contact_shadow("PlateGrime", _dx9, _dy9, float(_rngd9.uniform(0.05, 0.17)), z=0.0008)
-    _st9.scale = (1.0, float(_rngd9.uniform(0.4, 0.85)), 1.0)
-    _st9.rotation_euler.z = float(_rngd9.uniform(0, 3.14))
-_rub_mat9 = simple_mat("PlateRub", (0.16, 0.16, 0.165), 0.38, 0.85)
-for _i9 in range(12):
+_rub_mat9 = simple_mat("PlateRub", (0.10, 0.10, 0.105), 0.45, 0.8)
+for _i9 in range(9):
     _dx9 = float(_rngd9.uniform(-0.18, 0.38)); _dy9 = float(_rngd9.uniform(-0.19, 0.19))
     if math.hypot(_dx9 - 0.105, _dy9 - 0.02) < 0.09:
         continue
     box("PlateRubStreak", (_dx9, _dy9, 0.0007),
-        (float(_rngd9.uniform(0.02, 0.09)), 0.0016, 0.0005), _rub_mat9, bevel=0,
+        (float(_rngd9.uniform(0.02, 0.07)), 0.0013, 0.0005), _rub_mat9, bevel=0,
         rot=(0, 0, float(_rngd9.uniform(-0.8, 0.8))))
 
 # ---------- bench-back cans: printed labels, dents, rust, drips, rims ----------
@@ -983,14 +965,14 @@ lengths = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(centers, axis=0)
 _rngw9 = np.random.default_rng(4242)
 _ii9 = np.arange(NSEG, dtype=np.float32)
 _along9 = np.zeros(NSEG, np.float32)
-for _wl9, _amp9 in ((3.0, 0.000045), (5.0, 0.000060), (9.0, 0.000075), (16.0, 0.000060), (31.0, 0.000045)):
+for _wl9, _amp9 in ((3.0, 0.000065), (5.0, 0.000090), (9.0, 0.000110), (16.0, 0.000090), (31.0, 0.000065)):
     _along9 += _amp9 * np.sin(2 * math.pi * _ii9 / _wl9 + float(_rngw9.uniform(0, 6.28)))
-_lobe_amp9 = 0.000055 * (0.55 + 0.45 * np.sin(2 * math.pi * _ii9 / 173.0 + 1.1))
+_lobe_amp9 = 0.000085 * (0.55 + 0.45 * np.sin(2 * math.pi * _ii9 / 173.0 + 1.1))
 _lobe_ph9 = 2 * math.pi * _ii9 / 211.0 + 0.7 * np.sin(2 * math.pi * _ii9 / 67.0)
 _dent9 = np.zeros((NSEG, SIDES), np.float32)
 for _ in range(16):
     _ci9 = int(_rngw9.integers(70, NSEG - 70)); _ca9 = float(_rngw9.uniform(0, 2 * math.pi))
-    _dep9 = float(_rngw9.uniform(0.00016, 0.00032))
+    _dep9 = float(_rngw9.uniform(0.00022, 0.00042))
     _si9 = float(_rngw9.uniform(3.5, 9.0)); _sa9 = float(_rngw9.uniform(0.45, 0.95))
     _di9 = (_ii9 - _ci9) / _si9
     _da9 = np.array([min(abs(j / SIDES * 2 * math.pi - _ca9),
@@ -1289,11 +1271,11 @@ def look_rot(loc, target):
     d = (Vector(target)-Vector(loc)).normalized()
     return d.to_track_quat('-Z', 'Y').to_euler()
 KEY = (-0.85, -0.55, 0.85)
-area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.22, 0.36, 40, (1.0, 0.97, 0.91))
+area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.22, 0.36, 44, (1.0, 0.97, 0.91))
 STRIP_L = (-0.55, -0.35, 0.30)
 area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.055, 0.62, 4, (0.94, 0.97, 1.0))
 STRIP_R = (0.85, 0.15, 0.42)
-strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66, 7.5, (1.0, 0.97, 0.92))
+strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66, 6.0, (1.0, 0.97, 0.92))
 TOP = (0.05, -0.15, 1.15)
 area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
@@ -1343,10 +1325,10 @@ def reflector_tex(name, loc, w, h, strength):
     L8.new(tc8.outputs['UV'], t8.inputs['Vector'])
     L8.new(t8.outputs['Color'], em8.inputs['Color'])
     return o
-reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 2.9)
+reflector_tex("CardWin", (-0.78,-0.62,0.46), 0.62, 0.78, 3.3)
 for _i, (_cz, _ch, _cs) in enumerate(((0.34,0.16,0.25),(0.10,0.22,0.5))):
     reflector("CardL%d"%_i, (-0.75,-0.65,_cz), 0.55, _ch, _cs, (1.0,0.98,0.94))
-card_r = reflector_tex("CardR", (0.95,-0.25,0.52), 0.22, 0.46, 1.35)
+card_r = reflector_tex("CardR", (0.95,-0.25,0.52), 0.22, 0.46, 1.1)
 reflector("CardR2", (0.95,-0.25,0.14), 0.16, 0.20, 0.45, (1.0,0.94,0.86))
 reflector("CardTop", (-0.18,-0.35,1.05), 0.55, 0.40, 0.9, (1,1,1))
 reflector("CardTop2", (0.42,-0.30,1.02), 0.30, 0.34, 0.35, (0.94,0.96,1.0))
