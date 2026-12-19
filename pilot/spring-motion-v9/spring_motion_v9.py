@@ -140,12 +140,12 @@ def _blotch9(cells_y, cells_x, blur_r):
     _top9 = a[_y09][:, _x09] * (1 - _fx9) + a[_y09][:, _x19] * _fx9
     _bot9 = a[_y19][:, _x09] * (1 - _fx9) + a[_y19][:, _x19] * _fx9
     a = (_top9 * (1 - _fy9[:, None]) + _bot9 * _fy9[:, None]).astype(np.float32)
-    return blur(a, max(1, blur_r // 2)) * 0.68
+    return blur(a, max(2, blur_r)) * 0.62  # iter20: no dapple spots
 _wear9 = _blotch9(14, 64, 10)                       # broad wear tone
-_rub9 = np.clip((_blotch9(34, 140, 3) - 0.10) * 2.3, 0, 1)   # polished rub patches
+_rub9 = np.clip((_blotch9(34, 140, 3) - 0.16) * 1.7, 0, 1)   # iter20 softer rub
 _oil9 = np.clip((_blotch9(20, 84, 8) - 0.26) * 1.9, 0, 1)    # glossy oil film
 _matte9 = np.clip((_blotch9(30, 120, 4) + 0.05) * 1.6, 0, 1)  # matte oxide/dust
-_ox9 = np.clip((_blotch9(30, 105, 5) - 0.34) * 2.0, 0, 1)     # brown oxidation
+_ox9 = np.clip((_blotch9(30, 105, 5) - 0.40) * 1.6, 0, 1)     # iter20
 _scr_pol = np.zeros((SH, SW), np.float32)   # bright polished longitudinal scratches
 _scr_gouge = np.zeros((SH, SW), np.float32) # dark rough gouges
 for _ in range(460):
@@ -223,7 +223,7 @@ _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
                       + 0.16 * np.clip(_scr_pol, 0, 1) + 0.13 * _grain9 - 0.10 * _break15, 0, 1)  # iter18: no ring groove
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
-_bright9 = np.clip(_rub9 * 0.75 + np.clip(_scr_pol, 0, 1) * 0.52
+_bright9 = np.clip(_rub9 * 0.55 + np.clip(_scr_pol, 0, 1) * 0.52  # iter20
                    + np.clip(_contact9, 0, 1) * 0.65 + np.clip(_circ9, 0, 1) * 0.4, 0, 1)
 _dark9 = np.array([0.26, 0.275, 0.295], np.float32)
 _lite9 = np.array([0.66, 0.67, 0.68], np.float32)
@@ -981,13 +981,13 @@ for _i in range(22):
 # iter15: bench midground breakup - low-contrast scuff streaks + stain
 # patches behind the plate, sized (3-16cm) to survive f/1.8 DOF blur
 _rngm15 = np.random.default_rng(1517)
-_mid_mats15 = [simple_mat("MidScuffDark", (0.038, 0.032, 0.024), 0.92),
-               simple_mat("MidScuffWarm", (0.115, 0.09, 0.06), 0.88),
-               simple_mat("MidScuffPale", (0.165, 0.14, 0.105), 0.85)]
+_mid_mats15 = [simple_mat("MidScuffDark", (0.034, 0.029, 0.022), 0.92),
+               simple_mat("MidScuffWarm", (0.062, 0.050, 0.036), 0.90),
+               simple_mat("MidScuffPale", (0.082, 0.070, 0.054), 0.88)]  # iter20: bench-tone, not pale sticks
 for _i15 in range(64):  # iter19: shorter/wider/diagonal, no seam streaks
     _sx15 = float(_rngm15.uniform(-0.72, 0.72)); _sy15 = float(_rngm15.uniform(0.20, 0.64))
-    box("BenchMidScuff", (_sx15, _sy15, 0.0005),
-        (float(_rngm15.uniform(0.03, 0.11)), float(_rngm15.uniform(0.006, 0.016)), 0.0006),
+    box("BenchMidScuff", (_sx15, _sy15, 0.00035),
+        (float(_rngm15.uniform(0.025, 0.085)), float(_rngm15.uniform(0.004, 0.010)), 0.00025),  # iter20 flush
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0,
         rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.22, 0.95))))
 for _i15 in range(14):
@@ -1009,8 +1009,8 @@ for _i15 in range(70):  # grit clusters, midground
 # raised above BenchBackGrad (z 0.0006) so they are not washed out
 for _i18 in range(38):  # iter19: shorter/wider/diagonal, no seam streaks
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
-    box("BenchUpperScuff", (_sx18, _sy18, 0.0009),
-        (float(_rngm15.uniform(0.04, 0.13)), float(_rngm15.uniform(0.008, 0.020)), 0.0006),
+    box("BenchUpperScuff", (_sx18, _sy18, 0.0008),
+        (float(_rngm15.uniform(0.03, 0.10)), float(_rngm15.uniform(0.005, 0.012)), 0.00025),  # iter20 flush
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0,
         rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.25, 0.95))))
 for _i18 in range(9):
