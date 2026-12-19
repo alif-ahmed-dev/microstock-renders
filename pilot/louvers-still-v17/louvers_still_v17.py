@@ -4164,7 +4164,7 @@ _endfill = add_light("EndFill17", "AREA", (-1.75, -2.45, 0.80), 11.0,
 _endfill.rotation_euler = (Vector((0.35, -0.45, 0.42))
                            - Vector(_endfill.location)
                            ).to_track_quat("-Z", "Y").to_euler()
-sc.view_settings.look = "AgX - Medium Contrast"
+sc.view_settings.look = "AgX - Base Contrast"
 sc.view_settings.exposure = -0.50
 # composition: slightly lower/left, tighter lens (less empty wall/curtain),
 # deeper focus so curtain fabric + bench end survive
