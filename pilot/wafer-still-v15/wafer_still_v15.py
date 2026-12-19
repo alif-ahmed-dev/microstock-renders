@@ -322,6 +322,21 @@ def bottle_label_mat(idx):
 mat_wall=pbr("LabWall","painted_plaster_wall",tint=(0.46,0.53,0.61),repeat=(2.2,1.3),bump_s=0.85)
 mat_bench_top=pbr("BenchTop","concrete_floor_painted",tint=(0.30,0.35,0.40),repeat=(4.5,3),rough_mul=0.88,bump_s=0.6)
 mat_esd=pbr("ESDMat","rubber_tiles",tint=(0.055,0.11,0.105),repeat=(9,7.5),rough_mul=0.98,bump_s=0.45)
+# v15 ESD mat left foreground was the clean/smooth field: large+medium
+# handling wear multiply over the rubber PBR (mean ~held, DOF-scale patches)
+_ent=mat_esd.node_tree; _eb=_ent.nodes["Principled BSDF"]; _etc=_ent.nodes.new("ShaderNodeTexCoord")
+_en=_ent.nodes.new("ShaderNodeTexNoise"); _en.inputs["Scale"].default_value=3.2
+_en.inputs["Detail"].default_value=5; _en.inputs["Roughness"].default_value=0.9
+_ent.links.new(_etc.outputs["Object"],_en.inputs["Vector"])
+_er=_ent.nodes.new("ShaderNodeValToRGB")
+_er.color_ramp.elements[0].position=0.28; _er.color_ramp.elements[0].color=(0.60,0.62,0.64,1)
+_er.color_ramp.elements[1].position=0.74; _er.color_ramp.elements[1].color=(1.24,1.24,1.22,1)
+_ent.links.new(_en.outputs["Fac"],_er.inputs["Fac"])
+_eold=[l.from_socket for l in _eb.inputs["Base Color"].links][0]
+for _l in list(_eb.inputs["Base Color"].links): _ent.links.remove(_l)
+_emul=_ent.nodes.new("ShaderNodeMixRGB"); _emul.blend_type="MULTIPLY"; _emul.inputs[0].default_value=1.0
+_ent.links.new(_eold,_emul.inputs[1]); _ent.links.new(_er.outputs["Color"],_emul.inputs[2])
+_ent.links.new(_emul.outputs[0],_eb.inputs["Base Color"])
 box("Backdrop",(0,0.72,0.16),(1.05,0.02,0.62),mat_wall,0)
 box("Table",(0,0.02,-0.075),(0.95,0.62,0.014),mat_bench_top,0.003)
 box("ESDMat",(0.02,-0.01,-0.0595),(0.44,0.36,0.0016),mat_esd,0.001)
@@ -1110,9 +1125,9 @@ card("NoseBevelStrip",(0.34,0.10,0.075),(0.014,0.115,1),(math.radians(82),math.r
 _sc=card("ScreenStreak",(-0.42,-0.30,0.34),(0.30,0.040,1),(math.radians(55),0,math.radians(-24)),0.34,(0.95,0.98,1.0))  # v14 narrower
 # v12 cool ceiling strips far back-high: what grazing foreground dies
 # physically reflect. Glossy-only, cool, structured (wide + narrow row).
-_fg1=card("FGCoolCeilWide",(0.05,0.62,0.48),(0.50,0.030,1),(2.35,0,0.06),1.15,(0.84,0.91,1.0))  # v15 narrow fixture, not milky veil
+_fg1=card("FGCoolCeilWide",(0.05,0.62,0.48),(0.50,0.024,1),(2.35,0,0.06),1.35,(0.84,0.91,1.0))  # v15 narrow fixture, not milky veil
 _fg1.visible_diffuse=False
-_fg2=card("FGCoolCeilNarrow",(-0.16,0.56,0.38),(0.32,0.015,1),(2.35,0,0.06),2.7,(0.88,0.94,1.0))  # v15
+_fg2=card("FGCoolCeilNarrow",(-0.16,0.56,0.38),(0.32,0.011,1),(2.35,0,0.06),3.4,(0.88,0.94,1.0))  # v15
 _fg2.visible_diffuse=False
 _fg3=card("FGCoolCeilRight",(0.48,0.60,0.34),(0.36,0.10,1),(2.35,0,-0.10),1.7,(0.85,0.92,1.0))  # v13 source bottom-right dies reflect
 _fg3.visible_diffuse=False
