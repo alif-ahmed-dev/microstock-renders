@@ -366,7 +366,7 @@ def load_asset(fname, srgb=True):
     img.colorspace_settings.name = 'sRGB' if srgb else 'Non-Color'
     print("ASSET", fname, img.size[0], img.size[1], flush=True)
     return img
-def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, offset=(0,0), rot=0.0, grunge=0.0, normal_strength=0.85, wear=0.0, compress=0.0, compress_col=(0.15,0.13,0.11)):
+def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, offset=(0,0), rot=0.0, grunge=0.0, normal_strength=0.85, wear=0.0, compress=0.0, compress_col=(0.15,0.13,0.11), rough_floor=0.0):
     diff = load_asset(prefix+"_diff.jpg", True)
     if diff is None: return None
     m, N, L = mat(name); b = principled(N)
@@ -479,6 +479,12 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
             L.remove(b.inputs['Normal'].links[0])
             L.new(n_src, wbp.inputs['Normal'])
         L.new(wbp.outputs['Normal'], b.inputs['Normal'])
+    if rough_floor > 0 and b.inputs['Roughness'].links:  # iter11
+        _rsrc11 = b.inputs['Roughness'].links[0].from_socket
+        L.remove(b.inputs['Roughness'].links[0])
+        _rmx11 = N.new('ShaderNodeMath'); _rmx11.operation = 'MAXIMUM'
+        _rmx11.inputs[1].default_value = rough_floor
+        L.new(_rsrc11, _rmx11.inputs[0]); L.new(_rmx11.outputs[0], b.inputs['Roughness'])
     return m
 
 # bench material
@@ -492,7 +498,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.4, tint=(0.37,0.325,0.27), rough_mul=1.5, metal=0.12, offset=(0.31,0.57), rot=0.03, grunge=0.24, compress=0.48, compress_col=(0.145,0.125,0.105))
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.4, tint=(0.37,0.325,0.27), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.24, compress=0.62, compress_col=(0.125,0.108,0.09), rough_floor=0.80)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -879,8 +885,8 @@ for _ in range(950):  # thin scratches, mostly along bench direction
     _x, _y = int(_rngp6.integers(0, _PW6)), int(_rngp6.integers(0, _PH6))
     _ln = int(_rngp6.integers(18, 330)); _ang = float(_rngp6.normal(0, 0.16)) + float(_rngp6.choice([0,0,0,0.6,-0.5,1.2]))
     _bright = _rngp6.random() < 0.58
-    _col = np.array([0.30,0.29,0.27,1.0], np.float32) if _bright else np.array([0.015,0.015,0.014,1.0], np.float32)
-    _a = float(_rngp6.uniform(0.05, 0.20))
+    _col = np.array([0.22,0.21,0.20,1.0], np.float32) if _bright else np.array([0.015,0.015,0.014,1.0], np.float32)
+    _a = float(_rngp6.uniform(0.04, 0.13))
     for _s6 in range(_ln):
         _xx, _yy = int(_x + _s6*math.cos(_ang)), int(_y + _s6*math.sin(_ang)*0.72)
         if 0 <= _xx < _PW6 and 0 <= _yy < _PH6:
@@ -891,7 +897,7 @@ for _ in range(150):  # arc scuffs from parts dragged/turned on the plate
     _cx, _cy = float(_rngp6.uniform(0, _PW6)), float(_rngp6.uniform(0, _PH6))
     _rad = float(_rngp6.uniform(40, 420)); _a0 = float(_rngp6.uniform(0, 6.28))
     _span = float(_rngp6.uniform(0.2, 1.1)) * float(_rngp6.choice([1,-1]))
-    _bright = _rngp6.random() < 0.7; _a = float(_rngp6.uniform(0.05, 0.16))
+    _bright = _rngp6.random() < 0.7; _a = float(_rngp6.uniform(0.04, 0.11))
     _col = np.array([0.24,0.23,0.22], np.float32) if _bright else np.array([0.02,0.02,0.02], np.float32)
     _steps = max(16, int(abs(_span)*_rad))
     for _k in range(_steps):
@@ -913,7 +919,7 @@ _pdec[..., :3] = _pdec[..., :3]*(1-_stain6[..., None]) + np.array([0.03,0.026,0.
 _pdec[..., 3] = np.maximum(_pdec[..., 3], _stain6)
 plate_decal_img = save_img("plate_decal", np.clip(_pdec, 0, 1))
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0.10, -0.01, 0.00022))
-_pdo = bpy.context.object; _pdo.name = "PlateDecal"; _pdo.dimensions = (0.74, 0.56, 0)
+_pdo = bpy.context.object; _pdo.name = "PlateDecal"; _pdo.dimensions = (0.70, 0.52, 0)
 _pdo.rotation_euler.z = -0.038
 _pdm, _pN, _pL = mat("PlateDecalMat"); _pb = principled(_pN)
 _pt = tex_node(_pN, _pL, plate_decal_img); _ptc = _pN.new('ShaderNodeTexCoord')
@@ -937,28 +943,28 @@ for _i9 in range(9):
 # iter9: grit/dust + grime streaks straddling plate front edge so the
 # straight manufactured line is broken by use, not drawn clean
 _rnge9 = np.random.default_rng(909)
-_edge_mats9 = [darksteel, simple_mat("EdgeRust", (0.075, 0.045, 0.028), 0.95),
-               simple_mat("EdgeDust", (0.10, 0.085, 0.065), 1.0),
+_edge_mats9 = [darksteel, simple_mat("EdgeRust", (0.052, 0.036, 0.025), 0.95),
+               simple_mat("EdgeDust", (0.08, 0.068, 0.052), 1.0),
                simple_mat("EdgeGrime", (0.030, 0.026, 0.020), 0.92)]
-for _i9 in range(150):
+for _i9 in range(70):
     _lx9 = float(_rnge9.uniform(-0.305, 0.305))
-    _off9 = float(_rnge9.normal(0, 0.0065))          # across the edge line
+    _off9 = float(_rnge9.normal(0, 0.0095))          # across the edge line
     _ly9 = -0.22 + _off9
     _ca9, _sa9 = math.cos(-0.038), math.sin(-0.038)
     _wx9 = 0.10 + _lx9*_ca9 - _ly9*_sa9
     _wy9 = _lx9*_sa9 + _ly9*_ca9
-    _sz9 = float(_rnge9.uniform(0.0018, 0.0060))
+    _sz9 = float(_rnge9.uniform(0.0012, 0.0032))
     box("PlateEdgeGrit", (_wx9, _wy9, 0.0006),
         (_sz9, _sz9*float(_rnge9.uniform(0.5, 1.4)), 0.0011),
         _edge_mats9[int(_rnge9.integers(0, len(_edge_mats9)))], bevel=0.0003,
         rot=(0, 0, float(_rnge9.uniform(0, 3.14))))
-for _i9 in range(110):  # iter10: same grit straddling the LEFT edge
+for _i9 in range(45):  # iter10: same grit straddling the LEFT edge
     _ly9 = float(_rnge9.uniform(-0.205, 0.205))
-    _lx9 = -0.31 + float(_rnge9.normal(0, 0.0065))
+    _lx9 = -0.31 + float(_rnge9.normal(0, 0.0095))
     _ca9, _sa9 = math.cos(-0.038), math.sin(-0.038)
     _wx9 = 0.10 + _lx9*_ca9 - _ly9*_sa9
     _wy9 = _lx9*_sa9 + _ly9*_ca9
-    _sz9 = float(_rnge9.uniform(0.0018, 0.0060))
+    _sz9 = float(_rnge9.uniform(0.0012, 0.0032))
     box("PlateEdgeGritL", (_wx9, _wy9, 0.0006),
         (_sz9, _sz9*float(_rnge9.uniform(0.5, 1.4)), 0.0011),
         _edge_mats9[int(_rnge9.integers(0, len(_edge_mats9)))], bevel=0.0003,
@@ -1507,7 +1513,7 @@ area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
 area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.97, 0.97, 0.99))
 GRAZE = (-0.78, -0.38, 0.17)  # iter4 low grazing light: plate/bench-back relief reads
-area("BenchGraze", GRAZE, look_rot(GRAZE, (0.05, 0.55, 0.0)), 0.55, 0.16, 1.15, (1.0, 0.94, 0.85))
+area("BenchGraze", GRAZE, look_rot(GRAZE, (0.05, 0.55, 0.0)), 0.55, 0.16, 0.8, (1.0, 0.94, 0.85))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
