@@ -93,7 +93,7 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 plaster=photo('plaster','painted_plaster_wall',(.92,.90,.84),.18)
 plaster_side=photo('plaster_side','painted_plaster_wall',(.86,.84,.79),.17,1,'YZ')
 floor=photo('floor','wood_floor_worn',(.84,.74,.60),.34,.78,'XY')
-rugm=photo('rug','dirty_carpet',(.78,.62,.48),1.15,1,'XY')
+rugm=photo('rug','dirty_carpet',(1.15,.92,.72),.75,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_01','oak_veneer_03'])
@@ -122,7 +122,7 @@ while x<2.76:
 # panel side trim
 box('trimL',(-.235,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002); box('trimR',(2.795,-.035,1.52),(.035,.04,2.94),random.choice(oak),.002)
 # window on left wall: frame, bright exterior, sheer wavy curtain
-winmat=simple('windowglow',(.92,.96,1),.4); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.75,.84,.95,1); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=1.4
+winmat=simple('windowglow',(.92,.96,1),.4); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(.75,.84,.95,1); winmat.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.55
 _w=plane('window',(-1.85,-.015,1.78),(1.55,2.2),winmat,(math.radians(90),0,0)); _w.hide_render=False
 for xx in (-2.65,-1.05): box('winframe',(xx,-.04,1.78),(.07,.06,2.28),simple('framew',(.78,.76,.72),.55),.004)
 for zz in (.65,2.91): box('winframeh',(-1.85,-.04,zz),(1.68,.06,.07),simple('framew2',(.78,.76,.72),.55),.004)
@@ -140,8 +140,7 @@ for r in range(rows):
 mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.data.objects.new('curtain',mesh); sc.collection.objects.link(cur)
 _cm=photo('curtainm','rough_linen',(.96,.94,.89),3.2,1,'XZ'); _cb=_cm.node_tree.nodes['Principled BSDF']; _cb.inputs['Alpha'].default_value=.58; _cb.inputs['Transmission Weight'].default_value=.25; _cm.surface_render_method='DITHERED'; cur.data.materials.append(_cm); cur.hide_render=False
 # scanned furniture/props (Poly Haven CC0)
-sofa=model('sofa_03'); place(sofa,(-1.15,-3.05,0),rot_z=math.radians(158),target_w=2.35)
-pillows=model('throw_pillows_01'); place(pillows,(-1.55,-2.72,.48),rot_z=math.radians(150),target_w=.85)
+sofa=model('sofa_01'); place(sofa,(-1.55,-3.35,0),rot_z=math.radians(168),target_w=1.9)
 table=model('coffee_table_round_01'); place(table,(.55,-2.25,0),rot_z=math.radians(-8),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.05)
@@ -193,7 +192,7 @@ light('windowlight','AREA',(-3.0,-1.55,1.85),115,(1,.92,.82),(math.radians(82),0
 light('bounce','AREA',(.4,-4.3,2.5),10,(.92,.94,1),(math.radians(72),0,0),shape='RECTANGLE',size=3.5,size_y=2)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
-cam.location=(-2.05,-5.15,1.55); camd.lens=31; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.8
+cam.location=(-2.45,-5.9,1.62); camd.lens=28; camd.dof.use_dof=True; camd.dof.aperture_fstop=5.6; camd.dof.focus_distance=4.8
 tgt=bpy.data.objects.new('target',None); sc.collection.objects.link(tgt); tgt.location=(.35,-.15,1.18)
 con=cam.constraints.new('TRACK_TO'); con.target=tgt; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 out=os.environ.get('OUTDIR','out'); os.makedirs(out,exist_ok=True); sc.render.filepath=os.path.join(out,'f_0000.png')
