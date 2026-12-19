@@ -1527,7 +1527,7 @@ def _fabric(name, tex, axes, repeat, tint):
     for _n in m.node_tree.nodes:
         if _n.type == 'BSDF_PRINCIPLED':
             try:
-                _n.inputs["Sheen Weight"].default_value = 0.22
+                _n.inputs["Sheen Weight"].default_value = 0.0
                 _n.inputs["Sheen Roughness"].default_value = 0.55
                 _n.inputs["Sheen Color"].default_value = (*tint, 1)
             except KeyError:
@@ -1556,14 +1556,14 @@ def _soft_box(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
         pinch = max(0.0, (abs(x)+abs(z)-1.55)) * 0.10
         v.co.x *= (1-pinch*0.5); v.co.z *= (1-pinch*0.5)
         # low-frequency asymmetric wrinkle along each axis
-        w = (0.020*math.sin(3.1*x+ph[0])*math.sin(2.3*z+ph[1])
-             + 0.013*math.sin(5.3*z+ph[2]+1.7*x)
-             + 0.009*math.sin(7.1*x+ph[3])*math.cos(4.2*y+ph[4]))
+        w = (0.009*math.sin(3.1*x+ph[0])*math.sin(2.3*z+ph[1])
+             + 0.006*math.sin(5.3*z+ph[2]+1.7*x)
+             + 0.004*math.sin(7.1*x+ph[3])*math.cos(4.2*y+ph[4]))
         edge = (1-x*x)*(1-z*z)
         v.co.y += w * (0.35+0.65*max(0.0, edge)) * (1 if y >= 0 else -1)
-        v.co.x += 0.010*math.sin(4.0*z+ph[5]) * (1-abs(x))
+        v.co.x += 0.004*math.sin(4.0*z+ph[5]) * (1-abs(x))
         if abs(z) > 0.45:
-            v.co.z += (0.012*math.sin(3.7*x+ph[1])*math.cos(2.9*y+ph[3])) * (1 if z>0 else -1)
+            v.co.z += (0.006*math.sin(3.7*x+ph[1])*math.cos(2.9*y+ph[3])) * (1 if z>0 else -1)
         # seat sag: top centre sinks where someone sat
         if sag and z > 0.3:
             v.co.z -= sag * math.exp(-(x*x*1.4 + y*y*1.8)) * z
@@ -1609,8 +1609,8 @@ def _piping(name, loc, w, h, rot, material, plane="XZ", r=0.0075):
     return o
 
 # --- seat cushions: deep olive / rust linen, sagging, piped, askew ---
-_seatA_m = _fabric("Seat9Olive", "linen_beige", "XY", 0.16, (0.020, 0.045, 0.010))
-_seatB_m = _fabric("Seat9Rust", "linen_beige", "XY", 0.16, (0.075, 0.022, 0.007))
+_seatA_m = _fabric("Seat9Olive", "linen_beige", "XY", 0.16, (0.028, 0.085, 0.014))
+_seatB_m = _fabric("Seat9Rust", "linen_beige", "XY", 0.16, (0.150, 0.038, 0.010))
 _pipeA_m = _fabric("Pipe9Olive", "linen_beige", "XY", 0.16, (0.012, 0.030, 0.007))
 _pipeB_m = _fabric("Pipe9Rust", "linen_beige", "XY", 0.16, (0.050, 0.015, 0.005))
 _soft_box("Seat9A", (0.60, BENCH_Y-0.005, BENCH_H+0.075), (0.52, 0.42, 0.15),
@@ -1625,21 +1625,21 @@ _piping("Seat9BPipe", (1.14, BENCH_Y+0.008, BENCH_H+0.070), 0.49, 0.39,
         (0, 0, math.radians(-2.4)), _pipeB_m, plane="XY")
 
 # --- back pillows: boucle ochre + deep teal, dented, leaning unevenly ---
-_pilA_m = _fabric("Pil9Ochre", "wool_boucle", "XZ", 0.13, (0.115, 0.048, 0.006))
-_pilB_m = _fabric("Pil9Teal", "wool_boucle", "XZ", 0.13, (0.004, 0.038, 0.036))
-_pilC_m = _fabric("Pil9Clay", "linen_beige", "XZ", 0.16, (0.090, 0.035, 0.014))
+_pilA_m = _fabric("Pil9Ochre", "rough_linen", "XZ", 0.16, (0.270, 0.105, 0.010))
+_pilB_m = _fabric("Pil9Teal", "rough_linen", "XZ", 0.16, (0.008, 0.095, 0.085))
+_pilC_m = _fabric("Pil9Clay", "linen_beige", "XZ", 0.16, (0.190, 0.065, 0.022))
 _soft_box("Pil9A", (0.54, -0.255, 0.72), (0.47, 0.17, 0.45), _pilA_m,
           (math.radians(-15), math.radians(5), math.radians(8)), 31,
           dent=0.045, flop=0.06)
 _piping("Pil9APipe", (0.54, -0.262, 0.72), 0.45, 0.43,
         (math.radians(-15), math.radians(5), math.radians(8)),
-        _fabric("Pil9OchreP", "wool_boucle", "XZ", 0.13, (0.075, 0.030, 0.004)))
+        _fabric("Pil9OchreP", "rough_linen", "XZ", 0.16, (0.16, 0.06, 0.006)))
 _soft_box("Pil9B", (1.36, -0.265, 0.70), (0.46, 0.16, 0.44), _pilB_m,
           (math.radians(-12), math.radians(-6), math.radians(-10)), 47,
           dent=0.040, flop=0.05)
 _piping("Pil9BPipe", (1.36, -0.272, 0.70), 0.44, 0.42,
         (math.radians(-12), math.radians(-6), math.radians(-10)),
-        _fabric("Pil9TealP", "wool_boucle", "XZ", 0.13, (0.003, 0.026, 0.024)))
+        _fabric("Pil9TealP", "rough_linen", "XZ", 0.16, (0.005, 0.06, 0.055)))
 # small lumbar pillow slumped in front, overlapping seat B (casual, not row)
 _soft_box("Pil9C", (1.02, -0.40, 0.60), (0.40, 0.13, 0.24), _pilC_m,
           (math.radians(-24), math.radians(-4), math.radians(-14)), 59,
@@ -1673,8 +1673,8 @@ box("Outlet9", (2.492, -0.55, 0.32), (0.014, 0.086, 0.086),
     simple_mat("Outlet9M", (0.72, 0.70, 0.66), 0.5), bevel=0.004)
 
 # --- picture ledges with leaning frames (depth, shadows, not flat art) ---
-_book9a = simple_mat("Book9Sage", (0.045, 0.075, 0.04), 0.8)
-_book9b = simple_mat("Book9Clay", (0.13, 0.045, 0.02), 0.8)
+_book9a = simple_mat("Book9Sage", (0.012, 0.028, 0.013), 0.8)
+_book9b = simple_mat("Book9Clay", (0.055, 0.016, 0.007), 0.8)
 _frame_oak = photo_mat("FrameOak9", "oak_veneer_01", "XZ", 0.7,
                        (0.30, 0.20, 0.12), 0.7, 0.35)
 _frame_blk = simple_mat("FrameBlk9", (0.045, 0.04, 0.038), 0.45)
@@ -1689,6 +1689,17 @@ def _lean_frame(name, loc, w, h, frame_m, art_tint, rot):
                  (w-0.17, 0.004, h-0.17),
                  _fabric(name+"ArtM", "painted_plaster_wall", "XZ", 0.9, art_tint),
                  bevel=0.001))
+    arch = box(name+"Arch", (loc[0]-w*0.10, loc[1]-0.020, loc[2]+h*0.04),
+               (w*0.34, 0.003, h*0.52),
+               _fabric(name+"ArchM", "linen_beige", "XZ", 0.3,
+                       (art_tint[0]*0.45, art_tint[1]*0.45, art_tint[2]*0.45)),
+               bevel=min(w, h)*0.16)
+    disc = cyl(name+"Disc", (loc[0]+w*0.16, loc[1]-0.020, loc[2]-h*0.16),
+               min(w, h)*0.16, 0.003,
+               _fabric(name+"DiscM", "linen_beige", "XZ", 0.3,
+                       (art_tint[2]*1.4, art_tint[0]*0.8, art_tint[1]*0.6)),
+               rot=(math.radians(90), 0, 0), verts=28)
+    g += [arch, disc]
     for o in g:
         o.rotation_euler = rot
     return g
@@ -1705,12 +1716,12 @@ _lean_frame("FrameL1", (-1.02, -0.055, 1.83), 0.46, 0.58, _frame_oak,
             (0.20, 0.26, 0.13), (math.radians(-7), 0, math.radians(1.5)))
 _lean_frame("FrameL2", (-0.70, -0.075, 1.76), 0.36, 0.44, _frame_blk,
             (0.42, 0.20, 0.09), (math.radians(-8), 0, math.radians(-2)))
-_lean_frame("FrameL3", (-0.50, -0.095, 1.68), 0.24, 0.30, _frame_oak,
+_lean_frame("FrameL3", (-0.58, -0.095, 1.68), 0.24, 0.30, _frame_oak,
             (0.10, 0.22, 0.24), (math.radians(-9), 0, math.radians(3)))
 # small stack of books + tiny vase on ledge end
-box("LedgeBook1", (-1.24, -0.07, 1.555), (0.20, 0.14, 0.032), _book9b,
+box("LedgeBook1", (-0.46, -0.07, 1.555), (0.20, 0.14, 0.032), _book9b,
     bevel=0.003).rotation_euler = (0, 0, math.radians(4))
-box("LedgeBook2", (-1.24, -0.07, 1.585), (0.17, 0.12, 0.026), _book9a,
+box("LedgeBook2", (-0.46, -0.07, 1.585), (0.17, 0.12, 0.026), _book9a,
     bevel=0.003).rotation_euler = (0, 0, math.radians(-3))
 
 # right side-wall ledge where CG lamp stood: frames face into room (-X)
@@ -1730,6 +1741,17 @@ def _lean_frame_side(name, loc, w, h, frame_m, art_tint, tilt):
                  (0.004, w-0.17, h-0.17),
                  _fabric(name+"ArtM", "painted_plaster_wall", "YZ", 0.9, art_tint),
                  bevel=0.001))
+    arch = box(name+"Arch", (loc[0]-0.020, loc[1]-w*0.10, loc[2]+h*0.04),
+               (0.003, w*0.34, h*0.52),
+               _fabric(name+"ArchM", "linen_beige", "YZ", 0.3,
+                       (art_tint[0]*0.45, art_tint[1]*0.45, art_tint[2]*0.45)),
+               bevel=min(w, h)*0.16)
+    disc = cyl(name+"Disc", (loc[0]-0.020, loc[1]+w*0.16, loc[2]-h*0.16),
+               min(w, h)*0.16, 0.003,
+               _fabric(name+"DiscM", "linen_beige", "YZ", 0.3,
+                       (art_tint[2]*1.4, art_tint[0]*0.8, art_tint[1]*0.6)),
+               rot=(0, math.radians(90), 0), verts=28)
+    g += [arch, disc]
     for o in g:
         o.rotation_euler = (0, math.radians(tilt), 0)
     return g
@@ -1783,7 +1805,7 @@ for _i, (_w, _d, _t, _rz, _m) in enumerate([
               (_w, _d, _t), _m, bevel=0.002)
     _mg.rotation_euler = (0, 0, math.radians(_rz))
 # worn slippers under bench front (lived-in, asymmetric)
-_slip_m = _fabric("Slipper9", "linen_beige", "XY", 0.3, (0.055, 0.028, 0.013))
+_slip_m = _fabric("Slipper9", "linen_beige", "XY", 0.3, (0.030, 0.015, 0.007))
 for _i, (_sx, _sy, _rz) in enumerate([(0.72, -0.78, 14), (0.90, -0.84, -9)]):
     _sole = box(f"SlipSole{_i}", (_sx, _sy, 0.018), (0.105, 0.28, 0.022),
                 _slip_m, bevel=0.010)
@@ -1797,7 +1819,7 @@ box("Shelf9Book1", (0.62, BENCH_Y, 0.165), (0.32, 0.23, 0.05), _book9b,
 box("Shelf9Book2", (0.63, BENCH_Y, 0.208), (0.27, 0.20, 0.038), _book9a,
     bevel=0.004).rotation_euler = (0, 0, math.radians(-4))
 _soft_box("Shelf9Cloth", (1.08, BENCH_Y+0.01, 0.185), (0.34, 0.26, 0.09),
-          _fabric("Cloth9", "wool_boucle", "XY", 0.13, (0.13, 0.09, 0.045)),
+          _fabric("Cloth9", "rough_linen", "XY", 0.16, (0.20, 0.13, 0.06)),
           (0, 0, math.radians(-7)), 71, sag=0.012)
 for _o in list(bpy.data.objects):
     if _o.type == "MESH" and _o.location.y < -1.7 and _o.location.z < 0.75 \
