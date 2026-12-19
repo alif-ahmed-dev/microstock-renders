@@ -163,8 +163,8 @@ _cbn.inputs["Detail"].default_value=4; _cbn.inputs["Roughness"].default_value=0.
 _cbm=_cnt.nodes.new("ShaderNodeMapping"); _cbm.inputs["Scale"].default_value=(2.0,2.0,9.0)
 _cnt.links.new(_ctc.outputs["Object"],_cbm.inputs["Vector"]); _cnt.links.new(_cbm.outputs["Vector"],_cbn.inputs["Vector"])
 _cbr=_cnt.nodes.new("ShaderNodeValToRGB")
-_cbr.color_ramp.elements[0].position=0.28; _cbr.color_ramp.elements[0].color=(0.58,0.59,0.61,1)
-_cbr.color_ramp.elements[1].position=0.72; _cbr.color_ramp.elements[1].color=(1.10,1.10,1.10,1)
+_cbr.color_ramp.elements[0].position=0.28; _cbr.color_ramp.elements[0].color=(0.47,0.48,0.50,1)  # v12b arc variation stronger
+_cbr.color_ramp.elements[1].position=0.72; _cbr.color_ramp.elements[1].color=(1.18,1.18,1.18,1)
 _cnt.links.new(_cbn.outputs["Fac"],_cbr.inputs["Fac"])
 _cmul3=_cnt.nodes.new("ShaderNodeMixRGB"); _cmul3.blend_type="MULTIPLY"; _cmul3.inputs[0].default_value=1.0
 _cnt.links.new(_cmul2.outputs[0],_cmul3.inputs[1]); _cnt.links.new(_cbr.outputs["Color"],_cmul3.inputs[2])
@@ -214,7 +214,7 @@ for fname,dest,cs in [("wafer_die_color_v11.png","Base Color","sRGB"),("wafer_di
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.19  # v12 foreground dies lift
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.96; hs.inputs["Value"].default_value=1.27  # v12 foreground dies lift
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
         mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.082; mr.inputs["To Max"].default_value=0.33  # v12 clearer reflection structure
@@ -714,7 +714,7 @@ for _i in range(10):
         (_drr.uniform(0.008,0.04),0.0015,0.001),mat_rubber,0,rot=(0,0,_drr.uniform(-0.4,0.4)))
 # ---- v9 foreground imperfection density: scratches/stains/dust ----
 _mat_stain,_=principled("BenchStain",(0.010,0.012,0.012),0.0,0.92); grain(_mat_stain,300,0.2,0.00006,0.3,0.55)
-_mat_scratch2,_=principled("ScratchBright",(0.135,0.14,0.145),0.9,0.44)  # v12 just above plate tone
+_mat_scratch2,_=principled("ScratchBright",(0.20,0.205,0.21),0.9,0.42)  # v12b scratch reads on darker plate  # v12 just above plate tone
 for _i in range(34):  # v11 foreground scratches halved, shorter
     _on_esd=_drr.random()<0.72
     box(f"FGScratch{_i}",(_drr.uniform(-0.40,0.44),_drr.uniform(-0.34,0.16) if _on_esd else _drr.uniform(-0.55,-0.36),
@@ -727,7 +727,7 @@ for _i in range(0):   # v10: stain discs removed (read as puddle)
 for _i in range(30):   # v12 XY plate scratches moderate
     box(f"XYPlateScratch{_i}",(_drr.uniform(-0.17,0.10) if _i<20 else _drr.uniform(-0.05,0.26),
         _drr.uniform(-0.145,0.02) if _i<20 else _drr.uniform(-0.10,0.20),-0.01968),
-        (_drr.uniform(0.005,0.022),0.00017,0.00010),  # v12 clustered visible field
+        (_drr.uniform(0.005,0.022),0.00024,0.00010),  # v12 clustered visible field
         _mat_scratch2 if _i%4 else mat_rubber,0,rot=(0,0,_drr.uniform(0,3.14)))
 for _i in range(0):   # v10: plate stain discs removed
     _a=_drr.uniform(0,6.28); _rr3=_drr.uniform(0.175,0.23)
@@ -870,8 +870,8 @@ _cln=_clnt.nodes.new("ShaderNodeTexNoise"); _cln.inputs["Scale"].default_value=5
 _cln.inputs["Detail"].default_value=5; _cln.inputs["Roughness"].default_value=0.88
 _clnt.links.new(_cltc.outputs["Object"],_cln.inputs["Vector"])
 _clr=_clnt.nodes.new("ShaderNodeValToRGB")
-_clr.color_ramp.elements[0].position=0.30; _clr.color_ramp.elements[0].color=(0.040,0.043,0.047,1)
-_clr.color_ramp.elements[1].position=0.72; _clr.color_ramp.elements[1].color=(0.115,0.120,0.127,1)
+_clr.color_ramp.elements[0].position=0.30; _clr.color_ramp.elements[0].color=(0.031,0.033,0.037,1)  # v12b blotch contrast up
+_clr.color_ramp.elements[1].position=0.72; _clr.color_ramp.elements[1].color=(0.138,0.144,0.152,1)
 _clnt.links.new(_cln.outputs["Fac"],_clr.inputs["Fac"])
 _clsn=_clnt.nodes.new("ShaderNodeTexNoise"); _clsn.inputs["Scale"].default_value=3.0
 _clsn.inputs["Detail"].default_value=4; _clsn.inputs["Roughness"].default_value=0.8
@@ -892,7 +892,7 @@ _clnt.links.new(_cln.outputs["Fac"],_clbump.inputs["Height"]); _clnt.links.new(_
 box("ScopeColumn",(0.275,0.175,0.060),(0.052,0.055,0.230),_mat_col,0.008)
 # v12 side access plate on the smooth left flank: large relief rectangle
 # + shadow gap + corner screws, sized to read through DOF
-_mat_side,_=principled("ColumnSidePlate",(0.058,0.062,0.068),0.3,0.62); grain(_mat_side,260,0.3,0.00014,0.48,0.72)
+_mat_side,_=principled("ColumnSidePlate",(0.044,0.047,0.052),0.3,0.62)  # v12b side plate separates; grain(_mat_side,260,0.3,0.00014,0.48,0.72)
 box("ColumnSideGap",(0.2225,0.175,0.055),(0.0016,0.041,0.115),mat_rubber,0)
 box("ColumnSidePlate",(0.2205,0.175,0.055),(0.0022,0.037,0.108),_mat_side,0.002)
 box("ColumnSideVent",(0.2185,0.175,0.125),(0.0016,0.026,0.020),mat_rubber,0.001)
@@ -978,9 +978,9 @@ card("NoseBevelStrip",(0.34,0.10,0.075),(0.014,0.115,1),(math.radians(82),math.r
 _sc=card("ScreenStreak",(-0.42,-0.30,0.34),(0.30,0.055,1),(math.radians(55),0,math.radians(-24)),0.48,(0.95,0.98,1.0))
 # v12 cool ceiling strips far back-high: what grazing foreground dies
 # physically reflect. Glossy-only, cool, structured (wide + narrow row).
-_fg1=card("FGCoolCeilWide",(0.05,0.62,0.48),(0.55,0.14,1),(2.35,0,0.06),0.85,(0.84,0.91,1.0))
+_fg1=card("FGCoolCeilWide",(0.05,0.62,0.48),(0.55,0.14,1),(2.35,0,0.06),1.55,(0.84,0.91,1.0))  # v12b lift measured, not guessed
 _fg1.visible_diffuse=False
-_fg2=card("FGCoolCeilNarrow",(-0.16,0.56,0.38),(0.32,0.035,1),(2.35,0,0.06),1.25,(0.88,0.94,1.0))
+_fg2=card("FGCoolCeilNarrow",(-0.16,0.56,0.38),(0.32,0.035,1),(2.35,0,0.06),2.3,(0.88,0.94,1.0))
 _fg2.visible_diffuse=False
 _sc.visible_diffuse=False
 card("LensGlint",(OX,-0.105,0.105),(0.045,0.018,1),(math.radians(72),0,0),0.35,(0.72,1.0,0.86))  # faint AR glint source for front element
