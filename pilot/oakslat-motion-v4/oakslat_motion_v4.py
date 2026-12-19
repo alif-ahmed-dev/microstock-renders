@@ -24,7 +24,7 @@ def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0):
     lk.new(mp.outputs['Vector'],t.inputs['Vector'])
     mx=nd.new('ShaderNodeMixRGB'); mx.blend_type='MULTIPLY'; mx.inputs['Fac'].default_value=1.0
     mx.inputs['Color2'].default_value=(*tint,1.0)
-    lk.new(t.outputs['Color'],mx.inputs['Color1']); lk.new(mx.outputs['Color'],b.inputs['Base Color'])
+    lk.new(t.outputs['Color'],b.inputs['Base Color'])
     tn=nd.new('ShaderNodeTexImage'); tn.image=img(f"{tex}_nor_gl_1k.jpg",False); tn.extension='REPEAT'
     lk.new(mp.outputs['Vector'],tn.inputs['Vector'])
     nm=nd.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value=0.25
