@@ -100,12 +100,12 @@ while x<2.82:
 box('art-frame',(-1.72,-0.06,1.88),(1.05,0.05,1.3),darkwood,0.005)
 plane('art',(-1.72,-0.095,1.88),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
 # abstract shapes on art
-for j,(ax,az,r,c) in enumerate([]):
+for j,(ax,az,r,c) in enumerate([(-1.92,2.05,0.20,(0.55,0.38,0.24)),(-1.58,1.72,0.14,(0.30,0.36,0.32)),(-1.78,1.48,0.09,(0.68,0.52,0.34))]):
     cyl(f'artshape{j}',(ax,-0.10,az),r,0.012,simple(f'artc{j}',c,0.9),(math.radians(90),0,0))
 box('shelf',(-1.72,-0.22,0.98),(1.5,0.34,0.045),darkwood,0.004)
 for j in range(6):
-    box(f'shelfbook{j}',(-2.48+j*0.075,-0.22,1.14),(0.05,0.24,random.uniform(0.24,0.32)),simple(f'bk{j}',bookcols[j%5],0.85),0.003,(0,random.uniform(-0.03,0.03),0))
-cyl('vase',(-1.38,-0.22,1.14),0.075,0.26,ceramic)
+    box(f'shelfbook{j}',(-2.22+j*0.075,-0.22,1.14),(0.05,0.24,random.uniform(0.24,0.32)),simple(f'bk{j}',bookcols[j%5],0.85),0.003,(0,random.uniform(-0.03,0.03),0))
+cyl('vase',(-1.30,-0.22,1.13),0.055,0.24,terra)
 for j in range(0):
     a=random.uniform(-0.45,0.45)
     cyl(f'stem{j}',(-1.38+a*0.16,-0.22,1.46),0.006,0.5,leaf,(a,0,a*0.6),8)
@@ -120,11 +120,11 @@ for j in range(3):
 cyl('bowl',(1.75,-0.42,0.50),0.16,0.09,ceramic)
 cyl('candle',(2.25,-0.42,0.53),0.045,0.16,simple('candle',(0.85,0.80,0.70),0.6))
 # sofa foreground cropped, cushions askew
-sofa=box('sofa-base',(-2.35,-3.25,0.30),(2.9,1.05,0.55),linen,0.09)
-box('sofa-back',(-2.15,-3.48,0.78),(2.9,0.28,0.75),linen,0.09)
-box('sofa-armL',(-3.55,-3.05,0.62),(0.28,1.05,0.72),linen,0.08)
-box('sofa-armR',(-0.75,-3.05,0.62),(0.28,1.05,0.72),linen,0.08)
-for j,cx in enumerate([-2.80,-1.50]):
+sofa=box('sofa-base',(-4.8,-3.25,0.30),(2.9,1.05,0.55),linen,0.09)
+box('sofa-back',(-4.8,-3.25,0.30),(2.9,0.28,0.75),linen,0.09)
+box('sofa-armL',(-4.8,-3.25,0.30),(0.28,1.05,0.72),linen,0.08)
+box('sofa-armR',(-4.8,-3.25,0.30),(0.28,1.05,0.72),linen,0.08)
+for j,cx in enumerate([-5.4,-4.1]):
     box(f'seat{j}',(cx,-2.90,0.68),(1.22,0.92,0.22),linen,0.09,(random.uniform(-0.02,0.02),0,random.uniform(-0.025,0.025)))
     box(f'backc{j}',(cx,-3.28,0.95),(1.18,0.24,0.62),linen,0.10,(math.radians(-8),0,random.uniform(-0.03,0.03)))
 box('cushion1',(-2.95,-3.15,0.92),(0.52,0.18,0.52),linen2,0.10,(math.radians(-12),0,math.radians(7)))
@@ -135,13 +135,13 @@ box('table',(0.75,-1.85,0.40),(1.35,0.70,0.05),darkwood,0.006)
 for sx in (0.18,1.32):
     for sy in (-2.12,-1.58): cyl('tleg',(sx,sy,0.19),0.022,0.38,black)
 box('tbook',(0.55,-1.85,0.455),(0.46,0.33,0.045),simple('tb',bookcols[1],0.85),0.004,(0,0,0.12))
-box('tbook2',(0.58,-1.83,0.50),(0.40,0.29,0.04),paper,0.003,(0,0,-0.05))
+box('tbook2',(0.58,-1.83,0.50),(0.40,0.29,0.04),simple('tb2',(0.42,0.30,0.20),0.85),0.003,(0,0,-0.05))
 cyl('mug',(1.12,-1.70,0.485),0.05,0.11,ceramic)
 bpy.ops.mesh.primitive_torus_add(location=(1.175,-1.70,0.485),major_radius=0.035,minor_radius=0.008,rotation=(0,math.radians(90),0))
 bpy.context.object.data.materials.append(ceramic)
 # plant right
-cyl('pot',(3.02,-0.78,0.28),0.30,0.56,terra,verts=36)
-cyl('soil',(3.02,-0.78,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
+cyl('pot',(3.02,-0.78,0.22),0.21,0.44,terra,verts=36)
+cyl('soil',(3.02,-0.78,0.445),0.19,0.02,simple('soil',(0.12,0.08,0.05),1))
 plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(3.02,-0.78,0.55)
 for j in range(0):
     a=random.uniform(0,6.28); tilt=random.uniform(0.25,0.95); ln=random.uniform(0.55,1.25)
