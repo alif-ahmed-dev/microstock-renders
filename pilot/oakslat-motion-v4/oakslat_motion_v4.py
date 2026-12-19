@@ -5,7 +5,7 @@ ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),"assets")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
-sc.cycles.use_denoising=False; sc.cycles.use_adaptive_sampling=True
+sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
 sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.2
@@ -80,6 +80,8 @@ bookcols=[(0.35,0.18,0.12),(0.16,0.25,0.28),(0.55,0.42,0.25),(0.25,0.30,0.18),(0
 plane('backwall',(0,0,1.6),(8,3.2),plaster,(math.radians(90),0,0))
 plane('leftwall',(-3.4,-2.2,1.6),(4.6,3.2),plaster2,(math.radians(90),0,math.radians(90)))
 plane('floor',(0,-2.4,0),(8,5.2),floor)
+plane('ceiling',(0,-2.4,3.2),(8,5.2),plaster2,(math.radians(180),0,0))
+plane('rightwall',(3.4,-2.2,1.6),(4.6,3.2),plaster2,(math.radians(90),0,math.radians(-90)))
 plane('rug',(0.1,-1.55,0.012),(3.6,2.3),rugm)
 box('skirt-back',(0,-0.02,0.055),(8,0.03,0.11),simple('skirt',(0.80,0.76,0.70),0.7),0.002)
 box('skirt-left',(-3.38,-2.2,0.055),(0.03,4.6,0.11),simple('skirt2',(0.76,0.72,0.66),0.7),0.002)
@@ -163,7 +165,7 @@ for j in range(70):
 # world HDRI
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img('suburban_garden_1k.hdr')
-lk.new(env.outputs['Color'],bg.inputs['Color']); bg.inputs['Strength'].default_value=0.015
+bg.inputs['Color'].default_value=(0.45,0.48,0.52,1); bg.inputs['Strength'].default_value=0.35
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
