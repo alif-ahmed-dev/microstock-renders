@@ -150,8 +150,8 @@ for _ in range(90):
     _circ7[max(0,_y-2):_y+3, max(0,_x-6):_x+7] -= 0.25
 spring_rgh = np.clip(0.42 + 0.24*wear - long_scratch*0.46 - _oil7*0.32 + _dust7*0.34
                      + _pit7*0.28 - np.clip(_circ7,0,1)*0.26, 0.08, 0.88)
-_streak_r = blur(np.random.randn(64, 384).astype(np.float32), 2)
-_streak_r = np.kron(_streak_r, np.ones((SH//64, SW//384), np.float32))[:SH, :SW]; _streak_r = blur(_streak_r, 3)
+_streak_r = blur(np.random.randn(64, 512).astype(np.float32), 2)
+_streak_r = np.kron(_streak_r, np.ones((SH//64, SW//512), np.float32))[:SH, :SW]; _streak_r = blur(_streak_r, 3)
 spring_rgh = np.clip(spring_rgh + 0.20*np.clip(_streak_r, -1, 1), 0.07, 0.92)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 # colour: black-oxide blue-grey, worn bright where scratch/wear high, faint brown oxidation flecks
@@ -166,8 +166,8 @@ scol = scol*(1-_oil7[...,None]*0.22) + np.array([0.10,0.095,0.09],np.float32)*_o
 scol = scol*(1-_dust7[...,None]*0.18) + np.array([0.42,0.38,0.31],np.float32)*_dust7[...,None]*0.18
 scol -= np.clip(_circ7,0,1)[...,None]*np.array([0.018,0.017,0.015],np.float32)
 # longitudinal streak field: breaks the highlight band along the wire
-_streak = blur(np.random.randn(48, 512).astype(np.float32), 2)
-_streak = np.kron(_streak, np.ones((SH//48, SW//512), np.float32))[:SH, :SW]; _streak = blur(_streak, 3)
+_streak = blur(np.random.randn(64, 512).astype(np.float32), 2)
+_streak = np.kron(_streak, np.ones((SH//64, SW//512), np.float32))[:SH, :SW]; _streak = blur(_streak, 3)
 scol *= (1 + 0.16*np.clip(_streak, -1, 1))[..., None]
 scol -= _pit7[...,None]*0.07
 # v6 dust film settling on the upward face of the wire (UV v~0.25 = top)
