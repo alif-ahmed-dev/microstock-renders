@@ -1841,7 +1841,7 @@ print("V9 still override done")
 # slippers with insole+strap, plaster wall large-scale tonal drift.
 for _o in list(bpy.data.objects):
     if _o.name.startswith(("Seat9", "Pil9", "FrameL", "FrameR", "Slip",
-                           "Curtain", "Shelf9Cloth", "Book9")) and \
+                           "Curtain", "Shelf9Cloth", "Book9", "Mote")) and \
             not _o.name.startswith("CurtainRod"):
         _o.hide_render = True
 
@@ -1861,7 +1861,37 @@ def _matte(m, rough=0.98, sheen=0.08, tint=(0.5,0.45,0.4)):
     return m
 
 def _fab10(name, tex, axes, repeat, tint, bump_str=1.4):
-    return _matte(photo_mat(name, tex, axes, repeat, tint, 1.0, bump_str), tint=tint)
+    # linen_beige maps are near-flat (diff std ~10/255): weave must be
+    # procedural. 3D checker in object space = woven thread blocks on
+    # every face + fibre noise tonal break-up.
+    m = _matte(photo_mat(name, tex, axes, repeat, tint, 1.0, bump_str),
+               tint=tint)
+    nd, lk = m.node_tree.nodes, m.node_tree.links
+    b = bsdf(nd)
+    tc = nd.new("ShaderNodeTexCoord")
+    mp = nd.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (150.0, 150.0, 150.0)
+    lk.new(tc.outputs["Object"], mp.inputs["Vector"])
+    chk = nd.new("ShaderNodeTexChecker")
+    chk.inputs["Scale"].default_value = 1.0
+    lk.new(mp.outputs["Vector"], chk.inputs["Vector"])
+    src = b.inputs["Base Color"].links[0].from_socket
+    for _lk in list(b.inputs["Base Color"].links):
+        lk.remove(_lk)
+    col = mixrgb(nd, lk, 1.0, src,
+                 maprange(nd, lk, chk.outputs["Fac"], 0.0, 1.0, 0.86, 1.07),
+                 "MULTIPLY")
+    fn = noise(nd, lk, tc.outputs["Object"], 26.0, 4.0, 0.85)
+    col = mixrgb(nd, lk, 1.0, col,
+                 maprange(nd, lk, fn.outputs["Fac"], 0.25, 0.75, 0.88, 1.06),
+                 "MULTIPLY")
+    lk.new(col, b.inputs["Base Color"])
+    nsrc = b.inputs["Normal"].links[0].from_socket
+    for _lk in list(b.inputs["Normal"].links):
+        lk.remove(_lk)
+    lk.new(bump(nd, lk, chk.outputs["Fac"], 1.0, 0.0016, nsrc),
+           b.inputs["Normal"])
+    return m
 
 def _soft10(name, loc, dims, material, rot, seed, sag=0.0, dent=0.0,
             flop=0.0):
