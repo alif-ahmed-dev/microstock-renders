@@ -408,7 +408,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchWoodPhoto', 'wood', scale=1.15, tint=(0.36,0.44,0.48), rough_mul=1.05, rot=0.012, grunge=0.42)
+_pm = photo_mat('BenchWoodPhoto', 'planks', scale=1.35, tint=(0.46,0.44,0.41), rough_mul=1.05, rot=0.012, grunge=0.42) or photo_mat('BenchWoodPhoto2', 'wood', scale=1.15, tint=(0.36,0.44,0.48), grunge=0.42)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -607,7 +607,7 @@ box("Pegboard", (-0.55, 0.865, 0.36), (1.05, 0.025, 0.78), peg_mat, bevel=0.002)
 _batten = photo_mat("BattenWood", "wood", scale=2.8, tint=(0.34,0.28,0.21), grunge=0.4) or peg_mat
 box("PegBattenT", (-0.55, 0.848, 0.745), (1.07, 0.018, 0.035), _batten, bevel=0.002)
 box("PegBattenB", (-0.55, 0.848, 0.005), (1.07, 0.018, 0.035), _batten, bevel=0.002)
-box("PegPatch", (-0.13, 0.849, 0.13), (0.20, 0.014, 0.24), _batten, bevel=0.002, rot=(0,0,0.012))
+box("PegPatch", (-1.25, 0.849, 0.13), (0.20, 0.014, 0.24), _batten, bevel=0.002, rot=(0,0,0.012))
 _hole_mat = simple_mat("PegHole", (0.015, 0.013, 0.011), 0.95)
 _rngp = np.random.default_rng(71)
 for _hx in range(15):
@@ -1325,7 +1325,7 @@ if _hdri is not None:
 cam_data = bpy.data.cameras.new("Cam"); cam_data.lens = 58
 cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 1.7
 cam = bpy.data.objects.new("Cam", cam_data); bpy.context.collection.objects.link(cam)
-CAM = (-0.08, -1.12, 0.30); TGT = (-0.02, 0.02, 0.14)  # v6 58mm closer framing, nut/washers uncropped at push peak (projected)
+CAM = (-0.04, -0.93, 0.275); TGT = (0.005, 0.02, 0.145)  # v6 58mm closer framing, nut/washers uncropped at push peak (projected)
 cam.location = CAM; cam.rotation_euler = look_rot(CAM, TGT)
 cam_data.dof.focus_distance = (Vector((SX, SY-0.05, 0.16))-Vector(CAM)).length
 sc.camera = cam
