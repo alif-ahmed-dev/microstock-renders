@@ -226,7 +226,7 @@ cy.max_bounces = 5; cy.transmission_bounces = 2; cy.caustics_reflective=False; c
 sc.render.resolution_x = RESX; sc.render.resolution_y = int(RESX*9/16)
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = 'AgX'
-sc.view_settings.look = 'AgX - Medium Contrast'
+sc.view_settings.look = 'AgX - Base Contrast'
 sc.view_settings.exposure = -0.05
 sc.render.film_transparent = False
 
