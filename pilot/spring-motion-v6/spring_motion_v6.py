@@ -354,7 +354,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchWoodPhoto', 'wood', scale=1.15, tint=(0.58,0.54,0.48), rough_mul=1.0)
+_pm = photo_mat('BenchWoodPhoto', 'wood', scale=1.7, tint=(0.58,0.54,0.48), rough_mul=1.0)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -388,7 +388,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.6, tint=(0.46,0.46,0.43))
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=1.8, tint=(0.52,0.53,0.52), rough_mul=0.85, metal=0.75, offset=(0.13,0.29))
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=2.1, tint=(0.44,0.45,0.45), rough_mul=0.85, metal=0.75, offset=(0.13,0.29))
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -543,7 +543,7 @@ wall = box("Wall", (0, 0.92, 0.55), (3.2, 0.06, 1.7), wall_mat, bevel=0)
 if plate_mat:
     box("SteelPlate", (0.10, 0.0, -0.004), (0.62, 0.44, 0.008), plate_mat, bevel=0.0015)
 # ---------- v6 workshop context (all background, DOF-softened) ----------
-peg_mat = photo_mat("PegboardWood", "wood", scale=2.2, tint=(0.36,0.30,0.25)) or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
+peg_mat = photo_mat("PegboardWood", "wood", scale=2.2, tint=(0.27,0.23,0.19)) or simple_mat("Pegboard", (0.10, 0.075, 0.05), 0.92)
 box("Pegboard", (-0.55, 0.865, 0.36), (1.05, 0.025, 0.78), peg_mat, bevel=0.002)
 _hole_mat = simple_mat("PegHole", (0.02, 0.018, 0.015), 0.95)
 for _hx in range(15):
@@ -577,9 +577,15 @@ box("WindowBarH", (-1.18, 0.865, 0.48), (0.30, 0.03, 0.025), frame_mat, bevel=0)
 # wall pipe + valve wheel + pinned paper sheet + hanging lamp (background)
 cyl("WallPipe", (-0.15, 0.865, 0.52), 0.024, 2.2, tool_mat, verts=20, rot=(0, math.pi/2, 0), bevel=0)
 cyl("WallPipe2", (-0.15, 0.865, 0.475), 0.015, 2.2, simple_mat("PipeRust", (0.16,0.09,0.05), 0.8, 0.4), verts=16, rot=(0, math.pi/2, 0), bevel=0)
-box("PaperSheet", (0.02, 0.888, 0.34), (0.20, 0.004, 0.27), simple_mat("Paper", (0.30,0.29,0.26), 0.95), bevel=0, rot=(0,0,0.03))
-for _i in range(6):
-    box("PaperLine", (0.02, 0.885, 0.425-_i*0.032), (0.13-0.02*(_i%3), 0.003, 0.004), simple_mat("PaperInk", (0.08,0.08,0.09), 0.9), bevel=0, rot=(0,0,0.03))
+
+# bench-back clutter: cans, jar, small toolbox silhouettes (DOF-soft)
+for _i, (_cx, _cy, _r, _h, _col) in enumerate(((-0.52,0.52,0.045,0.15,(0.10,0.11,0.12)),
+        (-0.38,0.56,0.038,0.12,(0.14,0.09,0.05)), (0.42,0.54,0.042,0.14,(0.08,0.10,0.09)),
+        (0.56,0.50,0.036,0.11,(0.16,0.13,0.10)))):
+    cyl("BenchCan", (_cx, _cy, _h/2), _r, _h, simple_mat("BenchCan%d"%_i, _col, 0.6, 0.3), verts=24)
+    cyl("BenchCanLid", (_cx, _cy, _h+0.005), _r*1.02, 0.01, darksteel, verts=24, bevel=0)
+box("Toolbox", (-0.08, 0.58, 0.075), (0.34, 0.17, 0.15), simple_mat("ToolboxRed", (0.10,0.02,0.015), 0.55, 0.3), bevel=0.008, rot=(0,0,0.06))
+box("ToolboxLid", (-0.08, 0.58, 0.158), (0.35, 0.18, 0.025), simple_mat("ToolboxLidM", (0.08,0.016,0.012), 0.55, 0.3), bevel=0.006, rot=(0,0,0.06))
 
 # ---------- THE SPRING (hero) ----------
 R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
@@ -824,7 +830,7 @@ def look_rot(loc, target):
     d = (Vector(target)-Vector(loc)).normalized()
     return d.to_track_quat('-Z', 'Y').to_euler()
 KEY = (-0.85, -0.55, 0.85)
-area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.42, 0.62, 46, (1.0, 0.97, 0.92))
+area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.34, 0.52, 52, (1.0, 0.97, 0.92))
 STRIP_L = (-0.55, -0.35, 0.30)
 area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.10, 0.7, 13, (0.95, 0.97, 1.0))
 STRIP_R = (0.85, 0.15, 0.42)
