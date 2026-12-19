@@ -140,7 +140,7 @@ for r in range(rows):
 mesh=bpy.data.meshes.new('curtain'); mesh.from_pydata(verts,[],faces); cur=bpy.data.objects.new('curtain',mesh); sc.collection.objects.link(cur)
 _cm=photo('curtainm','rough_linen',(.96,.94,.89),3.2,1,'XZ'); _cb=_cm.node_tree.nodes['Principled BSDF']; _cb.inputs['Alpha'].default_value=.58; _cb.inputs['Transmission Weight'].default_value=.25; _cm.surface_render_method='DITHERED'; cur.data.materials.append(_cm); cur.hide_render=False
 # scanned furniture/props (Poly Haven CC0)
-sofa=model('sofa_01'); place(sofa,(-1.55,-3.35,0),rot_z=math.radians(168),target_w=1.9)
+sofa=model('Sofa_01'); place(sofa,(-1.55,-3.35,0),rot_z=math.radians(168),target_w=1.9)
 table=model('coffee_table_round_01'); place(table,(.55,-2.25,0),rot_z=math.radians(-8),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.05)
