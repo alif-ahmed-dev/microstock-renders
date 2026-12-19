@@ -2570,9 +2570,9 @@ def _cap_tex(nd, lk, vec, suffix, srgb):
     lk.new(vec, t.inputs["Vector"])
     return t
 
-def _blade13(name, tint, rough_lo, rough_hi, off):
+def _blade13(name, tint, rough_lo, rough_hi, off, metallic=0.88):
     m, nd, lk = mat(name); b = bsdf(nd)
-    b.inputs["Metallic"].default_value = 0.88
+    b.inputs["Metallic"].default_value = metallic
     try: b.inputs["Anisotropic"].default_value = 0.6
     except KeyError: pass
     # object coords: x=length, y=chord -> streaks run along length
@@ -2622,10 +2622,10 @@ for _i in range(6):
     _t = _r13.uniform(0.82, 1.18); _w = _r13.uniform(0.95, 1.05)
     _off = (_r13.uniform(0, 4), _r13.uniform(0, 4), 0)
     _top = _blade13("Blade13Top%d" % _i,
-                    (0.40*_t*_w, 0.285*_t, 0.175*_t/_w), 0.30, 0.78, _off)
+                    (0.30*_t*_w, 0.21*_t, 0.125*_t/_w), 0.42, 0.85, _off)
     _rewire(_top, dust=0.42)
     _und = _blade13("Blade13Under%d" % _i,
-                    (0.235*_t*_w, 0.165*_t, 0.105*_t/_w), 0.40, 0.82, _off)
+                    (0.20*_t*_w, 0.135*_t, 0.080*_t/_w), 0.50, 0.88, _off, metallic=0.72)
     _tops13.append(_top); _unders13.append(_und)
 for _o in [o for o in bpy.data.objects if o.name.startswith("Blade")]:
     _v = _r13.randrange(6)
@@ -2681,7 +2681,7 @@ _slats13 = sorted([o for o in bpy.data.objects
 for _i, _o in enumerate(_slats13):
     _t = _r13.uniform(0.86, 1.08)
     _om = photo_mat("Oak13_%d" % _i, "oak_veneer_01", "XY", 0.55,
-                    (0.33*_t, 0.215*_t, 0.125*_t), 1.0, 0.9, rand_tint=0.05)
+                    (0.20*_t, 0.125*_t, 0.070*_t), 1.0, 0.9, rand_tint=0.05)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
@@ -2693,7 +2693,7 @@ for _i, _o in enumerate(_slats13):
         _lk.remove(_l)
     _bw = _nd.new("ShaderNodeRGBToBW")
     _lk.new(_src, _bw.inputs["Color"])
-    _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.58, 0.84),
+    _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.66, 0.90),
             _b.inputs["Roughness"])
     _rewire(_om, scratch=0.18, dust=0.30)
     _o.data.materials[0] = _om
@@ -2701,8 +2701,15 @@ for _i, _o in enumerate(_slats13):
         _o.data.materials.append(_ends13[_i % 3])
     else:
         _o.data.materials[1] = _ends13[_i % 3]
-    for _p in _o.data.polygons:      # end faces get end grain
-        _p.material_index = 1 if abs(_p.normal.x) > 0.7 else 0
+    _sm = photo_mat("Oak13Side_%d" % _i, "oak_veneer_01", "XZ", 0.55,
+                    (0.17*_t, 0.105*_t, 0.058*_t), 1.0, 0.9)
+    if len(_o.data.materials) < 3:
+        _o.data.materials.append(_sm)
+    else:
+        _o.data.materials[2] = _sm
+    for _p in _o.data.polygons:      # end faces end grain, long sides XZ
+        _p.material_index = (1 if abs(_p.normal.x) > 0.7 else
+                             2 if abs(_p.normal.y) > 0.7 else 0)
     _o.scale.x *= _r13.uniform(0.982, 0.999)   # ends not ruler-flush
     _o.location.x += _r13.uniform(-0.006, 0.006)
 # dark shadow bed under slats so gaps read as real separation
@@ -2752,7 +2759,7 @@ _assign([bpy.data.objects.get("WallSideR")],
 # --- curtain: real cloth sim, gathered top, slub linen (no checker) ---
 def _curtain13_mat():
     m = photo_mat("Curtain13M", "linen_beige", "XZ", 0.55,
-                  (0.66, 0.60, 0.50), 1.0, 0.9)
+                  (0.56, 0.50, 0.42), 1.0, 0.9)
     nd, lk = m.node_tree.nodes, m.node_tree.links
     b = bsdf(nd)
     for _l in list(b.inputs["Roughness"].links):
@@ -2760,7 +2767,7 @@ def _curtain13_mat():
     b.inputs["Roughness"].default_value = 0.97
     try:
         b.inputs["Specular IOR Level"].default_value = 0.15
-        b.inputs["Sheen Weight"].default_value = 0.35
+        b.inputs["Sheen Weight"].default_value = 0.18
         b.inputs["Sheen Roughness"].default_value = 0.55
         b.inputs["Sheen Color"].default_value = (0.80, 0.75, 0.66, 1)
     except KeyError:
@@ -2797,8 +2804,8 @@ try:
         _v = _iz/_nz                      # 0 hem, 1 top
         for _ix in range(_nx+1):
             _u = _ix/_nx
-            _x = _cx + (_u-0.5)*1.02      # cloth wider than span: gathers
-            _y = _cy + 0.012*math.sin(_u*math.pi*14.0 + _v*2.0)
+            _x = _cx + (_u-0.5)*1.16      # cloth wider than span: gathers
+            _y = _cy + 0.020*math.sin(_u*math.pi*11.0 + _v*3.0) + 0.008*math.sin(_u*math.pi*23.0 - _v*5.0)
             _z = _zh + (_zt-_zh)*_v
             _verts.append((_x, _y, _z))
     for _iz in range(_nz):
@@ -2815,7 +2822,7 @@ try:
     _gk = _co13.shape_key_add(name="gather")
     for _i, _kv in enumerate(_gk.data):
         _iz = _i // (_nx+1); _v = _iz/_nz
-        _f = 1.0 - 0.56*(_v**2.6)         # top compresses to rod span
+        _f = 1.0 - 0.63*(_v**2.2)         # top compresses to rod span
         _kv.co.x = _cx + (_verts[_i][0]-_cx)*_f
         _kv.co.y = _verts[_i][1] + 0.030*math.sin(_i % (_nx+1)*0.85)*(_v**2)
     _gk.value = 0.0
@@ -2825,11 +2832,11 @@ try:
     _gk.keyframe_insert("value", frame=110)
     _cl = _co13.modifiers.new("cloth", "CLOTH")
     _cl.settings.quality = 7
-    _cl.settings.mass = 0.35
-    _cl.settings.tension_stiffness = 14.0
-    _cl.settings.compression_stiffness = 14.0
+    _cl.settings.mass = 0.5
+    _cl.settings.tension_stiffness = 10.0
+    _cl.settings.compression_stiffness = 10.0
     _cl.settings.shear_stiffness = 6.0
-    _cl.settings.bending_stiffness = 0.6
+    _cl.settings.bending_stiffness = 0.22
     _cl.settings.vertex_group_mass = "pin"
     _cl.settings.pin_stiffness = 1.0
     _cl.collision_settings.use_collision = False
@@ -2859,7 +2866,7 @@ if _cloth_ok and _curt_old:
 elif _curt_old:   # fallback: keep v12 curtain, only kill checker weave
     _curt_old.data.materials[0] = _curtain13_mat()
 print("V13 override done cloth=%s" % _cloth_ok)
-sc.view_settings.exposure = -0.56
+sc.view_settings.exposure = -0.60
 
 
 # ---------------- motion-v6 per-frame loop ----------------
@@ -2940,7 +2947,7 @@ def apply_frame(f):
     d = _sun_dir_base
     sun_dir = Vector((d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z)).normalized()
     sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy = 8.4 * (1.0 + 0.05 * p)
+    sun.data.energy = 7.6 * (1.0 + 0.05 * p)
     # warm bounce fill swings 5deg and drifts, portal breathes with openness
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
