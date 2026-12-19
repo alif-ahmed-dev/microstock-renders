@@ -4148,13 +4148,13 @@ for _n in list(world.node_tree.nodes):
             for _l in list(_n.inputs["Color"].links):
                 _lk.remove(_l)
             _warm = mixrgb(world.node_tree.nodes, _lk, 1.0, _src,
-                           (1.08, 0.90, 0.70), "MULTIPLY")
+                           (1.04, 0.93, 0.78), "MULTIPLY")
             _lk.new(_warm, _n.inputs["Color"])
             _n.inputs["Strength"].default_value = 0.30   # HDRI light
         else:
             _n.inputs["Color"].default_value = (0.78, 0.74, 0.66, 1)
             _n.inputs["Strength"].default_value = 0.72   # camera sky
-bounce.data.energy = 16.0
+bounce.data.energy = 13.0
 bounce.data.color = (1.0, 0.84, 0.66)
 sun.data.color = (1.0, 0.84, 0.64)
 # warm low bounce onto bench end / lower blades (floor bounce, camera-left)
@@ -4165,14 +4165,14 @@ _endfill.rotation_euler = (Vector((0.35, -0.45, 0.42))
                            - Vector(_endfill.location)
                            ).to_track_quat("-Z", "Y").to_euler()
 sc.view_settings.look = "AgX - Base Contrast"
-sc.view_settings.exposure = -0.50
+sc.view_settings.exposure = -0.56
 # composition: slightly lower/left, tighter lens (less empty wall/curtain),
 # deeper focus so curtain fabric + bench end survive
-cam.location = (-0.42, -3.02, 1.24)
-target = Vector((1.02, 0.0, 1.03))
+cam.location = (-0.42, -3.02, 1.30)
+target = Vector((1.02, 0.0, 1.05))
 cam.rotation_euler = (target - Vector(cam.location)
                       ).to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 41
+cam_data.lens = 40
 cam_data.dof.aperture_fstop = 5.6
 print("V17 light/camera root done")
 
@@ -4188,7 +4188,7 @@ def _bronze17(name, tint, rough_lo, rough_hi, under=False, flat=False):
     wp = geo.outputs["Position"]
     pn = noise(nd, lk, wp, 3.4, 4.0, 0.82)        # oxidation/handling patches
     col = mixrgb(nd, lk, 1.0, tint,
-                 maprange(nd, lk, pn.outputs["Fac"], 0.16, 0.84, 0.78, 1.22),
+                 maprange(nd, lk, pn.outputs["Fac"], 0.16, 0.84, 0.72, 1.28),
                  "MULTIPLY")
     oi = nd.new("ShaderNodeObjectInfo")            # per-blade tone
     col = mixrgb(nd, lk, 1.0, col,
@@ -4199,7 +4199,7 @@ def _bronze17(name, tint, rough_lo, rough_hi, under=False, flat=False):
         st = noise(nd, lk, texcoord(nd, lk, (2.5, 55.0, 55.0)), 2.0, 3.0, 0.85)
         col = mixrgb(nd, lk, 1.0, col,
                      maprange(nd, lk, st.outputs["Fac"], 0.15, 0.85,
-                              0.85, 1.15), "MULTIPLY")
+                              0.80, 1.20), "MULTIPLY")
         st2 = noise(nd, lk, texcoord(nd, lk, (6.0, 180.0, 180.0)),
                     2.0, 2.0, 0.87)
         col = mixrgb(nd, lk, 1.0, col,
@@ -4209,20 +4209,20 @@ def _bronze17(name, tint, rough_lo, rough_hi, under=False, flat=False):
         sm = noise(nd, lk, texcoord(nd, lk, (1.4, 5.0, 5.0)), 2.0, 3.0, 0.85)
         col = mixrgb(nd, lk,
                      maprange(nd, lk, sm.outputs["Fac"], 0.55, 0.85,
-                              0.0, 0.34),
+                              0.0, 0.42),
                      col, (0.085, 0.052, 0.028))
         # sparse lengthwise scratches, warm bright metal showing through
         scn = noise(nd, lk, texcoord(nd, lk, (0.7, 240.0, 240.0)),
                     2.0, 2.0, 0.9)
         col = mixrgb(nd, lk,
-                     maprange(nd, lk, scn.outputs["Fac"], 0.68, 0.88,
-                              0.0, 0.50),
-                     col, (0.17, 0.105, 0.055))
+                     maprange(nd, lk, scn.outputs["Fac"], 0.78, 0.92,
+                              0.0, 0.35),
+                     col, (0.12, 0.075, 0.040))
         # dark speckle / pitting at readable scale
         sp = noise(nd, lk, texcoord(nd, lk, (260, 260, 260)), 2.0, 2.0, 0.87)
         col = mixrgb(nd, lk, 1.0, col,
                      maprange(nd, lk, sp.outputs["Fac"], 0.20, 0.80,
-                              0.78, 1.10), "MULTIPLY")
+                              0.85, 1.06), "MULTIPLY")
         tc = nd.new("ShaderNodeTexCoord")
         sep = nd.new("ShaderNodeSeparateXYZ")
         lk.new(tc.outputs["Object"], sep.inputs["Vector"])
@@ -4280,7 +4280,7 @@ _tops17, _unders17, _lips17 = [], [], []
 for _i in range(8):
     _t = _r17.uniform(0.82, 1.18); _w = _r17.uniform(0.92, 1.08)
     # saturated warm bronze: diffuse must dominate the sky specular
-    _tint = (0.054*_t*_w, 0.0235*_t, 0.0062*_t/_w)
+    _tint = (0.045*_t*_w, 0.0235*_t, 0.0082*_t/_w)
     _tops17.append(_bronze17("Blade17Top%d" % _i, _tint,
                              _r17.uniform(0.50, 0.58),
                              _r17.uniform(0.70, 0.80)))
@@ -4446,13 +4446,13 @@ for _i, _o in enumerate(_slats17):
     _o.location.z += _r17.uniform(-0.0025, 0.0025)
 # yaw whole bench 12deg: left end toward camera, end face turns to lens
 _bc = Vector((1.10, -0.42))
-_th = math.radians(12.0); _ct, _st = math.cos(_th), math.sin(_th)
+_th = math.radians(10.0); _ct, _st = math.cos(_th), math.sin(_th)
 for _o in bpy.data.objects:
     if _o.name.startswith(("BenchSlat", "BenchLeg", "BenchSide",
                            "BenchStretcher")):
         _rel = Vector((_o.location.x, _o.location.y)) - _bc
-        _o.location.x = _bc.x + _rel.x*_ct - _rel.y*_st - 0.04
-        _o.location.y = _bc.y + _rel.x*_st + _rel.y*_ct - 0.07
+        _o.location.x = _bc.x + _rel.x*_ct - _rel.y*_st + 0.02
+        _o.location.y = _bc.y + _rel.x*_st + _rel.y*_ct + 0.07
         _o.rotation_euler.z += _th
 print("V17 bench yawed slats=%d" % len(_slats17))
 
@@ -4473,12 +4473,12 @@ def _curtain17_mat():
         lk.new(vec, t.inputs["Vector"])
         return t
     col = mixrgb(nd, lk, 1.0, _ltex("diff", True).outputs["Color"],
-                 (0.50, 0.44, 0.35), "MULTIPLY")
+                 (0.46, 0.40, 0.32), "MULTIPLY")
     geo = nd.new("ShaderNodeNewGeometry")
     # large warm blotches / uneven dye + handling darkening
     bl = noise(nd, lk, geo.outputs["Position"], 0.85, 3.0, 0.8)
     col = mixrgb(nd, lk,
-                 maprange(nd, lk, bl.outputs["Fac"], 0.32, 0.78, 0.0, 0.40),
+                 maprange(nd, lk, bl.outputs["Fac"], 0.32, 0.78, 0.0, 0.55),
                  col, (0.34, 0.28, 0.21))
     col = mixrgb(nd, lk,
                  maprange(nd, lk, bl.outputs["Fac"], 0.55, 0.20, 0.0, 0.26),
@@ -4490,7 +4490,7 @@ def _curtain17_mat():
     slub = noise(nd, lk, mp2.outputs["Vector"], 2.0, 3.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
                  maprange(nd, lk, slub.outputs["Fac"], 0.14, 0.86,
-                          0.72, 1.13), "MULTIPLY")
+                          0.58, 1.16), "MULTIPLY")
     # vertical yarn bands (~4cm streaks down the drop)
     mpv = nd.new("ShaderNodeMapping")
     mpv.inputs["Scale"].default_value = (26.0, 1.2, 1.0)
@@ -4498,7 +4498,7 @@ def _curtain17_mat():
     yarn = noise(nd, lk, mpv.outputs["Vector"], 2.0, 3.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
                  maprange(nd, lk, yarn.outputs["Fac"], 0.15, 0.85,
-                          0.86, 1.09), "MULTIPLY")
+                          0.76, 1.13), "MULTIPLY")
     # weave checker in COLOUR at readable scale
     mp3 = nd.new("ShaderNodeMapping")
     mp3.inputs["Scale"].default_value = (20.0, 58.0, 1.0)
@@ -4507,12 +4507,12 @@ def _curtain17_mat():
     chk.inputs["Scale"].default_value = 1.0
     lk.new(mp3.outputs["Vector"], chk.inputs["Vector"])
     col = mixrgb(nd, lk, 1.0, col,
-                 maprange(nd, lk, chk.outputs["Fac"], 0.0, 1.0, 0.89, 1.06),
+                 maprange(nd, lk, chk.outputs["Fac"], 0.0, 1.0, 0.80, 1.10),
                  "MULTIPLY")
     sep = nd.new("ShaderNodeSeparateXYZ")
     lk.new(tc.outputs["UV"], sep.inputs["Vector"])
     # panel seams: dark stitched joins at u=0.34 / 0.67
-    for _su in (0.34, 0.67):
+    for _su in (0.16, 0.48):
         _du = mathop(nd, lk, "DIVIDE",
                      mathop(nd, lk, "SUBTRACT", sep.outputs["X"], _su),
                      0.006)
@@ -4526,7 +4526,7 @@ def _curtain17_mat():
     ao = nd.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8; ao.inputs["Distance"].default_value = 0.070
     col = mixrgb(nd, lk, 1.0, col,
-                 maprange(nd, lk, ao.outputs["Color"], 0.0, 1.0, 0.60, 1.0),
+                 maprange(nd, lk, ao.outputs["Color"], 0.0, 1.0, 0.50, 1.0),
                  "MULTIPLY")
     col = mixrgb(nd, lk, 1.0, col,
                  _ramp3(nd, lk, sep.outputs["Y"],
@@ -4586,6 +4586,23 @@ if _c17 and len(_c17.data.materials):
     _me17.update()
     print("V17 curtain large-variation verts=%d" % len(_me17.vertices))
 print("V17 override done")
+# v17b: garden plate desaturate (saturated green blobs = archviz tell)
+_gp = bpy.data.materials.get("GardenPlate")
+if _gp and _gp.use_nodes:
+    _nd, _lk = _gp.node_tree.nodes, _gp.node_tree.links
+    for _n in _nd:
+        if _n.type == "EMISSION" and _n.inputs["Color"].links:
+            _src = _n.inputs["Color"].links[0].from_socket
+            for _l in list(_n.inputs["Color"].links):
+                _lk.remove(_l)
+            _hs = _nd.new("ShaderNodeHueSaturation")
+            _hs.inputs["Saturation"].default_value = 0.68
+            _hs.inputs["Value"].default_value = 0.94
+            _lk.new(_src, _hs.inputs["Color"])
+            _lk.new(_hs.outputs["Color"], _n.inputs["Color"])
+            _n.inputs["Strength"].default_value = 1.02
+print("V17b garden desat done")
+
 
 
 # ---------------- motion-v6 per-frame loop ----------------
@@ -4666,7 +4683,7 @@ def apply_frame(f):
     d = _sun_dir_base
     sun_dir = Vector((d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z)).normalized()
     sun.rotation_euler = sun_dir.to_track_quat("-Z", "Y").to_euler()
-    sun.data.energy = 7.6 * (1.0 + 0.05 * p)
+    sun.data.energy = 7.2 * (1.0 + 0.05 * p)
     # warm bounce fill swings 5deg and drifts, portal breathes with openness
     bounce.location = _bounce_base_loc + Vector((0.22 * p, 0.0, -0.08 * p))
     bounce.rotation_euler = (_bounce_base_rot[0], _bounce_base_rot[1],
