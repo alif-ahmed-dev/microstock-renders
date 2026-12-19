@@ -30,7 +30,7 @@ def download(url, dst):
             fh.write(chunk)
     os.replace(dst + ".part", dst); print("got", dst, os.path.getsize(dst))
 JOBS = [("wood_table_worn","wood"), ("plastered_wall_05","wall"), ("metal_plate","plate"),
-        ("plywood","ply"), ("rusty_painted_metal","rustpaint"), ("denim_fabric","denim")]
+        ("plywood","ply"), ("dark_wooden_planks","planks"), ("rusty_painted_metal","rustpaint"), ("denim_fabric","denim")]
 for asset_id, prefix in JOBS:
     files = get_json(f"https://api.polyhaven.com/files/{asset_id}")
     for keys, suffix in ((("diffuse",),"diff"), (("rough",),"rough"), (("nor_gl","normal"),"nor")):
