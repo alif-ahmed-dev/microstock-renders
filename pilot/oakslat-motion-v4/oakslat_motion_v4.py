@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=0.75
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=1.05
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -60,7 +60,7 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
     return o
 
 # materials
-plaster=photo('plaster','painted_plaster_wall',(0.92,0.86,0.76),0.55)
+plaster=photo('plaster','painted_plaster_wall',(1.08,1.0,0.90),0.55)
 plaster2=photo('plaster2','painted_plaster_wall',(0.78,0.72,0.62),0.5)
 floor=photo('floor','wood_floor_worn',(0.95,0.82,0.66),0.45,0.8,'XY')
 linen=photo('linen','rough_linen',(0.78,0.72,0.62),2.2,1.0,'XY')
@@ -72,7 +72,7 @@ for i in range(14):
 darkwood=photo('darkwood','oak_veneer_01',(0.42,0.32,0.24),0.8,0.8)
 black=simple('black',(0.03,0.03,0.03),0.55,0.4); brass=simple('brass',(0.45,0.30,0.12),0.35,0.9)
 ceramic=simple('ceramic',(0.75,0.70,0.62),0.35); terra=simple('terra',(0.42,0.22,0.14),0.9)
-leaf=simple('leaf',(0.10,0.24,0.08),0.75); leaf2=simple('leaf2',(0.16,0.34,0.11),0.7)
+leaf=simple('leaf',(0.05,0.13,0.04),0.8); leaf2=simple('leaf2',(0.08,0.19,0.06),0.75)
 paper=simple('paper',(0.85,0.82,0.75),0.9)
 bookcols=[(0.35,0.18,0.12),(0.16,0.25,0.28),(0.55,0.42,0.25),(0.25,0.30,0.18),(0.60,0.55,0.48)]
 
@@ -86,7 +86,7 @@ plane('rug',(0.1,-1.55,0.012),(3.6,2.3),rugm)
 box('skirt-back',(0,-0.02,0.055),(8,0.03,0.11),simple('skirt',(0.80,0.76,0.70),0.7),0.002)
 box('skirt-left',(-3.38,-2.2,0.055),(0.03,4.6,0.11),simple('skirt2',(0.76,0.72,0.66),0.7),0.002)
 # slat panel on back wall, imperfect
-box('slat-backing',(1.35,0.015,1.55),(3.1,0.03,2.95),simple('felt',(0.08,0.07,0.06),0.95),0)
+box('slat-backing',(1.35,0.015,1.55),(3.35,0.03,2.95),simple('felt',(0.08,0.07,0.06),0.95),0)
 x=-0.12
 i=0
 while x<2.82:
@@ -98,13 +98,13 @@ while x<2.82:
 box('art-frame',(-2.05,-0.06,1.85),(1.05,0.05,1.3),darkwood,0.005)
 plane('art',(-2.05,-0.095,1.85),(0.92,1.17),photo('arttex','rough_linen',(0.62,0.55,0.44),0.8),(math.radians(90),0,0))
 # abstract shapes on art
-for j,(ax,az,r,c) in enumerate([(-2.25,2.05,0.20,(0.45,0.25,0.15)),(-1.85,1.65,0.26,(0.30,0.36,0.30)),(-2.0,1.45,0.14,(0.65,0.50,0.30))]):
+for j,(ax,az,r,c) in enumerate([]):
     cyl(f'artshape{j}',(ax,-0.10,az),r,0.012,simple(f'artc{j}',c,0.9),(math.radians(90),0,0))
 box('shelf',(-2.0,-0.22,0.95),(1.5,0.34,0.045),darkwood,0.004)
 for j in range(6):
     box(f'shelfbook{j}',(-2.55+j*0.075,-0.22,1.10),(0.05,0.24,random.uniform(0.24,0.32)),simple(f'bk{j}',bookcols[j%5],0.85),0.003,(0,random.uniform(-0.03,0.03),0))
 cyl('vase',(-1.55,-0.22,1.10),0.075,0.26,ceramic)
-for j in range(7):
+for j in range(0):
     a=random.uniform(-0.5,0.5)
     cyl(f'stem{j}',(-1.55+a*0.18,-0.22,1.42),0.006,0.5,leaf,(a,0,a*0.6),8)
     bpy.ops.mesh.primitive_uv_sphere_add(location=(-1.55+a*0.38,-0.22,1.66+random.uniform(-0.05,0.1)),scale=(0.05,0.02,0.11))
@@ -171,7 +171,7 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     for k,v in kw.items(): setattr(ld,k,v)
     o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
 sun=light('sun','SUN',(-4,-2,3.2),1.1,(1.0,0.82,0.62),(math.radians(52),0,math.radians(-58)),angle=math.radians(2.5))
-win=light('window','AREA',(-3.1,-1.4,1.9),35,(1.0,0.88,0.72),(math.radians(90),0,math.radians(90)),shape='RECTANGLE',size=2.4,size_y=2.2)
+win=light('window','AREA',(-2.9,-2.7,2.25),65,(1.0,0.88,0.72),(math.radians(65),0,math.radians(-38)),shape='RECTANGLE',size=2.4,size_y=2.2)
 lamp=light('lamp','POINT',(-2.85,-1.15,1.72),5,(1.0,0.72,0.45),shadow_soft_size=0.25)
 fill=light('fill','AREA',(0.5,-4.2,2.4),9,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
 # camera
@@ -184,7 +184,7 @@ def apply_frame(f):
     cam.location=(-0.85+0.35*s,-5.05+0.40*s,1.68-0.08*s+0.008*math.sin(2*math.pi*f/47))
     target.location=(0.45+0.22*s,-0.2,1.32-0.05*s)
     sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=7.5+1.5*s
-    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=48+12*s
+    win.location=(-2.9,-2.7+0.7*s,2.25); win.data.energy=65+15*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
         o.location=(base.x+0.05*math.sin(2*math.pi*f/240+ph),base.y+0.03*math.cos(2*math.pi*f/240+ph),base.z+0.04*math.sin(2*math.pi*f/240+ph*2))
