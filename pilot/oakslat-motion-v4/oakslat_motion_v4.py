@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=-0.2
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=0.35
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -118,16 +118,16 @@ for j in range(3):
 cyl('bowl',(1.75,-0.42,0.50),0.16,0.09,ceramic)
 cyl('candle',(2.25,-0.42,0.53),0.045,0.16,simple('candle',(0.85,0.80,0.70),0.6))
 # sofa foreground cropped, cushions askew
-sofa=box('sofa-base',(-1.15,-2.95,0.38),(2.9,1.05,0.55),linen,0.09)
-box('sofa-back',(-1.15,-3.38,0.78),(2.9,0.28,0.75),linen,0.09)
-box('sofa-armL',(-2.62,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
-box('sofa-armR',(0.32,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
-for j,cx in enumerate([-1.85,-0.55]):
+sofa=box('sofa-base',(-2.05,-2.95,0.38),(2.9,1.05,0.55),linen,0.09)
+box('sofa-back',(-2.05,-3.38,0.78),(2.9,0.28,0.75),linen,0.09)
+box('sofa-armL',(-3.45,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
+box('sofa-armR',(-0.65,-2.95,0.62),(0.28,1.05,0.72),linen,0.08)
+for j,cx in enumerate([-2.70,-1.40]):
     box(f'seat{j}',(cx,-2.90,0.68),(1.22,0.92,0.22),linen,0.09,(random.uniform(-0.02,0.02),0,random.uniform(-0.025,0.025)))
     box(f'backc{j}',(cx,-3.28,0.95),(1.18,0.24,0.62),linen,0.10,(math.radians(-8),0,random.uniform(-0.03,0.03)))
-box('cushion1',(-2.05,-3.05,0.92),(0.52,0.18,0.52),linen2,0.10,(math.radians(-12),0,math.radians(7)))
-box('cushion2',(-0.35,-3.02,0.90),(0.50,0.18,0.50),photo('cush','rough_linen',(0.58,0.36,0.24),1.8),0.10,(math.radians(-10),0,math.radians(-9)))
-box('throw',(-2.45,-2.75,0.78),(0.55,0.85,0.07),photo('throw','rough_linen',(0.48,0.40,0.32),2.4),0.03,(0.06,0,0.10))
+box('cushion1',(-2.85,-3.05,0.92),(0.52,0.18,0.52),linen2,0.10,(math.radians(-12),0,math.radians(7)))
+box('cushion2',(-1.20,-3.02,0.90),(0.50,0.18,0.50),photo('cush','rough_linen',(0.58,0.36,0.24),1.8),0.10,(math.radians(-10),0,math.radians(-9)))
+box('throw',(-3.25,-2.75,0.78),(0.55,0.85,0.07),photo('throw','rough_linen',(0.48,0.40,0.32),2.4),0.03,(0.06,0,0.10))
 # coffee table + mug/books
 box('table',(0.75,-1.85,0.40),(1.35,0.70,0.05),darkwood,0.006)
 for sx in (0.18,1.32):
@@ -158,14 +158,14 @@ for j in range(5):
 box('goboH',(-3.25,-0.8,2.35),(0.04,2.6,0.09),black,0)
 # dust motes
 dust=[]
-dm=simple('dust',(0.9,0.85,0.75),1,0,(1,0.9,0.75),0.35)
+dm=simple('dust',(0.9,0.85,0.75),1,0,(1,0.9,0.75),0.04)
 for j in range(70):
     bpy.ops.mesh.primitive_uv_sphere_add(location=(random.uniform(-2.6,2.6),random.uniform(-2.6,-0.2),random.uniform(0.3,2.6)),scale=(0.004,0.004,0.004))
     o=bpy.context.object; o.data.materials.append(dm); dust.append((o,o.location.copy(),random.uniform(0,6.28)))
 # world HDRI
 w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nd=w.node_tree.nodes; lk=w.node_tree.links
 bg=nd['Background']; env=nd.new('ShaderNodeTexEnvironment'); env.image=img('suburban_garden_1k.hdr')
-bg.inputs['Color'].default_value=(0.45,0.48,0.52,1); bg.inputs['Strength'].default_value=0.35
+bg.inputs['Color'].default_value=(0.45,0.48,0.52,1); bg.inputs['Strength'].default_value=0.9
 def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
     ld=bpy.data.lights.new(name,typ); ld.energy=energy; ld.color=color
     for k,v in kw.items(): setattr(ld,k,v)
@@ -173,7 +173,7 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
 sun=light('sun','SUN',(-4,-2,3.2),1.1,(1.0,0.82,0.62),(math.radians(52),0,math.radians(-58)),angle=math.radians(2.5))
 win=light('window','AREA',(-3.1,-1.4,1.9),35,(1.0,0.88,0.72),(math.radians(90),0,math.radians(90)),shape='RECTANGLE',size=2.4,size_y=2.2)
 lamp=light('lamp','POINT',(-2.85,-1.15,1.72),5,(1.0,0.72,0.45),shadow_soft_size=0.25)
-fill=light('fill','AREA',(0.5,-4.2,2.4),2.5,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
+fill=light('fill','AREA',(0.5,-4.2,2.4),9,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
 camd.lens=34; camd.dof.use_dof=True; camd.dof.aperture_fstop=4.0; camd.dof.focus_distance=4.6
@@ -181,10 +181,10 @@ target=bpy.data.objects.new('target',None); sc.collection.objects.link(target)
 con=cam.constraints.new('TRACK_TO'); con.target=target; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
-    cam.location=(-1.55+0.38*s,-4.75+0.42*s,1.58-0.10*s+0.008*math.sin(2*math.pi*f/47))
-    target.location=(0.55+0.25*s,-0.2,1.28-0.06*s)
-    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=2.4+0.6*s
-    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=7+2*s
+    cam.location=(-0.85+0.35*s,-5.05+0.40*s,1.68-0.08*s+0.008*math.sin(2*math.pi*f/47))
+    target.location=(0.45+0.22*s,-0.2,1.32-0.05*s)
+    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=4.5+1.0*s
+    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=28+8*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
         o.location=(base.x+0.05*math.sin(2*math.pi*f/240+ph),base.y+0.03*math.cos(2*math.pi*f/240+ph),base.z+0.04*math.sin(2*math.pi*f/240+ph*2))
