@@ -179,7 +179,7 @@ _rng15 = np.random.default_rng(1515)
 _break15 = np.zeros((SH, SW), np.float32)
 for _ in range(300):
     _x15 = int(_rng15.integers(0, SW - 20)); _w15 = int(_rng15.integers(4, 19))
-    _y15 = int(_rng15.integers(0, SH - 80)); _h15 = int(_rng15.integers(60, 300))
+    _y15 = int(_rng15.integers(0, SH - 80)); _h15 = min(int(_rng15.integers(60, 300)), SH - _y15)
     _a15 = float(_rng15.uniform(0.25, 0.75))
     _prof15 = np.sin(np.pi * np.linspace(0, 1, _h15, dtype=np.float32)) ** 0.6
     _break15[_y15:_y15 + _h15, _x15:_x15 + _w15] = np.maximum(
