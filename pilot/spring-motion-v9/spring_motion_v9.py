@@ -543,7 +543,7 @@ for _ in range(46):  # short rotational arc scratches (washer spin marks)
         if 0 <= xx2 < ZW and 0 <= yy2 < ZH:
             z_scr[yy2, xx2] += random.uniform(0.10, 0.26)
 z_grime = blur(np.random.randn(24, 48).astype(np.float32), 2)
-z_grime = np.kron(z_grime, np.ones((ZH//24, ZW//48), np.float32))[:ZH, :ZW]; z_grime = blur(z_grime, 9)
+z_grime = np.kron(z_grime, np.ones((ZH//24+1, ZW//48+1), np.float32))[:ZH, :ZW]; z_grime = blur(z_grime, 9)
 z_grime = np.clip((z_grime - 0.12) * 1.5, 0, 1)          # dark handling grime fields
 z_rust = np.clip(blur((np.random.rand(ZH, ZW) > 0.9986).astype(np.float32), 1) * 2.2, 0, 1)
 z_lum = np.clip(0.27 + 0.045*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.13, 0.06, 0.88)
