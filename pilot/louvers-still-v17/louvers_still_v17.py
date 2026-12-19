@@ -2465,7 +2465,7 @@ for _i, _o in enumerate(_slats):
 # bench sits a hair askew, legs not in a perfect grid
 for _o in bpy.data.objects:
     if _o.name.startswith(("BenchLeg", "BenchFoot", "BenchSide",
-                           "BenchStretcher")):
+                           "BenchStretcher", "BenchGapShadow")):
         _o.location.x += _r12.uniform(-0.0015, 0.0015)
         _o.location.y += _r12.uniform(-0.0015, 0.0015)
 
@@ -3497,7 +3497,7 @@ def _endgrain15(name, oy, oz, tint):
     # concentric rings, spacing warped by noise (not perfect circles)
     ph = mathop(nd, lk, "ADD",
                 mathop(nd, lk, "MULTIPLY", r, 1450.0),
-                mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 5.2))
+                mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 9.0))
     ring = mathop(nd, lk, "MULTIPLY",
                   mathop(nd, lk, "ADD",
                          mathop(nd, lk, "SINE", ph), 1.0), 0.5)
@@ -4379,16 +4379,16 @@ def _endgrain17(name, oy, oz, tint):
     r = mathop(nd, lk, "SQRT",
                mathop(nd, lk, "ADD", mathop(nd, lk, "MULTIPLY", dy, dy),
                       mathop(nd, lk, "MULTIPLY", dz, dz)))
-    wn = noise(nd, lk, tc.outputs["Object"], 30.0, 3.0, 0.82)
+    wn = noise(nd, lk, tc.outputs["Object"], 17.0, 3.0, 0.82)
     ph = mathop(nd, lk, "ADD",
-                mathop(nd, lk, "MULTIPLY", r, 430.0),     # ~15mm rings
-                mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 5.2))
+                mathop(nd, lk, "MULTIPLY", r, 520.0),     # ~15mm rings
+                mathop(nd, lk, "MULTIPLY", wn.outputs["Fac"], 9.0))
     ring = mathop(nd, lk, "MULTIPLY",
                   mathop(nd, lk, "ADD",
                          mathop(nd, lk, "SINE", ph), 1.0), 0.5)
     ring = mathop(nd, lk, "POWER", ring, 2.6)
     col = ramp2(nd, lk, ring,
-                tuple(c*0.09 for c in tint), tuple(c*1.70 for c in tint),
+                tuple(c*0.22 for c in tint), tuple(c*1.35 for c in tint),
                 0.18, 0.82)
     pore = noise(nd, lk, texcoord(nd, lk, (700, 700, 700)), 2.0, 2.0, 0.87)
     col = mixrgb(nd, lk, 1.0, col,
@@ -4449,7 +4449,7 @@ _bc = Vector((1.10, -0.42))
 _th = math.radians(10.0); _ct, _st = math.cos(_th), math.sin(_th)
 for _o in bpy.data.objects:
     if _o.name.startswith(("BenchSlat", "BenchLeg", "BenchSide",
-                           "BenchStretcher")):
+                           "BenchStretcher", "BenchGapShadow")):
         _rel = Vector((_o.location.x, _o.location.y)) - _bc
         _o.location.x = _bc.x + _rel.x*_ct - _rel.y*_st + 0.10
         _o.location.y = _bc.y + _rel.x*_st + _rel.y*_ct + 0.10
