@@ -2835,7 +2835,7 @@ try:
     _cl.settings.mass = 0.5
     _cl.settings.tension_stiffness = 10.0
     _cl.settings.compression_stiffness = 10.0
-    _cl.settings.shear_stiffness = 6.0
+    _cl.settings.shear_stiffness = 8.0
     _cl.settings.bending_stiffness = 0.22
     _cl.settings.vertex_group_mass = "pin"
     _cl.settings.pin_stiffness = 1.0
@@ -3447,10 +3447,10 @@ _tops15, _unders15, _lips15 = [], [], []
 for _i in range(8):
     _t = _r15.uniform(0.82, 1.16); _w = _r15.uniform(0.92, 1.08)
     _grey = _r15.uniform(0.0, 0.30)
-    _tint = tuple((1-_grey)*c + _grey*0.16 for c in
-                  (0.270*_t*_w, 0.183*_t, 0.112*_t/_w))
+    _tint = tuple((1-_grey)*c + _grey*0.075 for c in
+                  (0.118*_t*_w, 0.080*_t, 0.050*_t/_w))
     _top = _powder15("Blade15Top%d" % _i, _tint,
-                     _r15.uniform(0.38, 0.46), _r15.uniform(0.52, 0.62))
+                     _r15.uniform(0.34, 0.42), _r15.uniform(0.48, 0.58))
     _rewire(_top, dust=0.22)
     _utint = tuple(c*0.78 for c in _tint)
     _und = _powder15("Blade15Under%d" % _i, _utint,
@@ -3470,7 +3470,7 @@ for _o in _blades15:
 print("V15 blades powder-coat=%d" % len(_blades15))
 
 # darker powder-coat frame for contrast against blades/wall
-_frame15 = _powder15("Frame15", (0.105, 0.095, 0.085), 0.42, 0.58)
+_frame15 = _powder15("Frame15", (0.055, 0.050, 0.046), 0.42, 0.58)
 for _o in bpy.data.objects:
     if _o.name.startswith(("FrameL", "FrameR", "FrameT", "FrameB",
                            "BotRail", "Stile", "Mullion", "TiltBar")) \
@@ -3524,8 +3524,8 @@ _slats15 = sorted([o for o in bpy.data.objects
                    if o.name.startswith("BenchSlat")], key=lambda o: o.name)
 for _i, _o in enumerate(_slats15):
     _t = _r15.uniform(0.86, 1.10)
-    _om = photo_mat("Oak15_%d" % _i, "oak_veneer_01", "XY", 0.52,
-                    (0.40*_t, 0.325*_t, 0.245*_t), 1.0, 1.15, rand_tint=0.04)
+    _om = photo_mat("Oak15_%d" % _i, "oak_veneer_01", "XY", 0.85,
+                    (0.255*_t, 0.200*_t, 0.148*_t), 1.0, 1.15, rand_tint=0.04)
     for _n in _om.node_tree.nodes:
         if _n.type == "MAPPING":
             _n.inputs["Location"].default_value = (
@@ -3540,11 +3540,11 @@ for _i, _o in enumerate(_slats15):
     _lk.new(maprange(_nd, _lk, _bw.outputs["Val"], 0.0, 1.0, 0.55, 0.88),
             _b.inputs["Roughness"])
     _rewire(_om, scratch=0.34, dust=0.30)
-    _sm = photo_mat("Oak15Side_%d" % _i, "oak_veneer_01", "XZ", 0.52,
-                    (0.35*_t, 0.28*_t, 0.21*_t), 1.0, 1.1)
+    _sm = photo_mat("Oak15Side_%d" % _i, "oak_veneer_01", "XZ", 0.85,
+                    (0.225*_t, 0.175*_t, 0.130*_t), 1.0, 1.1)
     _em = _endgrain15("End15_%d" % _i, _r15.uniform(-0.020, 0.020),
                       _r15.uniform(-0.008, 0.008),
-                      (0.46*_t, 0.36*_t, 0.26*_t))
+                      (0.32*_t, 0.245*_t, 0.175*_t))
     if len(_o.data.materials) >= 3:
         _o.data.materials[0] = _om
         _o.data.materials[1] = _em
@@ -3568,7 +3568,7 @@ def _curtain15_mat():
         lk.new(vec, t.inputs["Vector"])
         return t
     col = mixrgb(nd, lk, 1.0, _ltex("diff", True).outputs["Color"],
-                 (0.60, 0.545, 0.455), "MULTIPLY")
+                 (0.52, 0.47, 0.39), "MULTIPLY")
     mp2 = nd.new("ShaderNodeMapping")
     mp2.inputs["Scale"].default_value = (7.0, 38.0, 1.0)
     lk.new(tc.outputs["UV"], mp2.inputs["Vector"])
@@ -3605,7 +3605,7 @@ def _curtain15_mat():
         b.inputs["Sheen Color"].default_value = (0.82, 0.77, 0.68, 1)
     except KeyError:
         pass
-    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.6
+    nm = nd.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 2.2
     lk.new(_ltex("nor_gl", False).outputs["Color"], nm.inputs["Color"])
     # warp/weft thread bump at readable scale
     mp3 = nd.new("ShaderNodeMapping")
@@ -3644,13 +3644,13 @@ try:
     _verts, _faces = [], []
     for _iz in range(_nz+1):
         _v = _iz/_nz
-        _amp = 0.55 + 0.75*math.sin(math.pi*min(1.0, _v*1.15))  # varies on drop
+        _amp = 0.70 + 0.45*math.sin(math.pi*min(1.0, _v*1.15))  # varies on drop
         for _ix in range(_nx+1):
             _u = _ix/_nx
             _x = _cx + (_u-0.5)*1.30 + 0.020*math.sin(_v*3.1+0.6)*(1-_v)
             _y = _cy + _amp*(0.017*math.sin(_col_ph[_ix] + _v*3.4)
                              + 0.008*math.sin(_u*math.pi*23.0 - _v*5.5)) \
-                 + 0.030*(1-_v)**2          # hem flare toward room
+                 + 0.010*(1-_v)**2          # hem flare toward room
             _z = 0.045 + (_zt-0.045)*_v + (0.016*math.sin(_u*19.0+1.3)
                                            if _iz == 0 else 0.0)
             _verts.append((_x, _y, _z))
@@ -3692,10 +3692,10 @@ try:
     _cl = _co15.modifiers.new("cloth", "CLOTH")
     _cl.settings.quality = 8
     _cl.settings.mass = 0.45
-    _cl.settings.tension_stiffness = 9.0
-    _cl.settings.compression_stiffness = 9.0
-    _cl.settings.shear_stiffness = 6.0
-    _cl.settings.bending_stiffness = 0.10
+    _cl.settings.tension_stiffness = 12.0
+    _cl.settings.compression_stiffness = 12.0
+    _cl.settings.shear_stiffness = 8.0
+    _cl.settings.bending_stiffness = 0.30
     _cl.settings.vertex_group_mass = "pin"
     _cl.settings.pin_stiffness = 1.0
     _cs = _cl.collision_settings
