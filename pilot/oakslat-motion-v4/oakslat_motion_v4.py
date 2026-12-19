@@ -8,7 +8,7 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=1.05
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0.85
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
@@ -63,7 +63,7 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 plaster=photo('plaster','painted_plaster_wall',(1.08,1.0,0.90),0.55)
 plaster2=photo('plaster2','painted_plaster_wall',(0.78,0.72,0.62),0.5)
 floor=photo('floor','wood_floor_worn',(0.95,0.82,0.66),0.45,0.8,'XY')
-linen=photo('linen','rough_linen',(0.78,0.72,0.62),2.2,1.0,'XY')
+linen=photo('linen','rough_linen',(0.52,0.48,0.40),2.2,1.0,'XY')
 linen2=photo('linen2','rough_linen',(0.45,0.42,0.36),1.6)
 rugm=photo('rug','rough_linen',(0.62,0.48,0.38),2.6,1.0,'XY')
 oakmats=[]
@@ -71,7 +71,7 @@ for i in range(14):
     t=random.uniform(0.88,1.38); oakmats.append(photo(f'oak{i}','oak_veneer_01',(t,t*random.uniform(0.88,0.98),t*0.82),0.9,0.75))
 darkwood=photo('darkwood','oak_veneer_01',(0.42,0.32,0.24),0.8,0.8)
 black=simple('black',(0.03,0.03,0.03),0.55,0.4); brass=simple('brass',(0.45,0.30,0.12),0.35,0.9)
-ceramic=simple('ceramic',(0.75,0.70,0.62),0.35); terra=simple('terra',(0.42,0.22,0.14),0.9)
+ceramic=simple('ceramic',(0.75,0.70,0.62),0.35); terra=photo('terra','rough_linen',(0.38,0.22,0.15),2.0,1.0,'XZ')
 leaf=simple('leaf',(0.05,0.13,0.04),0.8); leaf2=simple('leaf2',(0.08,0.19,0.06),0.75)
 paper=simple('paper',(0.85,0.82,0.75),0.9)
 bookcols=[(0.35,0.18,0.12),(0.16,0.25,0.28),(0.55,0.42,0.25),(0.25,0.30,0.18),(0.60,0.55,0.48)]
@@ -176,7 +176,7 @@ def light(name,typ,loc,energy,color,rot=(0,0,0),**kw):
 sun=light('sun','SUN',(-4,-2,3.2),1.1,(1.0,0.82,0.62),(math.radians(52),0,math.radians(-58)),angle=math.radians(2.5))
 win=light('window','AREA',(-2.9,-2.7,2.25),65,(1.0,0.88,0.72),(math.radians(65),0,math.radians(-38)),shape='RECTANGLE',size=2.4,size_y=2.2)
 lamp=light('lamp','POINT',(-2.85,-1.15,1.72),5,(1.0,0.72,0.45),shadow_soft_size=0.25)
-fill=light('fill','AREA',(0.5,-4.2,2.4),9,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
+fill=light('fill','AREA',(0.5,-4.2,2.4),4,(0.92,0.94,1.0),(math.radians(75),0,0),shape='RECTANGLE',size=3.5,size_y=2.0)
 # camera
 camd=bpy.data.cameras.new('cam'); cam=bpy.data.objects.new('cam',camd); sc.collection.objects.link(cam); sc.camera=cam
 camd.lens=34; camd.dof.use_dof=True; camd.dof.aperture_fstop=4.0; camd.dof.focus_distance=4.6
@@ -184,9 +184,9 @@ target=bpy.data.objects.new('target',None); sc.collection.objects.link(target)
 con=cam.constraints.new('TRACK_TO'); con.target=target; con.track_axis='TRACK_NEGATIVE_Z'; con.up_axis='UP_Y'
 def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
-    cam.location=(-0.85+0.35*s,-5.05+0.40*s,1.68-0.08*s+0.008*math.sin(2*math.pi*f/47))
-    target.location=(0.60+0.20*s,-0.2,1.24-0.05*s)
-    sun.rotation_euler=(math.radians(55-4*s),math.radians(-32+7*s),0); sun.data.energy=7.5+1.5*s
+    cam.location=(-1.65+0.40*s,-4.85+0.38*s,1.62-0.07*s+0.008*math.sin(2*math.pi*f/47))
+    target.location=(0.75+0.18*s,-0.2,1.22-0.05*s)
+    sun.rotation_euler=(math.radians(55-4*s),math.radians(-32+7*s),0); sun.data.energy=9+2*s
     win.location=(-2.9,-2.7+0.7*s,2.25); win.data.energy=65+15*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
