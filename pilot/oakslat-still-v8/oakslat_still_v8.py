@@ -18,7 +18,7 @@ def fetch_texture(asset):
     for suf in ('diff','rough','nor_gl'):
         fn=f'{asset}_{suf}_2k.jpg'; path=os.path.join(ASSETS,fn)
         download(f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/{asset}/{fn}',path)
-for _a in ('dirty_carpet','wool_boucle'):
+for _a in ('oak_veneer_03','oak_veneer_05','wool_boucle'):
     try: fetch_texture(_a)
     except Exception as e: print('texture fetch failed',_a,e)
 def model(asset):
