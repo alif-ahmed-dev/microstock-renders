@@ -20,7 +20,7 @@ def oakmat(i):
  for suf,srgb,inp in [('diff',True,'Base Color'),('rough',False,'Roughness'),('nor_gl',False,None)]:
   t=nd.new('ShaderNodeTexImage');t.image=img(f'{tex}_{suf}_2k.jpg',srgb);t.extension='REPEAT';lk.new(mp.outputs['Vector'],t.inputs['Vector'])
   if inp=='Base Color':
-   mx=nd.new('ShaderNodeMixRGB');mx.blend_type='MULTIPLY';mx.inputs['Fac'].default_value=1;mx.inputs['Color2'].default_value=(.16,.10,.055,1);lk.new(t.outputs['Color'],mx.inputs['Color1']);lk.new(mx.outputs['Color'],b.inputs[inp])
+   mx=nd.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs['Factor'].default_value=1;mx.inputs['B'].default_value=(.30,.19,.10,1);lk.new(t.outputs['Color'],mx.inputs['A']);lk.new(mx.outputs['Result'],b.inputs[inp])
   elif inp:lk.new(t.outputs['Color'],b.inputs[inp])
   else:
    nm=nd.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.35;lk.new(t.outputs['Color'],nm.inputs['Color']);lk.new(nm.outputs['Normal'],b.inputs['Normal'])
