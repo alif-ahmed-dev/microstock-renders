@@ -48,7 +48,7 @@ sc.render.resolution_y = RES_Y
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = -0.18
+sc.view_settings.exposure = -0.85
 sc.render.dither_intensity = 1.0
 sc.unit_settings.system = "METRIC"
 world = bpy.data.worlds.new("W"); sc.world = world
@@ -1398,7 +1398,7 @@ portal = add_light("Portal", "AREA", ((PX0+PX1)/2, 0.45, 1.65), 0.0, (0.88, 0.93
           rot=(math.radians(90), 0, math.radians(180)),
           shape="RECTANGLE", size=1.8, size_y=2.3)
 # warm interior bounce from camera-left, very soft
-bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 1.5, (1.0, 0.90, 0.78),
+bounce = add_light("Bounce", "AREA", (-2.6, -3.4, 2.5), 2.4, (1.0, 0.90, 0.78),
           rot=(math.radians(68), 0, math.radians(-38)),
           shape="RECTANGLE", size=3.0, size_y=2.0)
 # gentle ceiling wash so copy wall is not dead
