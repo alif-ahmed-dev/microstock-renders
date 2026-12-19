@@ -150,6 +150,9 @@ for _ in range(90):
     _circ7[max(0,_y-2):_y+3, max(0,_x-6):_x+7] -= 0.25
 spring_rgh = np.clip(0.42 + 0.24*wear - long_scratch*0.46 - _oil7*0.32 + _dust7*0.34
                      + _pit7*0.28 - np.clip(_circ7,0,1)*0.26, 0.08, 0.88)
+_streak_r = blur(np.random.randn(64, 384).astype(np.float32), 2)
+_streak_r = np.kron(_streak_r, np.ones((SH//64, SW//384), np.float32))[:SH, :SW]; _streak_r = blur(_streak_r, 3)
+spring_rgh = np.clip(spring_rgh + 0.20*np.clip(_streak_r, -1, 1), 0.07, 0.92)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 # colour: black-oxide blue-grey, worn bright where scratch/wear high, faint brown oxidation flecks
 ox = (np.random.rand(SH, SW) > 0.9985).astype(np.float32)
@@ -161,7 +164,11 @@ scol = dark[None, None, :]*(1-bright[..., None]) + lite[None, None, :]*bright[..
 scol += ox[..., None]*np.array([0.10, 0.05, 0.015], np.float32)
 scol = scol*(1-_oil7[...,None]*0.22) + np.array([0.10,0.095,0.09],np.float32)*_oil7[...,None]*0.22
 scol = scol*(1-_dust7[...,None]*0.18) + np.array([0.42,0.38,0.31],np.float32)*_dust7[...,None]*0.18
-scol -= np.clip(_circ7,0,1)[...,None]*np.array([0.035,0.032,0.028],np.float32)
+scol -= np.clip(_circ7,0,1)[...,None]*np.array([0.018,0.017,0.015],np.float32)
+# longitudinal streak field: breaks the highlight band along the wire
+_streak = blur(np.random.randn(48, 512).astype(np.float32), 2)
+_streak = np.kron(_streak, np.ones((SH//48, SW//512), np.float32))[:SH, :SW]; _streak = blur(_streak, 3)
+scol *= (1 + 0.16*np.clip(_streak, -1, 1))[..., None]
 scol -= _pit7[...,None]*0.07
 # v6 dust film settling on the upward face of the wire (UV v~0.25 = top)
 _vv = np.linspace(0, 1, SH, dtype=np.float32)[:, None]
@@ -442,7 +449,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=2.15, tint=(0.105,0.11,0.115), rough_mul=1.30, metal=0.38, offset=(0.13,0.29), rot=0.21, grunge=0.95)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=1.70, tint=(0.085,0.088,0.092), rough_mul=1.45, metal=0.34, offset=(0.13,0.29), rot=0.34, grunge=0.97)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -651,7 +658,7 @@ if _plate_img is not None:
 # the plate without a hard CG seam line
 _gw, _gh = 256, 256
 _gy = np.linspace(0, 1, _gh, dtype=np.float32)[:, None]
-_grad_a = np.repeat((np.clip((_gy-0.15)/0.85, 0, 1)**1.6*0.52), _gw, axis=1)
+_grad_a = np.repeat((np.clip((_gy-0.15)/0.85, 0, 1)**1.6*0.62), _gw, axis=1)
 _grad_img = save_img("bench_grad", np.dstack([np.ones((_gh,_gw,3),np.float32)*0.008,
                                               _grad_a.astype(np.float32)]))
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0.72, 0.0006))
@@ -826,11 +833,11 @@ def real_label_mat():
     return m2
 _can_real = real_label_mat()
 # foreground can, left edge cropped, slightly OOF (lens depth cue)
-_fg_can = bench_can(-0.272, -0.27, 0.046, 0.148, _can_real, lid=True, dent=0.0012)
-_fg_can.rotation_euler.z = 3.05   # TORQUE front panel toward camera
+_fg_can = bench_can(-0.262, -0.27, 0.046, 0.148, _can_real, lid=True, dent=0.0012)
+_fg_can.rotation_euler.z = 2.30   # TORQUE front panel toward camera
 # back-left can on bench against plate, DOF-soft
 _bk_can = bench_can(-0.355, 0.40, 0.040, 0.128, _can_real, lid=False, dent=0.0020)
-_bk_can.rotation_euler.z = 3.45
+_bk_can.rotation_euler.z = 2.45
 
 # ---------- THE SPRING (hero) ----------
 R = 0.066; WIRE = 0.0102; TURNS = 7.25; H = 0.315
@@ -1150,13 +1157,13 @@ def look_rot(loc, target):
     d = (Vector(target)-Vector(loc)).normalized()
     return d.to_track_quat('-Z', 'Y').to_euler()
 KEY = (-0.85, -0.55, 0.85)
-area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.30, 0.48, 40, (1.0, 0.97, 0.91))
+area("WindowKey", KEY, look_rot(KEY, (SX, 0, 0.12)), 0.22, 0.36, 44, (1.0, 0.97, 0.91))
 STRIP_L = (-0.55, -0.35, 0.30)
 area("StripL", STRIP_L, look_rot(STRIP_L, (SX, SY, 0.16)), 0.055, 0.62, 6, (0.94, 0.97, 1.0))
 STRIP_R = (0.85, 0.15, 0.42)
 strip_r = area("StripR", STRIP_R, look_rot(STRIP_R, (SX, SY, 0.16)), 0.045, 0.66, 13, (1.0, 0.97, 0.92))
 TOP = (0.05, -0.15, 1.15)
-area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 3.2, (1, 1, 1))
+area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
 area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.94, 0.96, 1.0))
 
