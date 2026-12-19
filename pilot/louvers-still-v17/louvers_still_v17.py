@@ -4168,8 +4168,8 @@ sc.view_settings.look = "AgX - Base Contrast"
 sc.view_settings.exposure = -0.56
 # composition: slightly lower/left, tighter lens (less empty wall/curtain),
 # deeper focus so curtain fabric + bench end survive
-cam.location = (-0.42, -3.02, 1.30)
-target = Vector((1.02, 0.0, 1.05))
+cam.location = (-0.44, -3.24, 1.31)
+target = Vector((1.02, 0.0, 1.02))
 cam.rotation_euler = (target - Vector(cam.location)
                       ).to_track_quat("-Z", "Y").to_euler()
 cam_data.lens = 40
@@ -4186,9 +4186,9 @@ def _bronze17(name, tint, rough_lo, rough_hi, under=False, flat=False):
         pass
     geo = nd.new("ShaderNodeNewGeometry")
     wp = geo.outputs["Position"]
-    pn = noise(nd, lk, wp, 3.4, 4.0, 0.82)        # oxidation/handling patches
+    pn = noise(nd, lk, wp, 2.3, 4.0, 0.82)        # oxidation/handling patches
     col = mixrgb(nd, lk, 1.0, tint,
-                 maprange(nd, lk, pn.outputs["Fac"], 0.16, 0.84, 0.72, 1.28),
+                 maprange(nd, lk, pn.outputs["Fac"], 0.14, 0.86, 0.66, 1.34),
                  "MULTIPLY")
     oi = nd.new("ShaderNodeObjectInfo")            # per-blade tone
     col = mixrgb(nd, lk, 1.0, col,
@@ -4451,8 +4451,8 @@ for _o in bpy.data.objects:
     if _o.name.startswith(("BenchSlat", "BenchLeg", "BenchSide",
                            "BenchStretcher")):
         _rel = Vector((_o.location.x, _o.location.y)) - _bc
-        _o.location.x = _bc.x + _rel.x*_ct - _rel.y*_st + 0.02
-        _o.location.y = _bc.y + _rel.x*_st + _rel.y*_ct + 0.07
+        _o.location.x = _bc.x + _rel.x*_ct - _rel.y*_st + 0.10
+        _o.location.y = _bc.y + _rel.x*_st + _rel.y*_ct + 0.10
         _o.rotation_euler.z += _th
 print("V17 bench yawed slats=%d" % len(_slats17))
 
@@ -4604,6 +4604,36 @@ if _gp and _gp.use_nodes:
 print("V17b garden desat done")
 
 
+
+
+# v17c: curtain fold modelling from normal (tube-breaker), sill stone
+# darkened (read as grey metal shelf), wall specular off + drift up
+_c17m = bpy.data.materials.get("Curtain17M")
+if _c17m:
+    _nd, _lk = _c17m.node_tree.nodes, _c17m.node_tree.links
+    _b = bsdf(_nd)
+    _src = _b.inputs["Base Color"].links[0].from_socket
+    for _l in list(_b.inputs["Base Color"].links):
+        _lk.remove(_l)
+    _geo = _nd.new("ShaderNodeNewGeometry")
+    _sep = _nd.new("ShaderNodeSeparateXYZ")
+    _lk.new(_geo.outputs["Normal"], _sep.inputs["Vector"])
+    _ax = mathop(_nd, _lk, "ABSOLUTE", _sep.outputs["X"])
+    _fold = maprange(_nd, _lk, _ax, 0.0, 0.75, 1.04, 0.66)
+    _col = mixrgb(_nd, _lk, 1.0, _src, _fold, "MULTIPLY")
+    _lk.new(_col, _b.inputs["Base Color"])
+_sill17 = _bronze17("Sill17", (0.085, 0.070, 0.055), 0.60, 0.82, flat=True)
+for _nm in ("Sill", "SillDrip"):
+    _o = bpy.data.objects.get(_nm)
+    if _o and hasattr(_o.data, "materials") and len(_o.data.materials):
+        _o.data.materials[0] = _sill17
+for _m in bpy.data.materials:
+    if _m.name.startswith(("Plaster", "Wall")) and _m.use_nodes:
+        try:
+            bsdf(_m.node_tree.nodes).inputs["Specular IOR Level"].default_value = 0.08
+        except Exception:
+            pass
+print("V17c fold/sill/wall done")
 
 # ---------------- motion-v6 per-frame loop ----------------
 _blades = []   # (obj, base_rot_x, lag_frames)
