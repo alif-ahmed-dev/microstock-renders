@@ -10,7 +10,7 @@ for tex in ('oak_veneer_03','oak_veneer_05'):
 dl('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/anniversary_lounge_4k.hdr',os.path.join(A,'anniversary_lounge_4k.hdr'))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=64; sc.cycles.use_denoising=True; sc.render.resolution_x=1280; sc.render.resolution_y=720
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=-.55
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.15
 def img(n,s=True):
  im=bpy.data.images.load(os.path.join(A,n)); im.colorspace_settings.name='sRGB' if s else 'Non-Color'; return im
 def oakmat(i):
@@ -20,7 +20,7 @@ def oakmat(i):
  for suf,srgb,inp in [('diff',True,'Base Color'),('rough',False,'Roughness'),('nor_gl',False,None)]:
   t=nd.new('ShaderNodeTexImage');t.image=img(f'{tex}_{suf}_2k.jpg',srgb);t.extension='REPEAT';lk.new(mp.outputs['Vector'],t.inputs['Vector'])
   if inp=='Base Color':
-   mx=nd.new('ShaderNodeMixRGB');mx.blend_type='MULTIPLY';mx.inputs['Fac'].default_value=1;mx.inputs['Color2'].default_value=(.42,.30,.19,1);lk.new(t.outputs['Color'],mx.inputs['Color1']);lk.new(mx.outputs['Color'],b.inputs[inp])
+   mx=nd.new('ShaderNodeMixRGB');mx.blend_type='MULTIPLY';mx.inputs['Fac'].default_value=1;mx.inputs['Color2'].default_value=(.16,.10,.055,1);lk.new(t.outputs['Color'],mx.inputs['Color1']);lk.new(mx.outputs['Color'],b.inputs[inp])
   elif inp:lk.new(t.outputs['Color'],b.inputs[inp])
   else:
    nm=nd.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.35;lk.new(t.outputs['Color'],nm.inputs['Color']);lk.new(nm.outputs['Normal'],b.inputs['Normal'])
@@ -40,7 +40,7 @@ while x<1.28:
 # world backplate
 w=bpy.data.worlds.new('W');sc.world=w;w.use_nodes=True;nd=w.node_tree.nodes;lk=w.node_tree.links;bg=nd['Background']
 env=nd.new('ShaderNodeTexEnvironment');env.image=img('anniversary_lounge_4k.hdr');tc=nd.new('ShaderNodeTexCoord');mp=nd.new('ShaderNodeMapping')
-lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=.72
+lk.new(tc.outputs['Generated'],mp.inputs['Vector']);lk.new(mp.outputs['Vector'],env.inputs['Vector']);lk.new(env.outputs['Color'],bg.inputs['Color']);bg.inputs['Strength'].default_value=.38
 # sun from window
 ld=bpy.data.lights.new('sun','SUN');ld.energy=.35;ld.color=(1,.88,.72);ld.angle=math.radians(4);sun=bpy.data.objects.new('sun',ld);sc.collection.objects.link(sun);sun.rotation_euler=(math.radians(62),0,math.radians(-48))
 camd=bpy.data.cameras.new('cam');cam=bpy.data.objects.new('cam',camd);sc.collection.objects.link(cam);sc.camera=cam;cam.location=(0,-4.15,1.55);cam.rotation_euler=(math.radians(90),0,0);camd.lens=30
