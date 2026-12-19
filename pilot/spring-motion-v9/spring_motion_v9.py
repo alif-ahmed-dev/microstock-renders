@@ -240,11 +240,11 @@ _break23 = np.clip(blur(_break23, 7), 0, 1)  # iter24: no band/patch edge
 # varied size/shear/alpha + feather + blur keep it from banding.
 _rng25 = np.random.default_rng(2525)
 _break25 = np.zeros((SH, SW), np.float32)
-for _i25 in range(72):
-    _cx25 = int((_i25 + float(_rng25.uniform(0.1, 0.9))) * SW / 72)
-    _w25 = int(_rng25.integers(18, 42)); _h25 = int(_rng25.integers(60, 150))
+for _i25 in range(84):  # iter27 denser: middle-coil smooth stretch left of paint
+    _cx25 = int((_i25 + float(_rng25.uniform(0.1, 0.9))) * SW / 84)
+    _w25 = int(_rng25.integers(18, 42)); _h25 = int(_rng25.integers(70, 160))
     _y25 = int(_rng25.integers(0, SH - _h25))
-    _a25 = float(_rng25.uniform(0.16, 0.34))
+    _a25 = float(_rng25.uniform(0.20, 0.40))  # iter27 stronger matte interruption
     _shear25 = float(_rng25.uniform(-0.85, 0.85))
     _prof25 = np.clip(np.sin(np.pi * np.linspace(0, 1, _h25, dtype=np.float32)), 0, 1) ** 1.3
     _xprof25 = np.clip(np.sin(np.pi * np.linspace(0, 1, _w25, dtype=np.float32)), 0, 1) ** 1.3
@@ -258,12 +258,12 @@ for _i25 in range(72):
             _a25 * _prof25[_j25] * _rn25[_j25] * _xprof25)
 _break25 = np.clip(blur(_break25, 6), 0, 1)  # iter25: no band/patch edge
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.34 * _rub9 - 0.28 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.70 * _break23 + 0.55 * _break25  # iter25 stratified coverage
+                     - 0.34 * _rub9 - 0.28 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.70 * _break23 + 0.62 * _break25  # iter27 roughness-only highlight break
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.18 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)  # iter24
                      + 0.38 * _pit9 + 0.14 * _grain9, 0.26, 0.95)  # iter25 floor up, no mirror-smooth stretch
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
-_spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.38 - 0.42 * _pit9  # iter24 bump no longer segments
+_spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.32 - 0.42 * _pit9  # iter27 bump mottling eased on bends
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
                       + 0.16 * np.clip(_scr_pol, 0, 1) + 0.13 * _grain9 - 0.04 * _break15 - 0.03 * _break25, 0, 1)  # iter25
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
@@ -272,15 +272,15 @@ _bright9 = np.clip(_rub9 * 0.55 + np.clip(_scr_pol, 0, 1) * 0.52  # iter20
 _dark9 = np.array([0.27, 0.28, 0.295], np.float32)  # iter25: dirtiness back a notch (iter24 too clean)
 _lite9 = np.array([0.615, 0.625, 0.635], np.float32)
 scol = _dark9[None, None, :] * (1 - _bright9[..., None]) + _lite9[None, None, :] * _bright9[..., None]
-scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], np.float32) * _matte9[..., None] * 0.38
-scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
-scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
+scol = scol * (1 - _matte9[..., None] * 0.32) + np.array([0.35, 0.315, 0.255], np.float32) * _matte9[..., None] * 0.32  # iter27
+scol = scol * (1 - _ox9[..., None] * 0.42) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.42  # iter27
+scol = scol * (1 - _oil9[..., None] * 0.37) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.37  # iter27
 scol -= _pit9[..., None] * 0.11
-scol = scol * (1 - _break15[..., None] * 0.15) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.15  # iter25
+scol = scol * (1 - _break15[..., None] * 0.11) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.11  # iter27 colour only; roughness kept
 scol = scol * (1 - _break23[..., None] * 0.05) + np.array([0.29, 0.255, 0.20], np.float32) * _break23[..., None] * 0.05  # iter24 roughness-only in effect
 scol = scol * (1 - _break25[..., None] * 0.05) + np.array([0.29, 0.255, 0.20], np.float32) * _break25[..., None] * 0.05  # iter25 faint warm matte only
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
-scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
+scol *= (1 + 0.08 * np.clip(_wear9, -1, 1) + 0.030 * _grain9)[..., None]  # iter27
 # dust film settling on the upward face of the wire
 _dust9 = np.clip(0.45 + 0.55 * np.clip(_blotch9(16, 64, 10), -1, 1), 0, 1) \
     * np.exp(-((_rows9 - 0.25) / 0.085) ** 2)
@@ -349,8 +349,8 @@ _stain_col13 = np.ones((OW, OW, 3), np.float32)*np.array([0.030, 0.025, 0.018], 
 stain_img = save_img("stain13", np.dstack([_stain_col13, np.clip(_stain_a13, 0, 1).astype(np.float32)]))
 # iter25: soft bench stain - mid+upper planes stack 3-4 deep at x~0,y~0.43,
 # near-black alpha-peak 0.46 stacking into one dark elongated patch.
-_stain_soft_col25 = np.ones((OW, OW, 3), np.float32)*np.array([0.068, 0.059, 0.045], np.float32)  # iter26 lifted to bench tone
-stain_soft_img = save_img("stain_soft25", np.dstack([_stain_soft_col25, np.clip(_stain_a13*0.32, 0, 1).astype(np.float32)]))  # iter26 alpha: iter25 area gain outweighed x0.55
+_stain_soft_col25 = np.ones((OW, OW, 3), np.float32)*np.array([0.076, 0.066, 0.051], np.float32)  # iter27 bench tone
+stain_soft_img = save_img("stain_soft25", np.dstack([_stain_soft_col25, np.clip(_stain_a13*0.22, 0, 1).astype(np.float32)]))  # iter27 fainter smudge
 
 # ---------- scene setup ----------
 sc = bpy.context.scene
@@ -1043,8 +1043,8 @@ for _i15 in range(64):  # iter19: shorter/wider/diagonal, no seam streaks
 for _i15 in range(14):
     _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.22, 0.60))
     _st15 = contact_shadow("BenchMidStain", _sx15, _sy15,
-                           float(_rngm15.uniform(0.13, 0.24)), z=0.00042, img=stain_soft_img)  # iter26 smaller
-    _st15.scale = (1.0, float(_rngm15.uniform(0.55, 0.80)), 1.0)  # iter26
+                           float(_rngm15.uniform(0.11, 0.21)), z=0.00042, img=stain_soft_img)  # iter27 smaller
+    _st15.scale = (1.0, float(_rngm15.uniform(0.72, 0.95)), 1.0)  # iter27 rounder, less elongated
     _st15.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i15 in range(70):  # grit clusters, midground
     _sx15 = float(_rngm15.uniform(-0.70, 0.70)); _sy15 = float(_rngm15.uniform(0.20, 0.62))
@@ -1069,8 +1069,8 @@ for _i18 in range(52):  # iter21: more/wider diagonal breakup, no seam streaks
 for _i18 in range(16):  # iter21: more/bigger DOF-scale stains upper-left
     _sx18 = float(_rngm15.uniform(-0.66, 0.08)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
     _st18 = contact_shadow("BenchUpperStain", _sx18, _sy18,
-                           float(_rngm15.uniform(0.14, 0.28)), z=0.00075, img=stain_soft_img)  # iter26 smaller
-    _st18.scale = (1.0, float(_rngm15.uniform(0.55, 0.80)), 1.0)  # iter26
+                           float(_rngm15.uniform(0.12, 0.24)), z=0.00075, img=stain_soft_img)  # iter27 smaller
+    _st18.scale = (1.0, float(_rngm15.uniform(0.72, 0.95)), 1.0)  # iter27 rounder, less elongated
     _st18.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i18 in range(42):
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
@@ -1631,18 +1631,18 @@ for _v in nut.data.vertices:  # forged flats/ring are not perfectly planar
         _da10 = math.atan2(math.sin(_a+0.7), math.cos(_a+0.7))
         _v.co.z += 0.00022*math.exp(-(_da10/0.4)**2)   # one proud sector
 nut.data.materials.append(chamfer_mat)  # v11 slot 1: bevel/chamfer rings
-nut.data.materials.append(simple_mat("NutHoleMat", (0.030, 0.028, 0.025), 0.80, 0.42))  # iter25 slot 2: grimy hole wall
+nut.data.materials.append(simple_mat("NutHoleMat", (0.040, 0.038, 0.034), 0.74, 0.48))  # iter27 slot 2: grimy but not uniform black
 for _p in nut.data.polygons:  # bevel rings: normal between side and face
     if math.hypot(_p.center.x, _p.center.y) < 0.0135 and abs(_p.normal.z) < 0.5:
         _p.material_index = 2  # iter25: hole wall was bright zinc -> rear rim crescent
     elif 0.28 < abs(_p.normal.z) < 0.92 or (_p.normal.z > 0.92 and math.hypot(_p.center.x, _p.center.y) > 0.010):
         _p.material_index = 1  # iter9: top annulus is worn chamfer, not clean zinc
     _p.use_smooth = math.hypot(_p.center.x, _p.center.y) < 0.014 or _p.normal.z > 0.28  # iter24: annulus/bevel smooth (was flat facets), hex flats stay flat
-# thread ridges inside nut hole: 3 dark rings
-for i, z in enumerate((0.005, 0.011, 0.017)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.0108, minor_radius=0.0011,
+# thread ridges inside nut hole: 5 rings (iter27 detail readable in zoom)
+for i, z in enumerate((0.0035, 0.0075, 0.0115, 0.0155, 0.0190)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0108, minor_radius=0.0009,
                                      major_segments=32, minor_segments=8, location=(0.228, -0.088, z))
-    o = bpy.context.object; o.name = "NutThread"; o.data.materials.append(simple_mat("NutThreadMat", (0.018, 0.018, 0.019), 0.72, 0.55))  # iter24 rough dark thread, no bright ring
+    o = bpy.context.object; o.name = "NutThread"; o.data.materials.append(simple_mat("NutThreadMat", (0.058, 0.056, 0.053), 0.52, 0.65))  # iter27 ridges catch light, still dark
 # bench corner bolts (recessed hex-socket look: dark cylinder + hex recess disc)
 for (bx, by) in ((-0.62, -0.34), (0.66, -0.34), (-0.62, 0.40), (0.66, 0.40)):
     cyl("BenchBolt", (bx, by, 0.0015), 0.013, 0.003, darksteel, verts=32, bevel=0.001)
