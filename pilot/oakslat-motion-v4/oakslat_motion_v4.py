@@ -58,7 +58,7 @@ def cyl(name,loc,r,d,mat,rot=(0,0,0),verts=32):
     if mat: o.data.materials.append(mat)
     return o
 def plane(name,loc,size,mat,rot=(0,0,0)):
-    bpy.ops.mesh.primitive_plane_add(location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.dimensions=(*size,0)
+    bpy.ops.mesh.primitive_plane_add(location=loc,rotation=rot); o=bpy.context.object; o.name=name; o.scale=(size[0]/2,size[1]/2,1)
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     if mat: o.data.materials.append(mat)
     return o
