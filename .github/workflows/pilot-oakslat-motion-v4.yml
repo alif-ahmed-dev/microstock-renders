@@ -1,0 +1,59 @@
+name: pilot-oakslat-motion-v4
+# Oak motion-v6 PREVIEW only. Realism rebuild: CC0 Poly Haven HDRI+photo PBR.
+# mode=test: f0+f90 960x540. mode=full: 1280x720 240f, 40 chunks x 6, 48 samples.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {default: 'test'}
+      samples: {default: '48'}
+jobs:
+  test:
+    if: inputs.mode == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render test stills f0 f90
+        run: |
+          mkdir -p out
+          for F in 0 90; do
+            RES_X=960 RES_Y=540 SAMPLES=32 THRESH=0.02 FRAME_START=$F FRAME_END=$F OUTDIR=$PWD/out \
+            /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-motion-v4/oakslat_motion_v4.py 2>&1 | grep -E "MOTION|DONE|Error|Traceback|Saved"
+          done; ls -la out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: oakslat-motion-v4-test
+          path: out/f_*.png
+          retention-days: 7
+  render:
+    if: inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v5
+      - name: install blender
+        run: |
+          curl -sL -o /tmp/blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp; nproc
+      - name: render louvers motion v6 chunk
+        run: |
+          set -o pipefail
+          mkdir -p out
+          S=$(( ${{ matrix.chunk }} * 6 )); E=$(( S + 5 ))
+          export RES_X=1280 RES_Y=720 SAMPLES=${{ inputs.samples }} THRESH=0.018 FRAME_START=$S FRAME_END=$E OUTDIR=$PWD/out
+          time /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-motion-v4/oakslat_motion_v4.py 2>&1 | tee render.log | grep -E "MOTION|DONE|Error|Traceback|Saved" ; ls out | wc -l; ls out
+      - uses: actions/upload-artifact@v5
+        with:
+          name: oakslat-motion-v4-${{ matrix.chunk }}
+          path: |
+            out/f_*.png
+            render.log
+          retention-days: 7
