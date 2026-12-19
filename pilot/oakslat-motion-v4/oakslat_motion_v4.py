@@ -8,19 +8,19 @@ sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPLES','48'))
 sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True
 sc.cycles.adaptive_threshold=float(os.environ.get('THRESH','0.02'))
 sc.render.resolution_x=int(os.environ.get('RES_X','1280')); sc.render.resolution_y=int(os.environ.get('RES_Y','720'))
-sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=0.35
+sc.render.fps=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium Low Contrast'; sc.view_settings.exposure=0.75
 sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=0.4
 sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=4
 
 def img(n,srgb=True):
     im=bpy.data.images.load(os.path.join(ASSETS,n))
     im.colorspace_settings.name='sRGB' if srgb else 'Non-Color'; return im
-def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0):
+def photo(name,tex,tint=(1,1,1),scale=1.0,rough=1.0,axes='XZ'):
     m=bpy.data.materials.new(name); m.use_nodes=True; nd=m.node_tree.nodes; lk=m.node_tree.links
     b=nd['Principled BSDF']; b.inputs['Emission Strength'].default_value=0.0
     geo=nd.new('ShaderNodeNewGeometry'); sep=nd.new('ShaderNodeSeparateXYZ'); comb=nd.new('ShaderNodeCombineXYZ')
     lk.new(geo.outputs['Position'],sep.inputs['Vector'])
-    lk.new(sep.outputs['X'],comb.inputs['X']); lk.new(sep.outputs['Z'],comb.inputs['Y'])
+    lk.new(sep.outputs[axes[0]],comb.inputs['X']); lk.new(sep.outputs[axes[1]],comb.inputs['Y'])
     mp=nd.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,scale,1)
     lk.new(comb.outputs['Vector'],mp.inputs['Vector'])
     def tn(suf,srgb):
@@ -62,13 +62,13 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 # materials
 plaster=photo('plaster','painted_plaster_wall',(0.92,0.86,0.76),0.55)
 plaster2=photo('plaster2','painted_plaster_wall',(0.78,0.72,0.62),0.5)
-floor=photo('floor','wood_floor_worn',(0.85,0.72,0.58),0.45,0.8)
-linen=photo('linen','rough_linen',(0.72,0.66,0.56),1.6)
+floor=photo('floor','wood_floor_worn',(0.95,0.82,0.66),0.45,0.8,'XY')
+linen=photo('linen','rough_linen',(0.78,0.72,0.62),2.2,1.0,'XY')
 linen2=photo('linen2','rough_linen',(0.45,0.42,0.36),1.6)
-rugm=photo('rug','rough_linen',(0.55,0.42,0.32),2.2)
+rugm=photo('rug','rough_linen',(0.62,0.48,0.38),2.6,1.0,'XY')
 oakmats=[]
 for i in range(14):
-    t=random.uniform(0.62,1.08); oakmats.append(photo(f'oak{i}','oak_veneer_01',(t,t*random.uniform(0.88,0.98),t*0.82),0.9,0.75))
+    t=random.uniform(0.88,1.38); oakmats.append(photo(f'oak{i}','oak_veneer_01',(t,t*random.uniform(0.88,0.98),t*0.82),0.9,0.75))
 darkwood=photo('darkwood','oak_veneer_01',(0.42,0.32,0.24),0.8,0.8)
 black=simple('black',(0.03,0.03,0.03),0.55,0.4); brass=simple('brass',(0.45,0.30,0.12),0.35,0.9)
 ceramic=simple('ceramic',(0.75,0.70,0.62),0.35); terra=simple('terra',(0.42,0.22,0.14),0.9)
@@ -141,10 +141,10 @@ bpy.context.object.data.materials.append(ceramic)
 cyl('pot',(2.85,-0.85,0.28),0.30,0.56,terra,verts=36)
 cyl('soil',(2.85,-0.85,0.565),0.27,0.02,simple('soil',(0.12,0.08,0.05),1))
 plant=bpy.data.objects.new('plant',None); sc.collection.objects.link(plant); plant.location=(2.85,-0.85,0.55)
-for j in range(26):
+for j in range(44):
     a=random.uniform(0,6.28); tilt=random.uniform(0.25,0.95); ln=random.uniform(0.55,1.25)
     ex=2.85+math.cos(a)*math.sin(tilt)*ln; ey=-0.85+math.sin(a)*math.sin(tilt)*ln*0.6; ez=0.55+math.cos(tilt)*ln
-    bpy.ops.mesh.primitive_uv_sphere_add(location=(ex,ey,ez),scale=(0.055,0.018,0.16))
+    bpy.ops.mesh.primitive_uv_sphere_add(location=(ex,ey,ez),scale=(0.034,0.011,0.105))
     o=bpy.context.object; o.rotation_euler=(random.uniform(-1,1),random.uniform(-0.5,0.5),a); o.data.materials.append(random.choice([leaf,leaf2])); o.parent=plant
     o.matrix_parent_inverse=plant.matrix_world.inverted()
 # floor lamp left
@@ -159,7 +159,7 @@ box('goboH',(-3.25,-0.8,2.35),(0.04,2.6,0.09),black,0)
 # dust motes
 dust=[]
 dm=simple('dust',(0.9,0.85,0.75),1,0,(1,0.9,0.75),0.04)
-for j in range(70):
+for j in range(0):
     bpy.ops.mesh.primitive_uv_sphere_add(location=(random.uniform(-2.6,2.6),random.uniform(-2.6,-0.2),random.uniform(0.3,2.6)),scale=(0.004,0.004,0.004))
     o=bpy.context.object; o.data.materials.append(dm); dust.append((o,o.location.copy(),random.uniform(0,6.28)))
 # world HDRI
@@ -183,8 +183,8 @@ def apply_frame(f):
     s=(1-math.cos(2*math.pi*f/240))/2
     cam.location=(-0.85+0.35*s,-5.05+0.40*s,1.68-0.08*s+0.008*math.sin(2*math.pi*f/47))
     target.location=(0.45+0.22*s,-0.2,1.32-0.05*s)
-    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=4.5+1.0*s
-    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=28+8*s
+    sun.rotation_euler=(math.radians(52-5*s),0,math.radians(-58+9*s)); sun.data.energy=7.5+1.5*s
+    win.location=(-3.1,-1.75+0.8*s,1.9); win.data.energy=48+12*s
     plant.rotation_euler=(0.012*math.sin(2*math.pi*f/240),0.018*math.sin(2*math.pi*f/240+1.2),0)
     for o,base,ph in dust:
         o.location=(base.x+0.05*math.sin(2*math.pi*f/240+ph),base.y+0.03*math.cos(2*math.pi*f/240+ph),base.z+0.04*math.sin(2*math.pi*f/240+ph*2))
