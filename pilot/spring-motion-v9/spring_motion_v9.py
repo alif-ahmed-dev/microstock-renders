@@ -131,10 +131,10 @@ def _blotch9(cells_y, cells_x, blur_r):
     fy = int(np.ceil(SH / cells_y)); fx = int(np.ceil(SW / cells_x))
     a = np.kron(a, np.ones((fy, fx), np.float32))[:SH, :SW]
     return blur(a, blur_r)
-_wear9 = _blotch9(10, 40, 16)                       # broad wear tone
-_rub9 = np.clip((_blotch9(22, 84, 6) - 0.10) * 2.0, 0, 1)    # polished rub patches
-_oil9 = np.clip((_blotch9(14, 52, 12) - 0.26) * 1.9, 0, 1)    # glossy oil film
-_matte9 = np.clip((_blotch9(20, 76, 7) + 0.05) * 1.45, 0, 1)  # matte oxide/dust
+_wear9 = _blotch9(14, 64, 10)                       # broad wear tone
+_rub9 = np.clip((_blotch9(34, 140, 3) - 0.10) * 2.3, 0, 1)   # polished rub patches
+_oil9 = np.clip((_blotch9(20, 84, 8) - 0.26) * 1.9, 0, 1)    # glossy oil film
+_matte9 = np.clip((_blotch9(30, 120, 4) + 0.05) * 1.6, 0, 1)  # matte oxide/dust
 _ox9 = np.clip((_blotch9(30, 105, 5) - 0.34) * 2.0, 0, 1)     # brown oxidation
 _scr_pol = np.zeros((SH, SW), np.float32)   # bright polished longitudinal scratches
 _scr_gouge = np.zeros((SH, SW), np.float32) # dark rough gouges
@@ -173,14 +173,14 @@ for _ in range(110):
 _pit9 = np.clip(blur(_pit9, 1), 0, 1)
 _grain9 = blur(_rng9.standard_normal((SH, SW)).astype(np.float32), 1)
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.55 * _rub9 - 0.38 * _oil9 + 0.40 * _matte9
+                     - 0.46 * _rub9 - 0.38 * _oil9 + 0.44 * _matte9
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
-                     + 0.38 * _pit9 + 0.09 * _grain9, 0.11, 0.95)
+                     + 0.38 * _pit9 + 0.14 * _grain9, 0.16, 0.95)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
-                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.09 * _grain9, 0, 1)
+                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.13 * _grain9, 0, 1)
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
 _bright9 = np.clip(_rub9 * 0.75 + np.clip(_scr_pol, 0, 1) * 0.52
                    + np.clip(_contact9, 0, 1) * 0.65 + np.clip(_circ9, 0, 1) * 0.4, 0, 1)
@@ -243,6 +243,22 @@ ring_img = save_img("ring", np.dstack([np.ones((OW, OW, 3), np.float32)*0.01, ri
 dd = np.sqrt(((ox2-OW/2)/(OW*0.5))**2 + ((oy-OW/2)/(OW*0.5))**2)
 disc_a = np.clip(0.96/(1.0+np.exp((dd-0.62)/0.024)) * (0.95+noise*0.05), 0, 0.97)  # v11: tighter contact AO
 disc_img = save_img("disc", np.dstack([np.ones((OW, OW, 3), np.float32)*0.01, disc_a]))
+# iter13 irregular oil-stain alpha: noise-eroded broken edge + smear tails,
+# never a clean ellipse (independent RNG, downstream randomness unchanged)
+_rng13 = np.random.default_rng(1313)
+_sn13 = blur(_rng13.standard_normal((48, 48)).astype(np.float32), 2)
+_sn13 = np.kron(_sn13, np.ones((OW//48+1, OW//48+1), np.float32))[:OW, :OW]
+_sn13 = blur(_sn13, 9)
+_stain_a13 = np.clip(0.88 - dd*1.25 + _sn13*0.62, 0, 1)**1.6 * 0.46
+for _i13 in range(6):  # dragged smear tails
+    _tx13, _ty13 = _rng13.uniform(0.18, 0.82)*OW, _rng13.uniform(0.18, 0.82)*OW
+    _ta13 = _rng13.uniform(0, 6.28); _tl13 = _rng13.uniform(60, 170)
+    _ca13, _sa13 = math.cos(_ta13), math.sin(_ta13)
+    _u13 = (ox2-_tx13)*_ca13 + (oy-_ty13)*_sa13
+    _v13 = -(ox2-_tx13)*_sa13 + (oy-_ty13)*_ca13
+    _stain_a13 = np.maximum(_stain_a13, np.exp(-((_u13/_tl13)**2 + (_v13/13.0)**2)) * float(_rng13.uniform(0.10, 0.26)) * np.clip(0.7+_sn13*0.6, 0, 1))
+_stain_col13 = np.ones((OW, OW, 3), np.float32)*np.array([0.030, 0.025, 0.018], np.float32)
+stain_img = save_img("stain13", np.dstack([_stain_col13, np.clip(_stain_a13, 0, 1).astype(np.float32)]))
 
 # ---------- scene setup ----------
 sc = bpy.context.scene
@@ -289,11 +305,11 @@ except Exception: pass
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0; bump.inputs['Distance'].default_value = 0.00075
 L.new(tbmp.outputs['Color'], bump.inputs['Height'])
 # v9 mid-scale (mm) + fine scale noise bump: highlight edge wobbles like worn wire
-_nzm = N.new('ShaderNodeTexNoise'); _nzm.inputs['Scale'].default_value = 230; _nzm.inputs['Detail'].default_value = 5; _nzm.inputs['Roughness'].default_value = 0.9
+_nzm = N.new('ShaderNodeTexNoise'); _nzm.inputs['Scale'].default_value = 340; _nzm.inputs['Detail'].default_value = 5; _nzm.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nzm.inputs['Vector'])
-_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 1.0; _bpm.inputs['Distance'].default_value = 0.00065
+_bpm = N.new('ShaderNodeBump'); _bpm.inputs['Strength'].default_value = 1.0; _bpm.inputs['Distance'].default_value = 0.0008
 L.new(_nzm.outputs['Fac'], _bpm.inputs['Height']); L.new(bump.outputs['Normal'], _bpm.inputs['Normal'])
-_nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 980; _nz.inputs['Detail'].default_value = 5; _nz.inputs['Roughness'].default_value = 0.9
+_nz = N.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1400; _nz.inputs['Detail'].default_value = 5; _nz.inputs['Roughness'].default_value = 0.9
 L.new(tc.outputs['Object'], _nz.inputs['Vector'])
 _bp2 = N.new('ShaderNodeBump'); _bp2.inputs['Strength'].default_value = 0.95; _bp2.inputs['Distance'].default_value = 0.00034
 L.new(_nz.outputs['Fac'], _bp2.inputs['Height']); L.new(_bpm.outputs['Normal'], _bp2.inputs['Normal'])
@@ -464,9 +480,9 @@ def photo_mat(name, prefix, scale=1.0, tint=(1,1,1), rough_mul=1.0, metal=0.0, o
         L.new(mxw.outputs['Color'], b.inputs['Base Color'])
         rramp = N.new('ShaderNodeValToRGB')
         rramp.color_ramp.elements[0].position = 0.50
-        rramp.color_ramp.elements[0].color = (0.82, 0.82, 0.82, 1)
+        rramp.color_ramp.elements[0].color = (0.88, 0.88, 0.88, 1)
         rramp.color_ramp.elements[1].position = 0.90
-        rramp.color_ramp.elements[1].color = (0.62, 0.62, 0.62, 1)
+        rramp.color_ramp.elements[1].color = (0.52, 0.52, 0.52, 1)
         L.new(wmix.outputs[0], rramp.inputs['Fac'])
         if b.inputs['Roughness'].links:
             L.remove(b.inputs['Roughness'].links[0])
@@ -498,7 +514,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=3.1, tint=(0.37,0.325,0.27), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.34, compress=0.45, compress_col=(0.115,0.10,0.083), rough_floor=0.72)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=4.6, tint=(0.345,0.29,0.215), rough_mul=1.5, metal=0.08, offset=(0.31,0.57), rot=0.03, grunge=0.48, compress=0.32, compress_col=(0.115,0.10,0.083), rough_floor=0.72, normal_strength=1.2)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -532,7 +548,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.0, tint=(0.255,0.205,0.175), rough_mul=1.0, metal=0.48, offset=(0.13,0.29), rot=0.83, grunge=0.55, normal_strength=0.10, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=7.5, tint=(0.30,0.245,0.20), rough_mul=1.0, metal=0.38, offset=(0.13,0.29), rot=0.83, grunge=0.68, normal_strength=0.16, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -562,7 +578,7 @@ z_grime = blur(np.random.randn(24, 48).astype(np.float32), 2)
 z_grime = np.kron(z_grime, np.ones((ZH//24+1, ZW//48+1), np.float32))[:ZH, :ZW]; z_grime = blur(z_grime, 9)
 z_grime = np.clip((z_grime + 0.02) * 1.3, 0, 1)          # dark handling grime fields
 z_rust = np.clip(blur((np.random.rand(ZH, ZW) > 0.9968).astype(np.float32), 1) * 2.2, 0, 1)
-z_lum = np.clip(0.27 + 0.045*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.13, 0.06, 0.88)
+z_lum = np.clip(0.27 + 0.026*np.clip(z_mottle, -1, 1) + z_scr*0.62 - z_grime*0.09, 0.06, 0.88)
 _zcol = z_lum[..., None]*np.array([0.97, 1.0, 1.04], np.float32)
 _zcol = _zcol*(1-z_rust[..., None]*0.55) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.55
 zinc_col_img = save_img("zinc_col", np.clip(_zcol, 0, 1))
@@ -570,7 +586,7 @@ z_rgh = np.clip(0.60 - np.clip(z_scr, 0, 1)*0.26 + np.clip(-z_scr, 0, 1)*0.20 + 
 zinc_rgh_img = save_img("zinc_rgh", np.repeat(z_rgh[..., None], 3, 2))
 m, N, L = mat("ZincScratched"); _b = principled(N)
 _tc = N.new('ShaderNodeTexCoord'); _mp = N.new('ShaderNodeMapping')
-_mp.inputs['Scale'].default_value = (2.6, 1.9, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])
+_mp.inputs['Scale'].default_value = (4.6, 3.4, 1.0); L.new(_tc.outputs['UV'], _mp.inputs['Vector'])
 _t1 = tex_node(N, L, zinc_col_img); _t2 = tex_node(N, L, zinc_rgh_img, False)
 L.new(_mp.outputs['Vector'], _t1.inputs['Vector']); L.new(_mp.outputs['Vector'], _t2.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
@@ -829,11 +845,11 @@ _Lg8.new(_tg8.outputs['Color'], _bg8.inputs['Base Color'])
 _Lg8.new(_tg8.outputs['Alpha'], _bg8.inputs['Alpha'])
 _bg8.inputs['Roughness'].default_value = 0.95; _gm8.blend_method = 'BLEND'
 _go.data.materials.append(_gm8); _go.visible_shadow = False
-def contact_shadow(name, x, y, size, z=0.0004):
+def contact_shadow(name, x, y, size, z=0.0004, img=None):
     bpy.ops.mesh.primitive_plane_add(size=size, location=(x, y, z))
     o = bpy.context.object; o.name = name
     m2, N2, L2 = mat(name+"Mat"); b2 = principled(N2)
-    t2 = tex_node(N2, L2, disc_img)
+    t2 = tex_node(N2, L2, img if img is not None else disc_img)
     L2.new(t2.outputs['Color'], b2.inputs['Base Color'])
     L2.new(t2.outputs['Alpha'], b2.inputs['Alpha'])
     b2.inputs['Roughness'].default_value = 0.95
@@ -845,7 +861,7 @@ _rng8 = np.random.default_rng(88)
 for _i in range(7):
     _sx8, _sy8 = float(_rng8.uniform(-0.75, 0.75)), float(_rng8.uniform(-0.30, 0.42))
     if math.hypot(_sx8-0.105, _sy8-0.02) < 0.13: continue
-    _st = contact_shadow("OilStain8", _sx8, _sy8, float(_rng8.uniform(0.05, 0.11)), z=0.00045)
+    _st = contact_shadow("OilStain8", _sx8, _sy8, float(_rng8.uniform(0.07, 0.14)), z=0.00045, img=stain_img)
     _st.scale = (1.0, float(_rng8.uniform(0.45, 0.8)), 1.0)
     _st.rotation_euler.z = float(_rng8.uniform(0, 3.14))
 _scr8 = simple_mat("GougeBright", (0.105, 0.10, 0.09), 0.68, 0.55)
@@ -886,7 +902,7 @@ for _ in range(950):  # thin scratches, mostly along bench direction
     _ln = int(_rngp6.integers(18, 330)); _ang = float(_rngp6.normal(0, 0.16)) + float(_rngp6.choice([0,0,0,0.6,-0.5,1.2]))
     _bright = _rngp6.random() < 0.58
     _col = np.array([0.22,0.21,0.20,1.0], np.float32) if _bright else np.array([0.015,0.015,0.014,1.0], np.float32)
-    _a = float(_rngp6.uniform(0.04, 0.13))
+    _a = float(_rngp6.uniform(0.06, 0.17))
     for _s6 in range(_ln):
         _xx, _yy = int(_x + _s6*math.cos(_ang)), int(_y + _s6*math.sin(_ang)*0.72)
         if 0 <= _xx < _PW6 and 0 <= _yy < _PH6:
@@ -897,7 +913,7 @@ for _ in range(150):  # arc scuffs from parts dragged/turned on the plate
     _cx, _cy = float(_rngp6.uniform(0, _PW6)), float(_rngp6.uniform(0, _PH6))
     _rad = float(_rngp6.uniform(40, 420)); _a0 = float(_rngp6.uniform(0, 6.28))
     _span = float(_rngp6.uniform(0.2, 1.1)) * float(_rngp6.choice([1,-1]))
-    _bright = _rngp6.random() < 0.7; _a = float(_rngp6.uniform(0.04, 0.11))
+    _bright = _rngp6.random() < 0.7; _a = float(_rngp6.uniform(0.06, 0.15))
     _col = np.array([0.24,0.23,0.22], np.float32) if _bright else np.array([0.02,0.02,0.02], np.float32)
     _steps = max(16, int(abs(_span)*_rad))
     for _k in range(_steps):
@@ -986,6 +1002,30 @@ for _i9 in range(16):  # dragged grime streaks crossing the edge
         (float(_rnge9.uniform(0.0015, 0.0035)), float(_rnge9.uniform(0.02, 0.055)), 0.0007),
         _edge_mats9[3], bevel=0, rot=(0, 0, -0.038 + float(_rnge9.normal(0, 0.35))))
 
+# iter13: grime transition wash straddling plate LEFT edge - bench tone
+# darkens gradually into the plate so no tonal step line reads; alpha peak
+# at the edge, noise-broken along its length, fades both sides
+_rngw13 = np.random.default_rng(1314)
+_WW13, _WH13 = 256, 1024
+_wu13 = np.linspace(0, 1, _WW13, dtype=np.float32)[None, :]
+_wprof13 = np.where(_wu13 < 0.8, np.exp(-((_wu13-0.8)/0.30)**2), np.exp(-((_wu13-0.8)/0.10)**2))
+_wn13 = blur(_rngw13.standard_normal((64, 16)).astype(np.float32), 2)
+_wn13 = np.kron(_wn13, np.ones((_WH13//64+1, _WW13//16+1), np.float32))[:_WH13, :_WW13]
+_wn13 = blur(_wn13, 7)
+_wash_a13 = (_wprof13 * np.clip(0.72+0.45*_wn13, 0.15, 1.0) * 0.44).astype(np.float32)
+_wash_col13 = np.ones((_WH13, _WW13, 3), np.float32)*np.array([0.045, 0.038, 0.028], np.float32)
+wash_img = save_img("plate_wash13", np.dstack([_wash_col13, _wash_a13]))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.2396, 0.0129, 0.00035))
+_wo13 = bpy.context.object; _wo13.name = "PlateLeftWash"; _wo13.dimensions = (0.10, 0.46, 0)
+_wo13.rotation_euler.z = -0.038
+_wm13, _wN13, _wL13 = mat("PlateWashMat"); _wb13 = principled(_wN13)
+_wt13 = tex_node(_wN13, _wL13, wash_img); _wtc13 = _wN13.new('ShaderNodeTexCoord')
+_wL13.new(_wtc13.outputs['UV'], _wt13.inputs['Vector'])
+_wL13.new(_wt13.outputs['Color'], _wb13.inputs['Base Color'])
+_wL13.new(_wt13.outputs['Alpha'], _wb13.inputs['Alpha'])
+_wb13.inputs['Roughness'].default_value = 0.95; _wm13.blend_method = 'BLEND'
+_wo13.data.materials.append(_wm13); _wo13.visible_shadow = False
+
 # ---------- bench-back cans: printed labels, dents, rust, drips, rims ----------
 def label_mat(name, base, stripe, accent):
     W2, H2 = 1024, 512
@@ -1049,11 +1089,11 @@ def label_mat(name, base, stripe, accent):
     b2.inputs['Metallic'].default_value = 0.25
     return m2
 
-def contact_shadow(name, x, y, size, z=0.0004):
+def contact_shadow(name, x, y, size, z=0.0004, img=None):
     bpy.ops.mesh.primitive_plane_add(size=size, location=(x, y, z))
     o = bpy.context.object; o.name = name
     m2, N2, L2 = mat(name+"Mat"); b2 = principled(N2)
-    t2 = tex_node(N2, L2, disc_img)
+    t2 = tex_node(N2, L2, img if img is not None else disc_img)
     L2.new(t2.outputs['Color'], b2.inputs['Base Color'])
     L2.new(t2.outputs['Alpha'], b2.inputs['Alpha'])
     b2.inputs['Roughness'].default_value = 0.95
@@ -1393,9 +1433,13 @@ box("BenchBoxTape", (-0.68, 0.34, 0.162), (0.35, 0.055, 0.004), simple_mat("Tape
 for _i, (_ox, _oy, _or) in enumerate(((0.34,0.20,0.055),(-0.22,-0.26,0.045),(0.46,-0.08,0.04),(-0.48,0.14,0.05))):
     bpy.ops.mesh.primitive_circle_add(vertices=28, radius=_or, fill_type='NGON', location=(_ox,_oy,0.00045))
     _o = bpy.context.object; _o.name = "OilStainBench"; _o.scale.y = 0.62; _o.rotation_euler.z = _i*0.9
+    for _v13 in _o.data.vertices:  # iter13: eroded outline, no clean oval
+        _a13 = math.atan2(_v13.co.y, _v13.co.x)
+        _f13 = 1.0 + 0.30*math.sin(_a13*3+_i*2.1) + 0.19*math.sin(_a13*7-_i*1.3) + 0.11*math.sin(_a13*13+_i*4.0)
+        _v13.co.x *= _f13; _v13.co.y *= _f13
     _om, _N3, _L3 = mat("OilStainMat%d"%_i); _b3 = principled(_N3)
-    _b3.inputs['Base Color'].default_value = (0.012,0.010,0.008,1); _b3.inputs['Roughness'].default_value = 0.12
-    _b3.inputs['Alpha'].default_value = 0.34; _om.blend_method = 'BLEND'
+    _b3.inputs['Base Color'].default_value = (0.012,0.010,0.008,1); _b3.inputs['Roughness'].default_value = 0.30
+    _b3.inputs['Alpha'].default_value = 0.20; _om.blend_method = 'BLEND'
     _o.data.materials.append(_om)
 # dust/grit specks settled on bench + plate
 _dust_mat = simple_mat("BenchDust", (0.16, 0.14, 0.11), 1.0)
