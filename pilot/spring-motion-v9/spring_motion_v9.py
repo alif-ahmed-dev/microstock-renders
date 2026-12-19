@@ -234,27 +234,51 @@ for _ in range(260):  # iter24: denser so lower coil cannot run smooth
             _break23[_y23 + _j23, _xo23:_xo23 + _w23],
             _a23 * _prof23[_j23] * _rn23[_j23] * _xprof23)
 _break23 = np.clip(blur(_break23, 7), 0, 1)  # iter24: no band/patch edge
+# iter25: stratified matte interruptions - random placement left a whole
+# lower-coil front stretch in a coverage gap. One jittered diagonal patch
+# per u-stratum guarantees no long smooth highlight run anywhere; jitter,
+# varied size/shear/alpha + feather + blur keep it from banding.
+_rng25 = np.random.default_rng(2525)
+_break25 = np.zeros((SH, SW), np.float32)
+for _i25 in range(72):
+    _cx25 = int((_i25 + float(_rng25.uniform(0.1, 0.9))) * SW / 72)
+    _w25 = int(_rng25.integers(18, 42)); _h25 = int(_rng25.integers(60, 150))
+    _y25 = int(_rng25.integers(0, SH - _h25))
+    _a25 = float(_rng25.uniform(0.16, 0.34))
+    _shear25 = float(_rng25.uniform(-0.85, 0.85))
+    _prof25 = np.clip(np.sin(np.pi * np.linspace(0, 1, _h25, dtype=np.float32)), 0, 1) ** 1.3
+    _xprof25 = np.clip(np.sin(np.pi * np.linspace(0, 1, _w25, dtype=np.float32)), 0, 1) ** 1.3
+    _rn25 = np.convolve(np.pad(_rng25.standard_normal(_h25).astype(np.float32), 6, mode='edge'),
+                        np.ones(13, np.float32) / 13, mode='valid')
+    _rn25 = np.clip(0.78 + 0.45 * _rn25, 0.35, 1.15).astype(np.float32)
+    for _j25 in range(_h25):
+        _xo25 = int(np.clip(_cx25 - _w25 // 2 + _shear25 * (_j25 - _h25 / 2), 0, SW - _w25))
+        _break25[_y25 + _j25, _xo25:_xo25 + _w25] = np.maximum(
+            _break25[_y25 + _j25, _xo25:_xo25 + _w25],
+            _a25 * _prof25[_j25] * _rn25[_j25] * _xprof25)
+_break25 = np.clip(blur(_break25, 6), 0, 1)  # iter25: no band/patch edge
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.38 * _rub9 - 0.32 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.70 * _break23  # iter24 highlight length
+                     - 0.34 * _rub9 - 0.28 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.70 * _break23 + 0.55 * _break25  # iter25 stratified coverage
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
                      - 0.18 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)  # iter24
-                     + 0.38 * _pit9 + 0.14 * _grain9, 0.23, 0.95)
+                     + 0.38 * _pit9 + 0.14 * _grain9, 0.26, 0.95)  # iter25 floor up, no mirror-smooth stretch
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
 _spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.38 - 0.42 * _pit9  # iter24 bump no longer segments
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
-                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.10 * _grain9 - 0.04 * _break15, 0, 1)  # iter24
+                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.13 * _grain9 - 0.04 * _break15 - 0.03 * _break25, 0, 1)  # iter25
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
 _bright9 = np.clip(_rub9 * 0.55 + np.clip(_scr_pol, 0, 1) * 0.52  # iter20
                    + np.clip(_contact9, 0, 1) * 0.50 + np.clip(_circ9, 0, 1) * 0.28, 0, 1)  # iter24
-_dark9 = np.array([0.285, 0.295, 0.31], np.float32)  # iter24: patch contrast compressed
-_lite9 = np.array([0.60, 0.61, 0.62], np.float32)
+_dark9 = np.array([0.27, 0.28, 0.295], np.float32)  # iter25: dirtiness back a notch (iter24 too clean)
+_lite9 = np.array([0.615, 0.625, 0.635], np.float32)
 scol = _dark9[None, None, :] * (1 - _bright9[..., None]) + _lite9[None, None, :] * _bright9[..., None]
 scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], np.float32) * _matte9[..., None] * 0.38
 scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
 scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
 scol -= _pit9[..., None] * 0.11
-scol = scol * (1 - _break15[..., None] * 0.12) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.12  # iter24 colour quiet, roughness does the work
+scol = scol * (1 - _break15[..., None] * 0.15) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.15  # iter25
 scol = scol * (1 - _break23[..., None] * 0.05) + np.array([0.29, 0.255, 0.20], np.float32) * _break23[..., None] * 0.05  # iter24 roughness-only in effect
+scol = scol * (1 - _break25[..., None] * 0.05) + np.array([0.29, 0.255, 0.20], np.float32) * _break25[..., None] * 0.05  # iter25 faint warm matte only
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
 scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
 # dust film settling on the upward face of the wire
@@ -323,6 +347,10 @@ for _i13 in range(6):  # dragged smear tails
     _stain_a13 = np.maximum(_stain_a13, np.exp(-((_u13/_tl13)**2 + (_v13/13.0)**2)) * float(_rng13.uniform(0.10, 0.26)) * np.clip(0.7+_sn13*0.6, 0, 1))
 _stain_col13 = np.ones((OW, OW, 3), np.float32)*np.array([0.030, 0.025, 0.018], np.float32)
 stain_img = save_img("stain13", np.dstack([_stain_col13, np.clip(_stain_a13, 0, 1).astype(np.float32)]))
+# iter25: soft bench stain - mid+upper planes stack 3-4 deep at x~0,y~0.43,
+# near-black alpha-peak 0.46 stacking into one dark elongated patch.
+_stain_soft_col25 = np.ones((OW, OW, 3), np.float32)*np.array([0.052, 0.045, 0.034], np.float32)
+stain_soft_img = save_img("stain_soft25", np.dstack([_stain_soft_col25, np.clip(_stain_a13*0.55, 0, 1).astype(np.float32)]))
 
 # ---------- scene setup ----------
 sc = bpy.context.scene
@@ -1015,8 +1043,8 @@ for _i15 in range(64):  # iter19: shorter/wider/diagonal, no seam streaks
 for _i15 in range(14):
     _sx15 = float(_rngm15.uniform(-0.68, 0.68)); _sy15 = float(_rngm15.uniform(0.22, 0.60))
     _st15 = contact_shadow("BenchMidStain", _sx15, _sy15,
-                           float(_rngm15.uniform(0.16, 0.32)), z=0.00042, img=stain_img)
-    _st15.scale = (1.0, float(_rngm15.uniform(0.4, 0.7)), 1.0)
+                           float(_rngm15.uniform(0.15, 0.29)), z=0.00042, img=stain_soft_img)  # iter25 no stacked dark patch
+    _st15.scale = (1.0, float(_rngm15.uniform(0.62, 0.88)), 1.0)  # iter25 less elongated
     _st15.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i15 in range(70):  # grit clusters, midground
     _sx15 = float(_rngm15.uniform(-0.70, 0.70)); _sy15 = float(_rngm15.uniform(0.20, 0.62))
@@ -1041,8 +1069,8 @@ for _i18 in range(52):  # iter21: more/wider diagonal breakup, no seam streaks
 for _i18 in range(16):  # iter21: more/bigger DOF-scale stains upper-left
     _sx18 = float(_rngm15.uniform(-0.66, 0.08)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
     _st18 = contact_shadow("BenchUpperStain", _sx18, _sy18,
-                           float(_rngm15.uniform(0.18, 0.38)), z=0.00075, img=stain_img)  # iter24
-    _st18.scale = (1.0, float(_rngm15.uniform(0.4, 0.7)), 1.0)
+                           float(_rngm15.uniform(0.17, 0.34)), z=0.00075, img=stain_soft_img)  # iter25
+    _st18.scale = (1.0, float(_rngm15.uniform(0.62, 0.88)), 1.0)  # iter25 less elongated
     _st18.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i18 in range(42):
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
@@ -1603,8 +1631,11 @@ for _v in nut.data.vertices:  # forged flats/ring are not perfectly planar
         _da10 = math.atan2(math.sin(_a+0.7), math.cos(_a+0.7))
         _v.co.z += 0.00022*math.exp(-(_da10/0.4)**2)   # one proud sector
 nut.data.materials.append(chamfer_mat)  # v11 slot 1: bevel/chamfer rings
+nut.data.materials.append(simple_mat("NutHoleMat", (0.030, 0.028, 0.025), 0.80, 0.42))  # iter25 slot 2: grimy hole wall
 for _p in nut.data.polygons:  # bevel rings: normal between side and face
-    if 0.28 < abs(_p.normal.z) < 0.92 or (_p.normal.z > 0.92 and math.hypot(_p.center.x, _p.center.y) > 0.010):
+    if math.hypot(_p.center.x, _p.center.y) < 0.0135 and abs(_p.normal.z) < 0.5:
+        _p.material_index = 2  # iter25: hole wall was bright zinc -> rear rim crescent
+    elif 0.28 < abs(_p.normal.z) < 0.92 or (_p.normal.z > 0.92 and math.hypot(_p.center.x, _p.center.y) > 0.010):
         _p.material_index = 1  # iter9: top annulus is worn chamfer, not clean zinc
     _p.use_smooth = math.hypot(_p.center.x, _p.center.y) < 0.014 or _p.normal.z > 0.28  # iter24: annulus/bevel smooth (was flat facets), hex flats stay flat
 # thread ridges inside nut hole: 3 dark rings
