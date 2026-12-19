@@ -93,7 +93,7 @@ def plane(name,loc,size,mat,rot=(0,0,0)):
 plaster=photo('plaster','painted_plaster_wall',(.76,.84,1.02),.24)
 plaster_side=photo('plaster_side','painted_plaster_wall',(.70,.78,.96),.22,1,'YZ')
 floor=photo('floor','wood_floor_worn',(.84,.74,.60),.34,.78,'XY')
-rugm=photo('rug','dirty_carpet',(.72,.66,.58),1.4,1,'XY')
+rugm=photo('rug','rough_linen',(.62,.56,.47),5.0,1,'XY')
 oak=[]
 for i in range(30):
     tex=random.choice(['oak_veneer_01','oak_veneer_01','oak_veneer_03'])
@@ -140,7 +140,7 @@ cur.data.materials.append(photo('curtainm','rough_linen',(.90,.88,.82),2.4,1,'XZ
 # scanned furniture/props (Poly Haven CC0)
 sofa=model('sofa_02'); place(sofa,(-1.35,-2.95,0),rot_z=math.radians(172),target_w=2.0)
 for _o in sofa:
-    if _o.type=='MESH': _o.data.materials.clear(); _o.data.materials.append(photo('sofafabric','wool_boucle',(.42,.46,.44),3.2,1,'XY'))
+    if _o.type=='MESH': _o.data.materials.clear(); _o.data.materials.append(photo('sofafabric','rough_linen',(.40,.45,.43),3.2,1,'XY'))
 table=model('coffee_table_round_01'); place(table,(.55,-2.25,0),rot_z=math.radians(-8),target_h=.42)
 vase=model('ceramic_vase_01'); place(vase,(.92,-1.92,.43),target_h=.27)
 plant=model('potted_plant_01'); place(plant,(2.78,-.72,0),rot_z=math.radians(35),target_h=1.05)
