@@ -34,7 +34,7 @@ sc.render.film_transparent=False; sc.cycles.pixel_filter_type="BLACKMAN_HARRIS";
 # dark world
 w=bpy.data.worlds.new("W"); sc.world=w; w.use_nodes=True
 wn=w.node_tree
-_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=1.30
+_bg=wn.nodes["Background"]; _bg.inputs[1].default_value=0.82
 _env=wn.nodes.new("ShaderNodeTexEnvironment")
 _hp=os.path.join(HERE,"lab_2k.hdr")
 if os.path.exists(_hp): _env.image=bpy.data.images.load(_hp)
@@ -118,7 +118,7 @@ def edge_wear(mat, worn=(0.17,0.18,0.19), lo=0.64, hi=0.88, rough_worn=0.22):
     nt.links.new(mr.outputs["Result"], mx.inputs[0]); nt.links.new(mx.outputs[0], b.inputs["Base Color"])
     return mat
 
-mat_chuck,_=principled("ChuckCeramic",(0.030,0.033,0.038),0.35,0.50); grain(mat_chuck,260,0.35,0.00012,0.38,0.56)
+mat_chuck=pbr("ChuckCeramic","metal_plate",tint=(0.20,0.21,0.23),repeat=(3,3),rough_mul=0.66,metal=0.85,bump_s=0.4)
 mat_chuck_ring,_=principled("ChuckGroove",(0.008,0.009,0.011),0.2,0.55)
 mat_black,_=principled("Anodized",(0.030,0.031,0.034),0.70,0.44,0.4); grain(mat_black,700,0.22,0.00006,0.36,0.52)
 mat_black2,_=principled("Anodized2",(0.048,0.050,0.054),0.70,0.38,0.4); grain(mat_black2,700,0.20,0.00006,0.30,0.46)
@@ -147,8 +147,8 @@ if "Coat Tint" in lb.inputs: lb.inputs["Coat Tint"].default_value=(0.55,0.95,0.7
 if "Thin Film Thickness" in lb.inputs: lb.inputs["Thin Film Thickness"].default_value=435; lb.inputs["Thin Film IOR"].default_value=1.38
 # wafer material
 mat_wafer=bpy.data.materials.new("WaferDies"); mat_wafer.use_nodes=True; nt=mat_wafer.node_tree
-bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.64; bsdf.inputs["Roughness"].default_value=0.16
-if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value=0.35; bsdf.inputs["Coat Roughness"].default_value=0.06
+bsdf=nt.nodes["Principled BSDF"]; bsdf.inputs["Metallic"].default_value=0.80; bsdf.inputs["Roughness"].default_value=0.13
+if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value=0.55; bsdf.inputs["Coat Roughness"].default_value=0.045
 if "Thin Film Thickness" in bsdf.inputs: bsdf.inputs["Thin Film Thickness"].default_value=460; bsdf.inputs["Thin Film IOR"].default_value=1.46
 tc=nt.nodes.new("ShaderNodeTexCoord")
 # thin-film thickness shifts with viewing angle (facing -> grazing iridescence)
@@ -162,14 +162,14 @@ for fname,dest,cs in [("wafer_die_color_v7.png","Base Color","sRGB"),("wafer_die
     t.image.colorspace_settings.name=cs; t.extension="CLIP"; t.interpolation="Linear"  # Cubic softened scribe streets
     nt.links.new(tc.outputs["UV"],t.inputs["Vector"])
     if dest=="Base Color":
-        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.70; hs.inputs["Value"].default_value=1.02
+        hs=nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value=0.72; hs.inputs["Value"].default_value=1.10
         nt.links.new(t.outputs["Color"],hs.inputs["Color"]); nt.links.new(hs.outputs["Color"],bsdf.inputs[dest])
     else:
-        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.16; mr.inputs["To Max"].default_value=0.38
+        mr=nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value=0.10; mr.inputs["To Max"].default_value=0.32
         nt.links.new(t.outputs["Color"],mr.inputs["Value"]); nt.links.new(mr.outputs["Result"],bsdf.inputs[dest])
 th=nt.nodes.new("ShaderNodeTexImage"); th.image=bpy.data.images.load(os.path.join(TEXDIR,"wafer_die_height_v7.png"))
 th.image.colorspace_settings.name="Non-Color"; th.extension="CLIP"; th.interpolation="Linear"
-bump=nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=0.55; bump.inputs["Distance"].default_value=0.00006
+bump=nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=0.85; bump.inputs["Distance"].default_value=0.00009
 nt.links.new(tc.outputs["UV"],th.inputs["Vector"]); nt.links.new(th.outputs["Color"],bump.inputs["Height"])
 nt.links.new(bump.outputs["Normal"],bsdf.inputs["Normal"])
 # wafer imperfections: process blotch, edge exclusion, dust specks, scratches
@@ -279,7 +279,7 @@ screen_plane("MonitorScreen",(-0.195+0.0016,0.360-0.0165,0.066),0.152,0.0855,_ms
 _gl=bpy.data.materials.new("ScreenGlass"); _gl.use_nodes=True
 _gb=_gl.node_tree.nodes["Principled BSDF"]
 _gb.inputs["Base Color"].default_value=(0.9,0.95,1.0,1); _gb.inputs["Roughness"].default_value=0.06
-_gb.inputs["Alpha"].default_value=0.10; _gb.inputs["Metallic"].default_value=0.0
+_gb.inputs["Alpha"].default_value=0.17; _gb.inputs["Metallic"].default_value=0.0
 if "Coat Weight" in _gb.inputs: _gb.inputs["Coat Weight"].default_value=1.0; _gb.inputs["Coat Roughness"].default_value=0.04
 screen_plane("ScreenGlass",(-0.195+0.0019,0.360-0.0185,0.066),0.152,0.0855,_gl)
 box("MonitorNeck",(-0.195,0.385,-0.028),(0.024,0.020,0.042),mat_housing2,0.004,rot=(0,0,0.10))
@@ -390,10 +390,21 @@ for _kr in range(4):
         _kx=-0.16+(_kc-6)*0.0215; _ky=0.30+(_kr-1.5)*0.0215
         _ca,_sa=math.cos(0.16),math.sin(0.16)
         box(f"Key{_kr}_{_kc}",(-0.16+(_kx+0.16)*_ca-(_ky-0.30)*_sa,0.30+(_kx+0.16)*_sa+(_ky-0.30)*_ca,-0.0405),
-            (0.0085,0.0085,0.0035),mat_housing,0.0012,rot=(0,0,0.16))
+            (0.0085,0.0085,0.0035),mat_housing2,0.0012,rot=(0,0,0.16))
 bpy.ops.mesh.primitive_uv_sphere_add(segments=28,ring_count=14,radius=0.032,location=(0.055,0.295,-0.048))
 _mo=bpy.context.object; _mo.name="Mouse"; _mo.scale=(0.72,1.05,0.42); _mo.rotation_euler=(0,0,-0.25)
 _mo.data.materials.append(mat_housing2); bpy.ops.object.shade_smooth()
+for _i in range(7):  # scope housing vent slots (right face, in frame edge)
+    box(f"HousingVent{_i}",(0.168,0.008,0.245+_i*0.011),(0.045,0.003,0.0028),mat_rubber,0.0008)
+box("HousingLabel",(0.145,0.007,0.300),(0.038,0.003,0.020),_mat_sticker,0.0005,rot=(0,0,-0.02))
+for _i in range(3):
+    box(f"HousingLabelLine{_i}",(0.145,0.004,0.308-_i*0.008),(0.028,0.002,0.0018),mat_rubber,0)
+box("CassetteLabel",(-0.245,0.216,0.028),(0.042,0.003,0.026),_mat_sticker,0.0005,rot=(0,0,-0.12))
+# foreground out-of-focus cassette corner bottom-left (depth, real lab clutter)
+box("FGCassette",(-0.34,-0.30,-0.045),(0.11,0.09,0.075),mat_foup,0.010,rot=(0,0,0.30))
+for _i in range(5):
+    box(f"FGSlot{_i}",(-0.30,-0.225,-0.085+_i*0.026),(0.085,0.004,0.0035),mat_rubber,0.001,rot=(0,0,0.30))
+hang_cable("FGCable",[(0.34,-0.34,-0.058),(0.20,-0.40,-0.058),(0.02,-0.36,-0.058),(-0.12,-0.42,-0.058)],0.004)
 # ---- XY stage: fixed base + rails, moving plate (stage group) ----
 box("StageBase",(0.045,0.030,-0.058),(0.25,0.21,0.016),mat_housing2,0.004)
 box("RailFront",(0.045,-0.150,-0.040),(0.24,0.011,0.007),mat_darksteel,0.002)
@@ -414,7 +425,7 @@ box("MotorX",(0.315,0.030,-0.045),(0.035,0.055,0.030),mat_housing,0.005)
 box("MotorY",(0.045,0.265,-0.045),(0.055,0.035,0.030),mat_housing,0.005)
 # chuck under wafer, only rim + grooves read
 cyl("Chuck",(0.045,0.030,-0.014),0.168,0.026,mat_chuck,160,0.003)
-for i,r in enumerate((0.156,0.1615)):
+for i,r in enumerate((0.152,0.156,0.1615,0.1655)):
     torus(f"ChuckGroove{i}",(0.045,0.030,-0.0012),r,0.0011,mat_chuck_ring)
 for _i in range(28):  # vacuum holes in chuck ring outside wafer
     _a=_i/28*2*math.pi
@@ -423,6 +434,10 @@ for _i,_deg in enumerate((205,325,85)):  # edge grip pins touching wafer rim
     _a=math.radians(_deg); _gx=0.045+0.1535*math.cos(_a); _gy=0.030+0.1535*math.sin(_a)
     cyl(f"GripPin{_i}",(_gx,_gy,0.002),0.0032,0.009,mat_darksteel,24,0.0008)
     cyl(f"GripCap{_i}",(_gx,_gy,0.0072),0.0042,0.0022,mat_rubber,24,0.0008)
+for _i in range(12):  # chuck rim screws with sockets
+    _a=_i/12*2*math.pi+0.13
+    cyl(f"ChuckScrew{_i}",(0.045+0.1635*math.cos(_a),0.030+0.1635*math.sin(_a),-0.0006),0.0028,0.0016,mat_darksteel,24,0.0005)
+    cyl(f"ChuckSocket{_i}",(0.045+0.1635*math.cos(_a),0.030+0.1635*math.sin(_a),0.0003),0.0013,0.0008,mat_rubber,6,0)
 # wafer: edge cylinder + textured top disc slightly above (real contact, no gap)
 # wafer rim: lathed profile, top+bottom chamfers, micro-grained edge material
 prof=[(0.1486,-0.00020),(0.14985,0.00030),(0.15000,0.00060),(0.14985,0.00092),(0.1489,0.00142)]
@@ -507,13 +522,13 @@ def area(name,loc,energy,size,color,shape="RECTANGLE",sizey=None,target=(0.045,0
     if sizey: ld.size_y=sizey
     ld.color=color; o=bpy.data.objects.new(name,ld); sc.collection.objects.link(o); o.location=loc
     o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat("-Z","Y").to_euler(); return o
-area("KeySoftbox",(-0.28,-0.18,0.42),5.6,0.68,(1.0,0.97,0.92),"RECTANGLE",0.30)
+area("KeySoftbox",(-0.34,-0.22,0.46),7.2,0.46,(1.0,0.97,0.92),"RECTANGLE",0.22)
 _pl=bpy.data.lights.new("LampPoint","POINT"); _pl.energy=0.55; _pl.color=(1.0,0.70,0.40); _pl.shadow_soft_size=0.03
 _plo=bpy.data.objects.new("LampPoint",_pl); sc.collection.objects.link(_plo); _plo.location=(0.182,0.33,0.155)
 area("StripRight",(0.42,-0.05,0.30),2.2,0.06,(0.92,0.96,1.0),"RECTANGLE",0.55)
-area("RimBack",(0.05,0.38,0.34),2.0,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
-area("FillLeft",(-0.45,0.05,0.18),0.55,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
-area("FillFront",(0.28,-0.48,0.24),0.30,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
+area("RimBack",(0.05,0.38,0.34),2.6,0.70,(0.90,0.95,1.0),"RECTANGLE",0.12)
+area("FillLeft",(-0.45,0.05,0.18),0.30,0.5,(0.95,0.97,1.0),"RECTANGLE",0.4)
+area("FillFront",(0.28,-0.48,0.24),0.16,0.42,(0.96,0.98,1.0),"RECTANGLE",0.30)
 # v11: grazing rim from low back-right rakes across nose bevel; low front fill
 # lifts nose front face only. Both aimed at nose, narrow, weak: no wafer wash.
 area("NoseRimGrazing",(0.40,0.20,0.060),0.65,0.022,(0.88,0.94,1.0),"RECTANGLE",0.20,target=(OX,OY,0.032))
@@ -525,7 +540,7 @@ bpy.ops.mesh.primitive_plane_add(location=(-0.05,0.02,0.58),rotation=(0.35,0,0.0
 _cro=bpy.context.object; _cro.name="CeilReflPanel"; _cro.scale=(0.42,0.20,1); _cro.data.materials.append(_cr)
 _cro.visible_camera=False; _cro.visible_shadow=False; _cro.visible_diffuse=False
 # epi-illumination pool under objective (physical inspection light)
-_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.85; _spd.spot_size=0.62; _spd.spot_blend=1.0
+_spd=bpy.data.lights.new("EpiSpot","SPOT"); _spd.energy=0.62; _spd.spot_size=0.62; _spd.spot_blend=1.0
 _spd.color=(0.96,0.98,1.0); _spo=bpy.data.objects.new("EpiSpot",_spd); sc.collection.objects.link(_spo)
 _spo.location=(OX,OY,0.17); _spo.rotation_euler=(0,0,0)
 # emissive reflection cards (invisible to camera, visible in wafer gloss)
@@ -548,6 +563,8 @@ bpy.ops.mesh.primitive_plane_add(location=(-0.02,0.30,0.55),rotation=(2.56,0,0.1
 _co=bpy.context.object; _co.name="CeilingRefl"; _co.scale=(0.58,0.32,1)
 _co.data.materials.append(_cm); _co.visible_camera=False; _co.visible_shadow=False; _co.visible_diffuse=False
 card("NoseBevelStrip",(0.34,0.10,0.075),(0.014,0.115,1),(math.radians(82),math.radians(-52),0),0.65,(0.90,0.95,1.0))  # vertical streak for bevel specular
+_sc=card("ScreenStreak",(-0.42,-0.30,0.34),(0.30,0.055,1),(math.radians(55),0,math.radians(-24)),1.15,(0.95,0.98,1.0))
+_sc.visible_diffuse=False
 card("LensGlint",(OX,-0.105,0.105),(0.045,0.018,1),(math.radians(72),0,0),0.35,(0.72,1.0,0.86))  # faint AR glint source for front element
 # minimal cleanroom particulate: sparse faint motes drifting in the light path
 import random as _rnd; _r=_rnd.Random(7)
@@ -559,6 +576,10 @@ for _i in range(36):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=_r.uniform(0.00022,0.00062),
         location=(_r.uniform(-0.26,0.26),_r.uniform(-0.24,0.16),_r.uniform(0.015,0.24)))
     _o=bpy.context.object; _o.name=f"Mote{_i}"; _o.data.materials.append(_dm); _o.visible_shadow=False
+# venetian blind slats off-camera left: real striped shadows = window light
+for _i in range(9):
+    _sl=box(f"BlindSlat{_i}",(-0.46,-0.30,0.16+_i*0.052),(0.30,0.004,0.016),mat_rubber,0,rot=(0.62,0,0.18))
+    _sl.visible_camera=False; _sl.visible_diffuse=False; _sl.visible_glossy=False
 # camera low oblique macro, wafer fills frame, objective cropped top-right
 cam=bpy.data.cameras.new("Cam"); cam.lens=56; cam.clip_start=0.01; cam.clip_end=5
 co=bpy.data.objects.new("Cam",cam); sc.collection.objects.link(co); sc.camera=co
@@ -567,7 +588,7 @@ target=Vector((0.026,0.050,0.026))
 co.rotation_euler=(target-co.location).to_track_quat("-Z","Y").to_euler()
 cam.dof.use_dof=True; cam.dof.focus_distance=(Vector((0.074,0.010,0.018))-co.location).length  # between label and scribe plane
 cam.dof.aperture_fstop=5.0  # real lens DOF: lab/foreground fall off, text+scribedies hold
-sc.view_settings.exposure=0.52
+sc.view_settings.exposure=0.46
 sc.view_layers[0].use_pass_mist=True
 w.mist_settings.start=0.55; w.mist_settings.depth=0.70; w.mist_settings.falloff="QUADRATIC"
 sc.use_nodes=True; cn=sc.node_tree
