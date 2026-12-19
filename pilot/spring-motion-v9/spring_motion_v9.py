@@ -169,7 +169,7 @@ for _ in range(980):  # iter19: feathered width + sin length fade
     _fade9 = np.clip(np.sin(np.pi * np.linspace(0, 1, _ln, dtype=np.float32)), 0, 1) ** 0.7
     _circ9[_y:_y + _ln, _x:_x + 4] += (float(_rng9.uniform(0.05, 0.22))
         * _fade9[:, None] * np.array([0.35, 1.0, 0.8, 0.3], np.float32)[None, :])
-_circ9 = blur(_circ9, 2) * 0.55  # iter22: circ scuffs no longer stripe the front
+_circ9 = blur(_circ9, 3) * 0.42  # iter24: circ scuffs no longer segment bends
 _contact9 = np.zeros((SH, SW), np.float32)  # coil-contact rub bands top/bottom of wire
 _rows9 = np.linspace(0, 1, SH, dtype=np.float32)[:, None]
 _band9 = np.exp(-((_rows9 - 0.25) / 0.10) ** 2) + np.exp(-((_rows9 - 0.75) / 0.10) ** 2)
@@ -194,7 +194,7 @@ _break15 = np.zeros((SH, SW), np.float32)
 for _ in range(340):  # iter22: along-wire blobs, not transverse slices
     _x15 = int(_rng15.integers(30, SW - 140)); _w15 = int(_rng15.integers(28, 105))  # iter22 long along u
     _y15 = int(_rng15.integers(0, SH - 40)); _h15 = min(int(_rng15.integers(28, 95)), SH - _y15)  # iter22 short around v
-    _a15 = float(_rng15.uniform(0.22, 0.50))  # iter22 softer, overlap merges
+    _a15 = float(_rng15.uniform(0.18, 0.42))  # iter24 softer still, no patch edge
     _shear15 = float(_rng15.uniform(-0.55, 0.55))  # iter22 diagonal, never a ring
     _prof15 = np.clip(np.sin(np.pi * np.linspace(0, 1, _h15, dtype=np.float32)), 0, 1) ** 1.2  # iter22
     _xprof15 = np.clip(np.sin(np.pi * np.linspace(0, 1, _w15, dtype=np.float32)), 0, 1) ** 1.4  # iter22 no band edge
@@ -212,16 +212,16 @@ for _ in range(220):  # iter21: more matte speck clusters
         _px15 = int(np.clip(_cx15 + _rng15.normal(0, 26), 0, SW - 1))
         _py15 = int(np.clip(_cy15 + _rng15.normal(0, 13), 0, SH - 1))
         _break15[_py15, _px15] = max(_break15[_py15, _px15], float(_rng15.uniform(0.3, 0.75)))
-_break15 = np.clip(blur(_break15, 5), 0, 1)  # iter22: blob field, no transverse edge
+_break15 = np.clip(blur(_break15, 7), 0, 1)  # iter24: blob field, softer edge
 # iter23: diagonal matte interruptions, short along u so the front
 # highlight cannot run smooth for a long stretch; strong shear +
 # feather + blur so no edge reads as transverse banding (iter21 fault)
 _rng23 = np.random.default_rng(2323)
 _break23 = np.zeros((SH, SW), np.float32)
-for _ in range(190):
-    _x23 = int(_rng23.integers(60, SW - 100)); _w23 = int(_rng23.integers(12, 34))
-    _y23 = int(_rng23.integers(0, SH - 40)); _h23 = min(int(_rng23.integers(36, 105)), SH - _y23)
-    _a23 = float(_rng23.uniform(0.18, 0.42))
+for _ in range(260):  # iter24: denser so lower coil cannot run smooth
+    _x23 = int(_rng23.integers(60, SW - 100)); _w23 = int(_rng23.integers(16, 44))
+    _y23 = int(_rng23.integers(0, SH - 40)); _h23 = min(int(_rng23.integers(48, 130)), SH - _y23)
+    _a23 = float(_rng23.uniform(0.14, 0.34))  # iter24 softer, wider
     _shear23 = float(_rng23.uniform(-0.9, 0.9))
     _prof23 = np.clip(np.sin(np.pi * np.linspace(0, 1, _h23, dtype=np.float32)), 0, 1) ** 1.3
     _xprof23 = np.clip(np.sin(np.pi * np.linspace(0, 1, _w23, dtype=np.float32)), 0, 1) ** 1.3
@@ -233,28 +233,28 @@ for _ in range(190):
         _break23[_y23 + _j23, _xo23:_xo23 + _w23] = np.maximum(
             _break23[_y23 + _j23, _xo23:_xo23 + _w23],
             _a23 * _prof23[_j23] * _rn23[_j23] * _xprof23)
-_break23 = np.clip(blur(_break23, 4), 0, 1)  # iter23: no band edge
+_break23 = np.clip(blur(_break23, 7), 0, 1)  # iter24: no band/patch edge
 spring_rgh = np.clip(0.58 + 0.20 * np.clip(_wear9, -1, 1)
-                     - 0.38 * _rub9 - 0.32 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.62 * _break23  # iter23 highlight length
+                     - 0.38 * _rub9 - 0.32 * _oil9 + 0.44 * _matte9 + 0.48 * _break15 + 0.70 * _break23  # iter24 highlight length
                      - 0.30 * np.clip(_scr_pol, 0, 1) + 0.30 * np.clip(_scr_gouge, 0, 1)
-                     - 0.26 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)
+                     - 0.18 * np.clip(_circ9, 0, 1) - 0.34 * np.clip(_contact9, 0, 1)  # iter24
                      + 0.38 * _pit9 + 0.14 * _grain9, 0.23, 0.95)
 spring_rgh_img = save_img("spring_rgh", np.repeat(spring_rgh[..., None], 3, 2))
-_spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.55 - 0.42 * _pit9
+_spring_bmp = np.clip(0.52 + (spring_rgh - 0.56) * 0.38 - 0.42 * _pit9  # iter24 bump no longer segments
                       - 0.30 * np.clip(_scr_gouge, 0, 1)
-                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.13 * _grain9 - 0.04 * _break15, 0, 1)  # iter22: no groove shading
+                      + 0.16 * np.clip(_scr_pol, 0, 1) + 0.10 * _grain9 - 0.04 * _break15, 0, 1)  # iter24
 spring_bmp_img = save_img("spring_bmp", np.repeat(_spring_bmp[..., None], 3, 2))
 _bright9 = np.clip(_rub9 * 0.55 + np.clip(_scr_pol, 0, 1) * 0.52  # iter20
-                   + np.clip(_contact9, 0, 1) * 0.65 + np.clip(_circ9, 0, 1) * 0.4, 0, 1)
-_dark9 = np.array([0.26, 0.275, 0.295], np.float32)
-_lite9 = np.array([0.66, 0.67, 0.68], np.float32)
+                   + np.clip(_contact9, 0, 1) * 0.50 + np.clip(_circ9, 0, 1) * 0.28, 0, 1)  # iter24
+_dark9 = np.array([0.285, 0.295, 0.31], np.float32)  # iter24: patch contrast compressed
+_lite9 = np.array([0.60, 0.61, 0.62], np.float32)
 scol = _dark9[None, None, :] * (1 - _bright9[..., None]) + _lite9[None, None, :] * _bright9[..., None]
 scol = scol * (1 - _matte9[..., None] * 0.38) + np.array([0.35, 0.315, 0.255], np.float32) * _matte9[..., None] * 0.38
 scol = scol * (1 - _ox9[..., None] * 0.48) + np.array([0.30, 0.175, 0.095], np.float32) * _ox9[..., None] * 0.48
 scol = scol * (1 - _oil9[..., None] * 0.42) + np.array([0.075, 0.07, 0.065], np.float32) * _oil9[..., None] * 0.42
 scol -= _pit9[..., None] * 0.11
-scol = scol * (1 - _break15[..., None] * 0.18) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.18  # iter22
-scol = scol * (1 - _break23[..., None] * 0.10) + np.array([0.29, 0.255, 0.20], np.float32) * _break23[..., None] * 0.10  # iter23 faint matte only
+scol = scol * (1 - _break15[..., None] * 0.12) + np.array([0.29, 0.255, 0.20], np.float32) * _break15[..., None] * 0.12  # iter24 colour quiet, roughness does the work
+scol = scol * (1 - _break23[..., None] * 0.05) + np.array([0.29, 0.255, 0.20], np.float32) * _break23[..., None] * 0.05  # iter24 roughness-only in effect
 scol -= np.clip(_scr_gouge, 0, 1)[..., None] * 0.07
 scol *= (1 + 0.10 * np.clip(_wear9, -1, 1) + 0.035 * _grain9)[..., None]
 # dust film settling on the upward face of the wire
@@ -709,11 +709,11 @@ L.new(_mxz15.outputs['Color'], _b.inputs['Base Color'])
 zinc_mat = m
 # v11 chamfer/edge-wear zinc: same scratch field, worn brighter,
 # scratch grooves deeper in bump so chamfers catch scratch highlights
-_ch_lum = np.clip(z_lum*0.58 + np.clip(z_scr, 0, 1)*0.05 - z_grime*0.26 - z_rust*0.22, 0.04, 0.88)  # iter23 rim line
+_ch_lum = np.clip(z_lum*0.52 + np.clip(z_scr, 0, 1)*0.04 - z_grime*0.26 - z_rust*0.22, 0.04, 0.88)  # iter24 annulus
 _ch_col = _ch_lum[..., None]*np.array([1.02, 1.0, 0.94], np.float32)  # iter21 warm ring
 _ch_col = _ch_col*(1-z_rust[..., None]*0.6) + np.array([0.24, 0.13, 0.06], np.float32)*z_rust[..., None]*0.6
 chamfer_col_img = save_img('chamfer_col', np.clip(_ch_col, 0, 1))
-_ch_rgh = np.clip(z_rgh + 0.20 - np.clip(z_scr, 0, 1)*0.08 + z_grime*0.30 + z_rust*0.25, 0.36, 0.95)  # iter23 no polished rim line
+_ch_rgh = np.clip(z_rgh + 0.26 - np.clip(z_scr, 0, 1)*0.03 + z_grime*0.30 + z_rust*0.25, 0.48, 0.95)  # iter24 no faceted specular
 chamfer_rgh_img = save_img('chamfer_rgh', np.repeat(_ch_rgh[..., None], 3, 2))
 _ch_bmp = np.clip(0.55 + z_scr*0.95 + 0.14*np.clip(z_mottle, -1, 1) - z_grime*0.28 - z_rust*0.35, 0, 1)
 chamfer_bmp_img = save_img('chamfer_bmp', np.repeat(_ch_bmp[..., None], 3, 2))
@@ -723,8 +723,8 @@ _mp.inputs['Scale'].default_value = (2.2, 1.6, 1.0); L.new(_tc.outputs['UV'], _m
 _t1 = tex_node(N, L, chamfer_col_img); _t2 = tex_node(N, L, chamfer_rgh_img, False); _t3 = tex_node(N, L, chamfer_bmp_img, False)
 for _t in (_t1, _t2, _t3): L.new(_mp.outputs['Vector'], _t.inputs['Vector'])
 L.new(_t1.outputs['Color'], _b.inputs['Base Color']); L.new(_t2.outputs['Color'], _b.inputs['Roughness'])
-_b.inputs['Metallic'].default_value = 0.76  # iter23: rim specular line dies
-_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.85; _bp.inputs['Distance'].default_value = 0.00030  # iter23
+_b.inputs['Metallic'].default_value = 0.68  # iter24: annulus specular dies
+_bp = N.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.55; _bp.inputs['Distance'].default_value = 0.00018  # iter24
 L.new(_t3.outputs['Color'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 # iter10: low-frequency sector grime so the ring is not uniform at
 # normal size (object-space: ~2-3 blotches across a nut/washer)
@@ -735,7 +735,7 @@ _gr10 = N.new('ShaderNodeValToRGB')
 _gr10.color_ramp.elements[0].position = 0.32
 _gr10.color_ramp.elements[0].color = (0.36, 0.34, 0.32, 1)  # iter22
 _gr10.color_ramp.elements[1].position = 0.72
-_gr10.color_ramp.elements[1].color = (0.80, 0.79, 0.77, 1)  # iter23: no bright sector on ring
+_gr10.color_ramp.elements[1].color = (0.74, 0.73, 0.71, 1)  # iter24: no bright sector on ring
 L.new(_gn10.outputs['Fac'], _gr10.inputs['Fac'])
 _src10 = _b.inputs['Base Color'].links[0].from_socket
 L.remove(_b.inputs['Base Color'].links[0])
@@ -1029,24 +1029,24 @@ for _i15 in range(70):  # grit clusters, midground
 # iter18: upper mid-left bench breakup - large scuffs/stains/grit in
 # the zone the wash+DOF left flat (x -0.62..0.10, y 0.36..0.84),
 # raised above BenchBackGrad (z 0.0006) so they are not washed out
-_upper_mats21 = [simple_mat("UpperScuffDark", (0.022, 0.019, 0.015), 0.94),
-                 simple_mat("UpperScuffWarm", (0.075, 0.060, 0.043), 0.90),
-                 simple_mat("UpperScuffPale", (0.100, 0.086, 0.065), 0.88)]  # iter21 contrast, capped pale
+_upper_mats21 = [simple_mat("UpperScuffDark", (0.042, 0.036, 0.027), 0.95),
+                 simple_mat("UpperScuffWarm", (0.068, 0.056, 0.041), 0.93),
+                 simple_mat("UpperScuffPale", (0.088, 0.075, 0.057), 0.92)]  # iter24 contrast compressed toward bench tone, like far zone
 for _i18 in range(52):  # iter21: more/wider diagonal breakup, no seam streaks
     _sx18 = float(_rngm15.uniform(-0.68, 0.10)); _sy18 = float(_rngm15.uniform(0.34, 0.86))
     box("BenchUpperScuff", (_sx18, _sy18, 0.0008),
-        (float(_rngm15.uniform(0.035, 0.12)), float(_rngm15.uniform(0.008, 0.020)), 0.00025),
+        (float(_rngm15.uniform(0.030, 0.09)), float(_rngm15.uniform(0.006, 0.015)), 0.00025),  # iter24 shorter/narrower, no shards
         _upper_mats21[int(_rngm15.integers(0, 3))], bevel=0,
         rot=(0, 0, float(_rngm15.choice([-1, 1]) * _rngm15.uniform(0.25, 0.95))))
 for _i18 in range(16):  # iter21: more/bigger DOF-scale stains upper-left
     _sx18 = float(_rngm15.uniform(-0.66, 0.08)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
     _st18 = contact_shadow("BenchUpperStain", _sx18, _sy18,
-                           float(_rngm15.uniform(0.22, 0.48)), z=0.00075, img=stain_img)
+                           float(_rngm15.uniform(0.18, 0.38)), z=0.00075, img=stain_img)  # iter24
     _st18.scale = (1.0, float(_rngm15.uniform(0.4, 0.7)), 1.0)
     _st18.rotation_euler.z = float(_rngm15.uniform(0, 3.14))
 for _i18 in range(42):
     _sx18 = float(_rngm15.uniform(-0.62, 0.10)); _sy18 = float(_rngm15.uniform(0.36, 0.84))
-    _sz18 = float(_rngm15.uniform(0.003, 0.0075))
+    _sz18 = float(_rngm15.uniform(0.0025, 0.006))  # iter24
     box("BenchUpperGrit", (_sx18, _sy18, 0.0011),
         (_sz18, _sz18*float(_rngm15.uniform(0.5, 1.3)), 0.0012),
         _mid_mats15[int(_rngm15.integers(0, 3))], bevel=0.0003,
@@ -1595,23 +1595,23 @@ for _v in nut.data.vertices:  # forged flats/ring are not perfectly planar
               + 0.00016*math.sin(_a*9.4 + 2.1))
         _v.co.x += _d*math.cos(_a); _v.co.y += _d*math.sin(_a)
     if _v.co.z > 0.005:  # non-harmonic worn height, hole rim included
-        _v.co.z += (0.00072*math.sin(_a*5.3 + 1.7) + 0.00046*math.sin(_a*11.7 - 0.6)
-                    + 0.00028*math.sin(_a*23.1 + 2.9)
-                    + 0.00034*math.sin(_a*3.1 - _r*180.0)) * (0.45 + 0.55*_r/0.023)
+        _v.co.z += (0.00038*math.sin(_a*5.3 + 1.7) + 0.00024*math.sin(_a*11.7 - 0.6)
+                    + 0.00014*math.sin(_a*23.1 + 2.9)
+                    + 0.00018*math.sin(_a*3.1 - _r*180.0)) * (0.45 + 0.55*_r/0.023)  # iter24 half: no facet mountains
         _da10 = math.atan2(math.sin(_a-2.2), math.cos(_a-2.2))
-        _v.co.z -= 0.00085*math.exp(-(_da10/0.55)**2)  # one worn-down sector
+        _v.co.z -= 0.00045*math.exp(-(_da10/0.55)**2)  # one worn-down sector
         _da10 = math.atan2(math.sin(_a+0.7), math.cos(_a+0.7))
-        _v.co.z += 0.00040*math.exp(-(_da10/0.4)**2)   # one proud sector
+        _v.co.z += 0.00022*math.exp(-(_da10/0.4)**2)   # one proud sector
 nut.data.materials.append(chamfer_mat)  # v11 slot 1: bevel/chamfer rings
 for _p in nut.data.polygons:  # bevel rings: normal between side and face
     if 0.28 < abs(_p.normal.z) < 0.92 or (_p.normal.z > 0.92 and math.hypot(_p.center.x, _p.center.y) > 0.010):
         _p.material_index = 1  # iter9: top annulus is worn chamfer, not clean zinc
-    _p.use_smooth = math.hypot(_p.center.x, _p.center.y) < 0.014  # flat forged facets; hole wall smooth
+    _p.use_smooth = math.hypot(_p.center.x, _p.center.y) < 0.014 or _p.normal.z > 0.28  # iter24: annulus/bevel smooth (was flat facets), hex flats stay flat
 # thread ridges inside nut hole: 3 dark rings
 for i, z in enumerate((0.005, 0.011, 0.017)):
     bpy.ops.mesh.primitive_torus_add(major_radius=0.0108, minor_radius=0.0011,
                                      major_segments=32, minor_segments=8, location=(0.228, -0.088, z))
-    o = bpy.context.object; o.name = "NutThread"; o.data.materials.append(darksteel)
+    o = bpy.context.object; o.name = "NutThread"; o.data.materials.append(simple_mat("NutThreadMat", (0.018, 0.018, 0.019), 0.72, 0.55))  # iter24 rough dark thread, no bright ring
 # bench corner bolts (recessed hex-socket look: dark cylinder + hex recess disc)
 for (bx, by) in ((-0.62, -0.34), (0.66, -0.34), (-0.62, 0.40), (0.66, 0.40)):
     cyl("BenchBolt", (bx, by, 0.0015), 0.013, 0.003, darksteel, verts=32, bevel=0.001)
