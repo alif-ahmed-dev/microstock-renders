@@ -12,7 +12,7 @@ jobs:
       - run: |
           set -o pipefail; mkdir -p out pilot/oakslat-still-v10/assets
           mkdir -p pilot/oakslat-still-v10/assets
-          YAWS=0,45,90,135,180,225,270,315 OUTDIR=$PWD/out /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-still-v10/oakslat_backplate.py 2>&1 | grep -E "DONE|Error|Traceback|Saved|Warning|texture fetch"
+          YAWS=0 OUTDIR=$PWD/out /tmp/blender-4.2.3-linux-x64/blender -b --python-exit-code 1 --python pilot/oakslat-still-v10/oakslat_backplate.py 2>&1 | grep -E "DONE|Error|Traceback|Saved|Warning|texture fetch"
           ls -la out
       - uses: actions/upload-artifact@v5
         with: {name: oakslat-still-v10, path: out/yaw*.png, retention-days: 7}
