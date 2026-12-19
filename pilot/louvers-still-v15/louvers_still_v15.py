@@ -3631,7 +3631,12 @@ def _curtain15_mat():
     return m
 
 _cloth15_ok = False
-try:
+# v15 cloth re-sim crumples (a-d); keep v14 baked folds, new material only
+_c14 = bpy.data.objects.get("Curtain14")
+if _c14 and len(_c14.data.materials):
+    _c14.data.materials[0] = _curtain15_mat()
+    _cloth15_ok = True
+if False:
     _nx, _nz = 72, 80
     _cx, _cy, _zt = -0.31, -0.205, 2.875
     _col_ph = []
@@ -3745,7 +3750,7 @@ try:
 except Exception as _e:
     print("V15 cloth failed", _e)
 if _cloth15_ok:
-    for _nm in ("Curtain13", "Curtain10", "Curtain14"):
+    for _nm in ("Curtain13", "Curtain10"):
         _co_old = bpy.data.objects.get(_nm)
         if _co_old:
             _co_old.hide_render = True
