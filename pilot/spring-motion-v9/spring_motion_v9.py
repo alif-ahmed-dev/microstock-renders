@@ -482,7 +482,7 @@ bsdf.inputs['Metallic'].default_value = 0.85
 bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.55; bump.inputs['Distance'].default_value = 0.0005
 L.new(trgh.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bsdf.inputs['Normal'])
 bench_mat = m
-_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=2.1, tint=(0.50,0.47,0.42), rough_mul=0.94, metal=0.58, rot=0.03, grunge=0.38)
+_pm = photo_mat('BenchSteelPhoto', 'benchsteel', scale=1.6, tint=(0.44,0.42,0.38), rough_mul=1.05, metal=0.40, rot=0.03, grunge=0.46)
 if _pm: bench_mat = _pm
 
 def simple_mat(name, color, rough, metal=0.0):
@@ -516,7 +516,7 @@ L.new(_nz.outputs['Fac'], _bp.inputs['Height']); L.new(_bp.outputs['Normal'], _b
 wall_mat = m
 _pm = photo_mat('WallPlasterPhoto', 'wall', scale=0.7, tint=(0.36,0.37,0.36), rot=0.03, grunge=0.48)
 if _pm: wall_mat = _pm
-plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=4.6, tint=(0.30,0.295,0.29), rough_mul=0.92, metal=0.68, offset=(0.13,0.29), rot=0.83, grunge=0.42, normal_strength=0.24, wear=1.0)
+plate_mat = photo_mat('SteelPlatePhoto', 'plate', scale=6.0, tint=(0.205,0.20,0.19), rough_mul=1.0, metal=0.62, offset=(0.13,0.29), rot=0.83, grunge=0.55, normal_strength=0.10, wear=1.0)
 
 wall_dark = simple_mat("WallDark", (0.14, 0.15, 0.14), 0.95)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1012); np.random.seed(1012)
@@ -596,10 +596,10 @@ edge_d = np.minimum(pu, 1-pu)
 chip = np.clip((chip_n - edge_d*2.7 - 0.02)*4.0, 0, 1)          # erosion eats in from both edges
 speck = blur((np.random.rand(PH, PW) > 0.9958).astype(np.float32), 1)
 chip = np.maximum(chip, np.clip(speck*3.0, 0, 1)*0.9)           # sparse chips in the field
-for _ in range(24):                                              # fine scratches through paint, mostly near edges
+for _ in range(7):                                               # fine scratches through paint, mostly near edges
     x = int(random.choice([random.uniform(0, 0.22), random.uniform(0.78, 1.0), random.uniform(0.3, 0.7)])*PW)
     y = random.randrange(PH); ln = random.randint(30, 200)
-    chip[y:min(PH, y+ln), max(0, x-2):x+2] = np.maximum(chip[y:min(PH, y+ln), max(0, x-2):x+2], 0.92)
+    chip[y:min(PH, y+ln), max(0, x-1):x+1] = np.maximum(chip[y:min(PH, y+ln), max(0, x-1):x+1], 0.85)
 _rs,_ns = random.getstate(), np.random.get_state(); random.seed(1013); np.random.seed(1013)
 # v10 faint oil smudges: glossy dark blotches concentrated at the stripe
 # edges (handling marks), a few weaker ones in the field
@@ -609,10 +609,10 @@ for _ in range(34):
     edge = random.random() < 0.78
     cx = random.choice([random.uniform(0, 0.20), random.uniform(0.80, 1.0)])*PW if edge else random.uniform(0.25, 0.75)*PW
     cy = random.uniform(0, PH)
-    rx, ry = random.uniform(14, 60), random.uniform(30, 130)
+    rx, ry = random.uniform(18, 64), random.uniform(16, 54)
     d2 = ((sxx-cx)/rx)**2 + ((syy-cy)/ry)**2
     smudge += random.uniform(0.25, 0.62 if edge else 0.34)*np.exp(-d2*1.9)
-for _ in range(16):  # wiped streaks running around the wire near the edges
+for _ in range(0):  # iter8: wiped streaks removed (read as lanes)
     x = int(random.choice([random.uniform(0, 0.16), random.uniform(0.84, 1.0)])*PW)
     y = random.randrange(PH); ln = random.randint(60, 240)
     smudge[y:min(PH, y+ln), max(0, x-2):x+3] += np.linspace(0.30, 0.05, min(PH, y+ln)-y)[:, None]
@@ -1206,7 +1206,7 @@ AO_DISCS = [(contact_disc("WasherAO_A", (-0.038, -0.100, 0.00035), 0.068), -0.03
 washer("WasherA", (-0.038, -0.100, 0.0018))
 washer("WasherB", (-0.020, -0.084, 0.0052))
 # hex nut with real hole (boolean)
-nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 0.47))
+nut = cyl("HexNut", (0.228, -0.088, 0.011), 0.023, 0.022, zinc_mat, verts=6, bevel=0.002, rot=(0, 0, 0.85))
 bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0115, depth=0.05, location=(0.228, -0.088, 0.011))
 cutter = bpy.context.object
 mod = nut.modifiers.new("hole", 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.object = cutter
@@ -1372,7 +1372,7 @@ area("TopSoft", TOP, look_rot(TOP, (0, 0, 0)), 0.8, 0.5, 1.6, (1, 1, 1))
 FILL = (-0.15, -1.0, 0.25)
 area("Fill", FILL, look_rot(FILL, (0, 0, 0.15)), 1.2, 0.7, 1.9, (0.94, 0.96, 1.0))
 GRAZE = (-0.78, -0.38, 0.17)  # iter4 low grazing light: plate/bench-back relief reads
-area("BenchGraze", GRAZE, look_rot(GRAZE, (0.05, 0.55, 0.0)), 0.55, 0.10, 3.2, (1.0, 0.96, 0.89))
+area("BenchGraze", GRAZE, look_rot(GRAZE, (0.05, 0.55, 0.0)), 0.55, 0.10, 2.2, (1.0, 0.96, 0.89))
 
 
 # reflection-only softbox cards: paint broad streaks on the coils, invisible to camera
